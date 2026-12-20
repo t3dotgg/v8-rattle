@@ -1,0 +1,13 @@
+// Copyright 2020 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/snapshot/snapshot-utils.cc
+
+use crate::imports::Cr_z_adler32;
+use crate::src::base::vector::Vector_const_u8;
+
+pub unsafe fn Checksum(payload: Vector_const_u8) -> u32 {
+    Cr_z_adler32(0, std::ptr::null::<u8>(), 0);
+    Cr_z_adler32(0, payload.begin(), payload.length() as u32) as u32
+}

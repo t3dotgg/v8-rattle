@@ -1,0 +1,16 @@
+#[cfg(feature = "debug_helper")]
+pub mod compiler_types;
+#[cfg(feature = "debug_helper")]
+pub mod copies;
+#[cfg(feature = "testing")]
+pub mod corruption_harness;
+#[cfg(feature = "debug_helper")]
+pub mod debug_helper;
+#[cfg(feature = "debug_helper")]
+pub mod debug_helper_internal;
+#[cfg(feature = "debug_helper")]
+pub mod debug_macro_shims;
+#[cfg(feature = "debug_helper")]
+pub mod get_object_properties;
+#[cfg(feature = "debug_helper")]
+pub mod heap_constants;

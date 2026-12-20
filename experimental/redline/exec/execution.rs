@@ -1,0 +1,176 @@
+// Copyright 2026 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From experimental/redline/exec/execution.cc, experimental/redline/exec/execution.h
+
+use crate::experimental::redline::copies::lib::initializer_list::initializer_list_const_string_ptr;
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::ctype::isalnum;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+
+pub unsafe fn OutcomeName(outcome: Outcome) -> *const i8 {
+    match outcome {
+        outcome::kSucceeded => return c"succeeded".as_ptr(),
+        outcome::kFailed => return c"failed".as_ptr(),
+        outcome::kCrashed => return c"crashed".as_ptr(),
+        outcome::kTimedOut => return c"timed_out".as_ptr(),
+        _ => {}
+    }
+    c"unknown".as_ptr()
+}
+
+// Finds "<Name>Error: ..." in `line` (d8 prints "file:line: TypeError: msg"
+// first, then the source line, then the bare "TypeError: msg" + stack).
+pub unsafe fn ErrorIn(line: string_view) -> string_view {
+    let pos: usize = line.__Cr_find_i8_ptr_usize_const_47807(c"Error: ".as_ptr(), 0);
+    if pos == usize::MAX {
+        return string_view::__Cr_new_41bb1();
+    }
+    let mut begin = pos;
+    while begin > 0
+        && (isalnum(*line.__Cr_op_index_usize_const_fff00(begin.wrapping_sub(1)) as u8 as i32) != 0
+            || *line.__Cr_op_index_usize_const_fff00(begin.wrapping_sub(1)) as u8 == b'_'
+            || *line.__Cr_op_index_usize_const_fff00(begin.wrapping_sub(1)) as u8 == b'$')
+    {
+        begin = begin.wrapping_sub(1);
+    }
+    line.__Cr_substr_usize_usize_const_620df(begin, usize::MAX)
+}
+
+impl Execution {
+    pub unsafe fn ExceptionSignature(ret: *mut string, this: *const Self) {
+        {
+            let mut t_1 = rt::room!([*const string; 2]);
+            *(&raw mut t_1 as *mut *const string) = &raw const (*this).stdout_output;
+            *(&raw mut t_1 as *mut *const string).add(1) = &raw const (*this).stderr_output;
+            let range_1 =
+                initializer_list_const_string_ptr { __begin_: &raw mut t_1 as *const *const string, __size_: 2 };
+            for output in rt::values(range_1.begin(), range_1.end()) {
+                let mut rest = string::to_string_view(output);
+                while !rest.__Cr_empty_const_13357() {
+                    let newline: usize = rest.find(b'\n' as i8, 0);
+                    let line: string_view = rest.__Cr_substr_usize_usize_const_620df(0, newline);
+                    let error = ErrorIn(line);
+                    if !error.__Cr_empty_const_13357() {
+                        string::ctor_string_view_0(ret, error, rt::zeroed!(allocator_i8));
+                        return;
+                    }
+                    if newline == usize::MAX {
+                        break;
+                    }
+                    string_view::__Cr_remove_prefix_usize_12681(&raw mut rest, newline.wrapping_add(1));
+                }
+            }
+        }
+        string::ctor(ret);
+    }
+
+    pub unsafe fn IsParseError(this: *const Self) -> bool {
+        if (*this).outcome != outcome::kFailed {
+            return false;
+        }
+        let mut signature = rt::room!(string);
+        Self::ExceptionSignature(&raw mut signature, this);
+        let _signature = rt::guard(&raw mut signature);
+        if !string_view::__Cr_starts_with_i8_ptr_const_e23b3(
+            &string::to_string_view(&raw const signature),
+            c"SyntaxError".as_ptr(),
+        ) {
+            return false;
+        }
+        {
+            let mut t_1 = rt::room!([*const string; 2]);
+            *(&raw mut t_1 as *mut *const string) = &raw const (*this).stdout_output;
+            *(&raw mut t_1 as *mut *const string).add(1) = &raw const (*this).stderr_output;
+            let range_1 =
+                initializer_list_const_string_ptr { __begin_: &raw mut t_1 as *const *const string, __size_: 2 };
+            for output in rt::values(range_1.begin(), range_1.end()) {
+                if string::find_i8_ptr_usize_const(output, c"\n    at ".as_ptr(), 0) != usize::MAX {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+}
+
+// How a script execution in the target ended. The classification follows
+// Fuzzilli's so that numbers are directly comparable:
+//  - kSucceeded: the target exited the REPRL iteration with status 0.
+//  - kFailed:    the script terminated with an uncaught exception (or the
+//                target reported a non-zero exit code for the iteration).
+//  - kCrashed:   the target process died from a signal.
+//  - kTimedOut:  the execution exceeded the timeout and the target was
+//                killed.
+pub type Outcome = u8;
+pub mod outcome {
+    pub const kSucceeded: u8 = 0;
+    pub const kFailed: u8 = 1;
+    pub const kCrashed: u8 = 2;
+    pub const kTimedOut: u8 = 3;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Execution {
+    pub outcome: Outcome,
+    // Exit code for kSucceeded/kFailed, terminating signal for kCrashed.
+    pub exit_code: i32,
+    pub signal: i32,
+    // Wall time spent waiting for the target, in microseconds.
+    pub exec_time_us: usize,
+    // Output produced by the target during this execution. The "fuzzout"
+    // channel is what redline('REDLINE_PRINT', ...) writes to. stdout and
+    // stderr are only captured when enabled on the ReprlChild.
+    pub fuzzout: string,
+    pub stdout_output: string,
+    pub stderr_output: string,
+}
+
+impl rt::Destroy for Execution {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Execution) { Execution::dtor(this) }
+}
+
+impl Execution {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        (*this).outcome = outcome::kSucceeded;
+        (*this).exit_code = 0;
+        (*this).signal = 0;
+        (*this).exec_time_us = 0;
+        string::ctor(&raw mut (*this).fuzzout);
+        string::ctor(&raw mut (*this).stdout_output);
+        string::ctor(&raw mut (*this).stderr_output);
+    }
+
+    #[inline]
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        (*this).outcome = (*p1).outcome;
+        (*this).exit_code = (*p1).exit_code;
+        (*this).signal = (*p1).signal;
+        (*this).exec_time_us = (*p1).exec_time_us;
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).fuzzout, &raw mut (*p1).fuzzout);
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).stdout_output, &raw mut (*p1).stdout_output);
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).stderr_output, &raw mut (*p1).stderr_output);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        string::dtor(&raw mut (*this).stderr_output);
+        string::dtor(&raw mut (*this).stdout_output);
+        string::dtor(&raw mut (*this).fuzzout);
+    }
+
+    #[inline]
+    pub unsafe fn succeeded(this: *const Self) -> bool { (*this).outcome == outcome::kSucceeded }
+
+    #[inline]
+    pub unsafe fn crashed(this: *const Self) -> bool { (*this).outcome == outcome::kCrashed }
+
+    #[inline]
+    pub unsafe fn timed_out(this: *const Self) -> bool { (*this).outcome == outcome::kTimedOut }
+}

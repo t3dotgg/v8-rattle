@@ -1,0 +1,123 @@
+//! What only the output of cpp2rt uses: tables of virtual functions, and variables of libraries.
+
+use crate::{Global, TypeInfo, c_void};
+
+/// A table of virtual functions as C++ lays it out: the pointer in an object goes to `slots`.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct VTable<T> {
+    /// From this part of an object to its start.
+    pub offset_to_top: isize,
+    /// Null without RTTI.
+    pub type_info: *const TypeInfo,
+    pub slots: T,
+}
+
+unsafe impl<T> Sync for VTable<T> {}
+
+/// The same for a class with virtual bases. The numbers in front, in C++'s order, are how far casts to them and calls through them have to move.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct VTableOf<T, const N: usize> {
+    pub offsets: [isize; N],
+    pub offset_to_top: isize,
+    /// Null without RTTI.
+    pub type_info: *const TypeInfo,
+    pub slots: T,
+}
+
+unsafe impl<T, const N: usize> Sync for VTableOf<T, N> {}
+
+/// A virtual base of `object`: how far away it is says word `at` of the object's table.
+#[inline(always)]
+pub unsafe fn virtual_base<T, Base>(object: *mut T, at: isize) -> *mut Base {
+    let table = *object.cast::<*const isize>();
+    object.cast::<u8>().offset(*table.offset(at)).cast::<Base>()
+}
+
+#[inline(always)]
+pub unsafe fn virtual_base_const<T, Base>(object: *const T, at: isize) -> *const Base {
+    virtual_base::<T, Base>(object.cast_mut(), at)
+}
+
+/// A variable that a library defines. Rust can't name it, so a function of C gives its address.
+pub struct Extern<T> {
+    address: unsafe extern "C" fn() -> *mut c_void,
+    known: Global<*mut T>,
+}
+
+unsafe impl<T> Sync for Extern<T> {}
+
+impl<T> Extern<T> {
+    pub const fn new(address: unsafe extern "C" fn() -> *mut c_void) -> Self {
+        Extern { address, known: Global::new(core::ptr::null_mut()) }
+    }
+
+    #[inline(always)]
+    pub fn p(&self) -> *mut T {
+        let known = unsafe { crate::atomic_load_undivided(self.known.p()) };
+        if known.is_null() { self.find() } else { known }
+    }
+
+    // Several threads may do this at once, and find the same.
+    #[cold]
+    #[inline(never)]
+    fn find(&self) -> *mut T {
+        unsafe {
+            let found = (self.address)().cast::<T>();
+            crate::atomic_store(self.known.p(), found, crate::RELAXED);
+            found
+        }
+    }
+}
+
+/// The same for a constant.
+pub struct ExternConst<T>(Extern<T>);
+
+impl<T> ExternConst<T> {
+    pub const fn new(address: unsafe extern "C" fn() -> *mut c_void) -> Self {
+        ExternConst(Extern::new(address))
+    }
+
+    #[inline]
+    pub fn p(&self) -> *const T {
+        self.0.p().cast_const()
+    }
+}
+
+/// The same for a `thread_local` one, which has another place in each thread.
+pub struct ExternLocal<T> {
+    address: unsafe extern "C" fn() -> *mut c_void,
+    _of: core::marker::PhantomData<*mut T>,
+}
+
+unsafe impl<T> Sync for ExternLocal<T> {}
+
+impl<T> ExternLocal<T> {
+    pub const fn new(address: unsafe extern "C" fn() -> *mut c_void) -> Self {
+        ExternLocal { address, _of: core::marker::PhantomData }
+    }
+
+    #[inline]
+    pub fn p(&self) -> *mut T {
+        unsafe { (self.address)().cast::<T>() }
+    }
+}
+
+/// A constant in a section that has a name, `__attribute__((section("..")))`, or one of the section's ends. `cpp2rt` makes an array of each
+/// section, and this is a place in it.
+pub struct InSection<T>(*const T);
+
+unsafe impl<T> Sync for InSection<T> {}
+
+impl<T> InSection<T> {
+    /// `all` has every constant of the section.
+    pub const fn new<Element, const N: usize>(all: *const [Element; N], index: usize) -> Self {
+        InSection(unsafe { all.cast::<Element>().add(index).cast() })
+    }
+
+    #[inline(always)]
+    pub fn p(&self) -> *const T {
+        self.0
+    }
+}

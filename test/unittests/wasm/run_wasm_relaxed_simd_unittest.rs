@@ -1,0 +1,8742 @@
+// Copyright 2021 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc
+
+use crate::lib::__math::traits::{isnan, isnan_f64};
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::array::array_i32_4;
+use crate::lib::string::string;
+use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::numerics::safe_conversions::{
+    IsValueInRangeForNumericType_i32_f64, IsValueInRangeForNumericType_u32_f64,
+};
+use crate::src::codegen::cpu_features::{AVX2, CpuFeatures, FMA3};
+use crate::src::common::globals::kSimd128Size;
+use crate::src::common::simd128::Simd128;
+use crate::src::copies::base::logging::{CmpEQImpl_u16_u16, CmpEQImpl_u32_u32, CmpEQImpl_u8_u8};
+use crate::src::copies::base::overflowing_math::{AddWithWraparound_i32, MulWithWraparound_i32};
+use crate::src::copies::lib::array::{array_f32_4, array_i8_16, array_u8_16};
+use crate::src::copies::lib::initializer_list::initializer_list_const_u8;
+use crate::src::flags::flags::v8_flags;
+use crate::src::wasm::value_type::kWasmS128;
+use crate::src::wasm::wasm_module::address_type;
+use crate::src::wasm::wasm_opcodes::{
+    WasmOpcode, kExprF32x4Qfma, kExprF32x4Qfms, kExprF32x4RelaxedMax, kExprF32x4RelaxedMin, kExprF32x4Splat,
+    kExprF64x2Qfma, kExprF64x2Qfms, kExprF64x2RelaxedMax, kExprF64x2RelaxedMin, kExprF64x2Splat, kExprGlobalGet,
+    kExprGlobalSet, kExprI16x8DotI8x16I7x16S, kExprI16x8RelaxedLaneSelect, kExprI16x8RelaxedQ15MulRS, kExprI16x8Splat,
+    kExprI32Const, kExprI32x4DotI8x16I7x16AddS, kExprI32x4RelaxedLaneSelect, kExprI32x4RelaxedTruncF32x4S,
+    kExprI32x4RelaxedTruncF32x4U, kExprI32x4RelaxedTruncF64x2SZero, kExprI32x4RelaxedTruncF64x2UZero, kExprI32x4Splat,
+    kExprI64x2RelaxedLaneSelect, kExprI8x16RelaxedLaneSelect, kExprI8x16RelaxedSwizzle, kExprI8x16Splat, kExprLocalGet,
+    kExprLocalSet, kExprS128Const, kExprS128LoadMem, kExprS128StoreMem, kSimdPrefix,
+};
+use crate::src::wasm::wasm_value::WasmValue;
+use crate::test_::common::flag_utils::FlagScope_bool;
+use crate::test_::common::value_helper::ValueHelper;
+use crate::test_::common::wasm::wasm_macro_gen::ExtractPrefixedOpcodeBytes;
+use crate::test_::common::wasm::wasm_run_utils::{
+    TestExecutionTier, TestingModuleBuilder, WasmRunnerBase, test_execution_tier,
+};
+use crate::test_::shared::copies::test_::common::wasm::wasm_run_utils::CommonWasmRunner_i32;
+use crate::test_::unittests::copies::lib::__functional::function::__Cr_function_fn_23b6b;
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
+    __Cr_make_unique_0cd5_712_10cd5, __Cr_make_unique_444c_712_c444c, __Cr_make_unique_a177_712_aa177,
+    __Cr_make_unique_c38c_712_ec38c, __Cr_make_unique_c726_712_cc726, __Cr_make_unique_e4f4_712_8e4f4,
+    __Cr_make_unique_f11b_712_1f11b, __Cr_make_unique_f9e2_712_bf9e2, __Cr_make_unique_fc85_712_1fc85,
+    __Cr_unique_ptr_1754_a1754, __Cr_unique_ptr_37eb_d37eb, __Cr_unique_ptr_6f74_66f74, __Cr_unique_ptr_852d_2852d,
+    __Cr_unique_ptr_a4ca_4a4ca, __Cr_unique_ptr_ca8d_6ca8d, __Cr_unique_ptr_d361_0d361, __Cr_unique_ptr_d8f6_2d8f6,
+    __Cr_unique_ptr_ebf3_0ebf3, __Cr_unique_ptr_f841_8f841, make_unique_036c, make_unique_08ea, make_unique_0c8b,
+    make_unique_1df5, make_unique_1eb1, make_unique_29eb, make_unique_2eba, make_unique_510a, make_unique_52c4,
+    make_unique_5527, make_unique_5b42, make_unique_657b, make_unique_6cdc, make_unique_6f74, make_unique_7245,
+    make_unique_73bd, make_unique_73f6, make_unique_7574, make_unique_7591, make_unique_7a15, make_unique_832d,
+    make_unique_87df, make_unique_8858, make_unique_887d, make_unique_8d08, make_unique_91eb, make_unique_92db,
+    make_unique_95a8, make_unique_95a9, make_unique_9940, make_unique_994b, make_unique_9bf7, make_unique_9c27,
+    make_unique_9ddc, make_unique_a280, make_unique_aa3c, make_unique_aaaa, make_unique_b59f, make_unique_b834,
+    make_unique_bbd7, make_unique_c067, make_unique_d099, make_unique_d71a, make_unique_d9a8, make_unique_e18f,
+    make_unique_edc9, make_unique_f07e, make_unique_fe7b, unique_ptr_0239, unique_ptr_0833, unique_ptr_08a2,
+    unique_ptr_0a73, unique_ptr_11a2, unique_ptr_1656, unique_ptr_1db3, unique_ptr_3981, unique_ptr_4057,
+    unique_ptr_452e, unique_ptr_4f17, unique_ptr_51fa, unique_ptr_57a7, unique_ptr_65d3, unique_ptr_663c,
+    unique_ptr_6853, unique_ptr_6b7d, unique_ptr_6c5d, unique_ptr_6ed2, unique_ptr_7836, unique_ptr_78e3,
+    unique_ptr_7e3e, unique_ptr_8326, unique_ptr_8495, unique_ptr_86ab, unique_ptr_8b3b, unique_ptr_9138,
+    unique_ptr_913a, unique_ptr_939c, unique_ptr_93c4, unique_ptr_9c6f, unique_ptr_a22d, unique_ptr_a676,
+    unique_ptr_a6a0, unique_ptr_a876, unique_ptr_abff, unique_ptr_d53d, unique_ptr_d89e, unique_ptr_da4a,
+    unique_ptr_df08, unique_ptr_df27, unique_ptr_e25b, unique_ptr_e594, unique_ptr_e7f0, unique_ptr_e816,
+    unique_ptr_ecd5, unique_ptr_f945,
+};
+use crate::test_::unittests::copies::lib::array::{array_f64_2, array_i16_8};
+use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_i16_i16, base_CmpEQImpl_i8_i32_i8_i32_424_601d3};
+use crate::test_::unittests::copies::src::base::memory::{
+    WriteLittleEndianValue_u16_u16_ptr, WriteLittleEndianValue_u32, WriteLittleEndianValue_u8_u8_ptr,
+    WriteLittleEndianValue_usize,
+};
+use crate::test_::unittests::copies::src::base::numerics::safe_conversions::{
+    IsValueInRangeForNumericType_i32_f32, IsValueInRangeForNumericType_u32_f32, checked_cast_i32_CheckOnFailure_f32,
+    checked_cast_i32_CheckOnFailure_f64, checked_cast_u32_CheckOnFailure_f32, checked_cast_u32_CheckOnFailure_f64,
+};
+use crate::test_::unittests::copies::src::base::vector::{
+    ArrayVector_const_FMOperation_f32_5, ArrayVector_const_FMOperation_f64_5, Vector_const_FMOperation_f32,
+    Vector_const_FMOperation_f64,
+};
+use crate::test_::unittests::copies::src::utils::utils::SaturateRoundingQMul_i16;
+use crate::test_::unittests::copies::test_::common::wasm::wasm_run_utils::{
+    CommonWasmRunner_i32_f32, CommonWasmRunner_i32_f32_f32_f32, CommonWasmRunner_i32_f64,
+    CommonWasmRunner_i32_f64_f64_f64, CommonWasmRunner_i32_i16_i16, CommonWasmRunner_i32_i32_i32_i32_i32,
+    CommonWasmRunner_i32_i8_i8, CommonWasmRunner_i32_i8_i8_i32,
+};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    GetTypeId_WasmExecutionTestBase, SuiteApiResolver_WasmExecutionTestBase,
+};
+use crate::test_::unittests::wasm::wasm_runner::{
+    WasmExecutionTestBase, WasmRunner_i32, WasmRunner_i32_f32, WasmRunner_i32_f32_f32_f32, WasmRunner_i32_f64,
+    WasmRunner_i32_f64_f64_f64, WasmRunner_i32_i16_i16, WasmRunner_i32_i32_i32_i32_i32, WasmRunner_i32_i8_i8,
+    WasmRunner_i32_i8_i8_i32,
+};
+use crate::test_::unittests::wasm::wasm_simd_utils::{
+    CheckDoubleResult, CheckFloatResult, Maximum_f32, Maximum_f64, Minimum_f32, Minimum_f64, PlatformCanRepresent_f32,
+    PlatformCanRepresent_f64, RunF32x4BinOpTest, RunF32x8BinOpRevecTest, RunF64x2BinOpTest, RunF64x4BinOpRevecTest,
+    TSSimd256VerifyScope, expected_result,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    CodeLocation, TestFactoryBase,
+};
+use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+
+// FMOperation holds the params (a, b, c) for a Multiply-Add or
+// Multiply-Subtract operation, and the expected result if the operation was
+// fused, rounded only once for the entire operation, or unfused, rounded after
+// multiply and again after add/subtract.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FMOperation_f64 {
+    pub a: f64,
+    pub b: f64,
+    pub c: f64,
+    pub fused_result: f64,
+    pub unfused_result: f64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FMOperation_f32 {
+    pub a: f32,
+    pub b: f32,
+    pub c: f32,
+    pub fused_result: f32,
+    pub unfused_result: f32,
+}
+
+pub const large_n_f64: f64 = 1e200;
+
+pub const large_n_f32: f32 = 1e20;
+
+// Fused Multiply-Add performs a * b + c.
+pub static qfma_array_f64: rt::Const<[FMOperation_f64; 5]> = rt::Const::new([
+    FMOperation_f64 { a: 2.0, b: 3.0, c: 1.0, fused_result: 7.0, unfused_result: 7.0 },
+    FMOperation_f64 {
+        a: large_n_f64,
+        b: large_n_f64,
+        c: f64::NEG_INFINITY,
+        fused_result: f64::NEG_INFINITY,
+        unfused_result: f64::NAN,
+    },
+    FMOperation_f64 {
+        a: -1e200,
+        b: large_n_f64,
+        c: f64::INFINITY,
+        fused_result: f64::INFINITY,
+        unfused_result: f64::NAN,
+    },
+    FMOperation_f64 { a: 2.0, b: 3.0, c: f64::NAN, fused_result: f64::NAN, unfused_result: f64::NAN },
+    FMOperation_f64 {
+        a: 2.0,
+        b: 3.0,
+        c: f64::from_bits(0xFFF8000000000000),
+        fused_result: f64::NAN,
+        unfused_result: f64::NAN,
+    },
+]);
+
+pub static qfma_array_f32: rt::Const<[FMOperation_f32; 5]> = rt::Const::new([
+    FMOperation_f32 { a: 2.0, b: 3.0, c: 1.0, fused_result: 7.0, unfused_result: 7.0 },
+    FMOperation_f32 {
+        a: large_n_f32,
+        b: large_n_f32,
+        c: f32::NEG_INFINITY,
+        fused_result: f32::NEG_INFINITY,
+        unfused_result: f32::NAN,
+    },
+    FMOperation_f32 {
+        a: -1e20,
+        b: large_n_f32,
+        c: f32::INFINITY,
+        fused_result: f32::INFINITY,
+        unfused_result: f32::NAN,
+    },
+    FMOperation_f32 { a: 2.0, b: 3.0, c: f32::NAN, fused_result: f32::NAN, unfused_result: f32::NAN },
+    FMOperation_f32 { a: 2.0, b: 3.0, c: f32::from_bits(0xFFC00000), fused_result: f32::NAN, unfused_result: f32::NAN },
+]);
+
+#[inline]
+pub unsafe fn qfma_vector_f64() -> Vector_const_FMOperation_f64 {
+    ArrayVector_const_FMOperation_f64_5(qfma_array_f64.p())
+}
+
+#[inline]
+pub unsafe fn qfma_vector_f32() -> Vector_const_FMOperation_f32 {
+    ArrayVector_const_FMOperation_f32_5(qfma_array_f32.p())
+}
+
+// Fused Multiply-Subtract performs -(a * b) + c.
+pub static qfms_array_f64: rt::Const<[FMOperation_f64; 5]> = rt::Const::new([
+    FMOperation_f64 { a: 2.0, b: 3.0, c: 1.0, fused_result: -5.0, unfused_result: -5.0 },
+    FMOperation_f64 {
+        a: large_n_f64,
+        b: large_n_f64,
+        c: f64::INFINITY,
+        fused_result: f64::INFINITY,
+        unfused_result: f64::NAN,
+    },
+    FMOperation_f64 {
+        a: -1e200,
+        b: large_n_f64,
+        c: f64::NEG_INFINITY,
+        fused_result: f64::NEG_INFINITY,
+        unfused_result: f64::NAN,
+    },
+    FMOperation_f64 { a: 2.0, b: 3.0, c: f64::NAN, fused_result: f64::NAN, unfused_result: f64::NAN },
+    FMOperation_f64 {
+        a: 2.0,
+        b: 3.0,
+        c: f64::from_bits(0xFFF8000000000000),
+        fused_result: f64::NAN,
+        unfused_result: f64::NAN,
+    },
+]);
+
+pub static qfms_array_f32: rt::Const<[FMOperation_f32; 5]> = rt::Const::new([
+    FMOperation_f32 { a: 2.0, b: 3.0, c: 1.0, fused_result: -5.0, unfused_result: -5.0 },
+    FMOperation_f32 {
+        a: large_n_f32,
+        b: large_n_f32,
+        c: f32::INFINITY,
+        fused_result: f32::INFINITY,
+        unfused_result: f32::NAN,
+    },
+    FMOperation_f32 {
+        a: -1e20,
+        b: large_n_f32,
+        c: f32::NEG_INFINITY,
+        fused_result: f32::NEG_INFINITY,
+        unfused_result: f32::NAN,
+    },
+    FMOperation_f32 { a: 2.0, b: 3.0, c: f32::NAN, fused_result: f32::NAN, unfused_result: f32::NAN },
+    FMOperation_f32 { a: 2.0, b: 3.0, c: f32::from_bits(0xFFC00000), fused_result: f32::NAN, unfused_result: f32::NAN },
+]);
+
+#[inline]
+pub unsafe fn qfms_vector_f64() -> Vector_const_FMOperation_f64 {
+    ArrayVector_const_FMOperation_f64_5(qfms_array_f64.p())
+}
+
+#[inline]
+pub unsafe fn qfms_vector_f32() -> Vector_const_FMOperation_f32 {
+    ArrayVector_const_FMOperation_f32_5(qfms_array_f32.p())
+}
+
+pub unsafe fn ExpectFused(tier: TestExecutionTier) -> bool {
+    // Fused results only when fma3 feature is enabled, and running on TurboFan or
+    // Liftoff (which can fall back to TurboFan if FMA is not implemented).
+    CpuFeatures::IsSupported(FMA3) && (tier == test_execution_tier::kTurbofan || tier == test_execution_tier::kLiftoff)
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test),
+    pub Setup:
+        unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F32x4Qfma(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_6f74_66f74);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_F32x4Qfma".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    116,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                116,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                116,
+            ),
+            __Cr_unique_ptr_6f74_66f74::release({
+                *t_4.p() = make_unique_95a9();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfma_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F32x4Qfma(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_6c5d);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F32x4Qfma".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    116,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                116,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                116,
+            ),
+            unique_ptr_6c5d::release({
+                *t_4.p() = make_unique_b59f();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfma_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_F32x4Qfma(execution_tier: TestExecutionTier) {
+    rt::large!(r, WasmRunner_i32_f32_f32_f32);
+    WasmRunner_i32_f32_f32_f32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    // Set up global to hold mask output.
+    let g =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    // Build fn to splat test values, perform compare op, and write the result.
+    let value1: u8 = 0;
+    let value2: u8 = 1;
+    let value3: u8 = 2;
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                value1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                value2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                value3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfma) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfma) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 22] as *const u8,
+            __size_: 22,
+        },
+    );
+    let range_1 = qfma_vector_f32();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        CommonWasmRunner_i32_f32_f32_f32::Call(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
+        let expected: f32 = if ExpectFused(execution_tier) { x.fused_result } else { x.unfused_result };
+        let actual =
+            WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
+        for i in 0..4i32 {
+            let actual_lane = *array_f32_4::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+            CheckFloatResult(x.a, x.b, expected, actual_lane, true);
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test),
+    pub Setup:
+        unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F32x4Qfms(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_ecd5);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_F32x4Qfms".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    141,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                141,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                141,
+            ),
+            unique_ptr_ecd5::release({
+                *t_4.p() = __Cr_make_unique_e4f4_712_8e4f4();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4Qfms_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F32x4Qfms(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_ebf3_0ebf3);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F32x4Qfms".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    141,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                141,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                141,
+            ),
+            __Cr_unique_ptr_ebf3_0ebf3::release({
+                *t_4.p() = make_unique_e18f();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4Qfms_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_F32x4Qfms(execution_tier: TestExecutionTier) {
+    rt::large!(r, WasmRunner_i32_f32_f32_f32);
+    WasmRunner_i32_f32_f32_f32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    // Set up global to hold mask output.
+    let g =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    // Build fn to splat test values, perform compare op, and write the result.
+    let value1: u8 = 0;
+    let value2: u8 = 1;
+    let value3: u8 = 2;
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                value1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                value2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                value3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfms) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfms) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 22] as *const u8,
+            __size_: 22,
+        },
+    );
+    let range_1 = qfms_vector_f32();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        CommonWasmRunner_i32_f32_f32_f32::Call(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
+        let expected: f32 = if ExpectFused(execution_tier) { x.fused_result } else { x.unfused_result };
+        let actual =
+            WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
+        for i in 0..4i32 {
+            let actual_lane = *array_f32_4::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+            CheckFloatResult(x.a, x.b, expected, actual_lane, true);
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test),
+    pub Setup:
+        unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F64x2Qfma(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_452e);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_F64x2Qfma".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    166,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                166,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                166,
+            ),
+            unique_ptr_452e::release({
+                *t_4.p() = make_unique_994b();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfma_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F64x2Qfma(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_8b3b);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F64x2Qfma".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    166,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                166,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                166,
+            ),
+            unique_ptr_8b3b::release({
+                *t_4.p() = make_unique_b834();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfma_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_F64x2Qfma(execution_tier: TestExecutionTier) {
+    rt::large!(r, WasmRunner_i32_f64_f64_f64);
+    WasmRunner_i32_f64_f64_f64::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    // Set up global to hold mask output.
+    let g =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    // Build fn to splat test values, perform compare op, and write the result.
+    let value1: u8 = 0;
+    let value2: u8 = 1;
+    let value3: u8 = 2;
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                value1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                value2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                value3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfma) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfma) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 22] as *const u8,
+            __size_: 22,
+        },
+    );
+    let range_1 = qfma_vector_f64();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        CommonWasmRunner_i32_f64_f64_f64::Call(r as *mut CommonWasmRunner_i32_f64_f64_f64, x.a, x.b, x.c);
+        let expected: f64 = if ExpectFused(execution_tier) { x.fused_result } else { x.unfused_result };
+        let actual =
+            WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
+        for i in 0..2i32 {
+            let actual_lane = *array_f64_2::op_index(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+            CheckDoubleResult(x.a, x.b, expected, actual_lane, true);
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test),
+    pub Setup:
+        unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F64x2Qfms(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_7836);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_F64x2Qfms".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    191,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                191,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                191,
+            ),
+            unique_ptr_7836::release({
+                *t_4.p() = make_unique_8d08();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2Qfms_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F64x2Qfms(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_8326);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F64x2Qfms".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    191,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                191,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                191,
+            ),
+            unique_ptr_8326::release({
+                *t_4.p() = make_unique_7591();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2Qfms_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_F64x2Qfms(execution_tier: TestExecutionTier) {
+    rt::large!(r, WasmRunner_i32_f64_f64_f64);
+    WasmRunner_i32_f64_f64_f64::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    // Set up global to hold mask output.
+    let g =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    // Build fn to splat test values, perform compare op, and write the result.
+    let value1: u8 = 0;
+    let value2: u8 = 1;
+    let value3: u8 = 2;
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                value1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                value2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                value3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfms) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfms) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 22] as *const u8,
+            __size_: 22,
+        },
+    );
+    let range_1 = qfms_vector_f64();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        CommonWasmRunner_i32_f64_f64_f64::Call(r as *mut CommonWasmRunner_i32_f64_f64_f64, x.a, x.b, x.c);
+        let expected: f64 = if ExpectFused(execution_tier) { x.fused_result } else { x.unfused_result };
+        let actual =
+            WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), g));
+        for i in 0..2i32 {
+            let actual_lane = *array_f64_2::op_index(&mut Simd128::to_f64x2(&raw const actual), i as usize);
+            CheckDoubleResult(x.a, x.b, expected, actual_lane, true);
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut scope_liftoff_only0 = rt::room!(FlagScope_bool);
+        FlagScope_bool::ctor(&raw mut scope_liftoff_only0, &raw mut (*v8_flags.p()).liftoff_only, true);
+        let ___scope_liftoff_only0 = rt::guard(&raw mut scope_liftoff_only0);
+        let execution_tier: TestExecutionTier = test_execution_tier::kLiftoff;
+        rt::large!(r, WasmRunner_i32_f32_f32_f32);
+        WasmRunner_i32_f32_f32_f32::ctor(r, execution_tier);
+        let _r = rt::guard(r);
+        let local = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+        let g = TestingModuleBuilder::AddGlobal(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            kWasmS128.to_ValueType(),
+        );
+        let value1: u8 = 0;
+        let value2: u8 = 1;
+        let value3: u8 = 2;
+        WasmRunnerBase::Build_initializer_list_const_u8(
+            r as *mut WasmRunnerBase,
+            initializer_list_const_u8 {
+                __begin_: &[
+                    kExprLocalGet as u8,
+                    value1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalSet as u8,
+                    local,
+                    kExprLocalGet as u8,
+                    local,
+                    kExprLocalGet as u8,
+                    value2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    value3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfma) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfma) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprGlobalSet as u8,
+                    0u8,
+                    kExprI32Const as u8,
+                    (1i32 & ((1 << 7) - 1)) as u8,
+                ] as *const [u8; 26] as *const u8,
+                __size_: 26,
+            },
+        );
+        let range_1 = qfma_vector_f32();
+        for x in rt::values(range_1.begin(), range_1.end()) {
+            CommonWasmRunner_i32_f32_f32_f32::Call(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
+            let expected: f32 = if ExpectFused(execution_tier) { x.fused_result } else { x.unfused_result };
+            let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
+                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                g,
+            ));
+            for i in 0..4i32 {
+                let actual_lane = *array_f32_4::op_index(&mut Simd128::to_f32x4(&raw const actual), i as usize);
+                CheckFloatResult(x.a, x.b, expected, actual_lane, true);
+            }
+        }
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_939c);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_RegressFmaReg_liftoff".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    216,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                216,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                216,
+            ),
+            unique_ptr_939c::release({
+                *t_4.p() = make_unique_29eb();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_RegressFmaReg_liftoff_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+// Helper to convert an array of T into an array of uint8_t to be used a v128
+// constants.
+pub unsafe fn as_uint8_u8_16(src: *const u8) -> array_u8_16 {
+    rt::large!(arr, array_u8_16);
+    for i in 0..16usize {
+        WriteLittleEndianValue_u8_u8_ptr(array_u8_16::op_index(arr, 0).add(i), *src.add(i));
+    }
+    *arr
+}
+
+pub unsafe fn as_uint8_u32_4(src: *const u32) -> array_u8_16 {
+    rt::large!(arr, array_u8_16);
+    for i in 0..4usize {
+        WriteLittleEndianValue_u32((array_u8_16::op_index(arr, 0) as *mut u32).add(i), *src.add(i));
+    }
+    *arr
+}
+
+pub unsafe fn as_uint8_usize_2(src: *const usize) -> array_u8_16 {
+    rt::large!(arr, array_u8_16);
+    for i in 0..2usize {
+        WriteLittleEndianValue_usize((array_u8_16::op_index(arr, 0) as *mut usize).add(i), *src.add(i));
+    }
+    *arr
+}
+
+pub unsafe fn as_uint8_u16_8(src: *const u16) -> array_u8_16 {
+    rt::large!(arr, array_u8_16);
+    for i in 0..8usize {
+        WriteLittleEndianValue_u16_u16_ptr((array_u8_16::op_index(arr, 0) as *mut u16).add(i), *src.add(i));
+    }
+    *arr
+}
+
+pub unsafe fn RelaxedLaneSelectTest_u8_16(
+    execution_tier: TestExecutionTier,
+    v1: *const u8,
+    v2: *const u8,
+    s: *const u8,
+    expected: *const u8,
+    laneselect: WasmOpcode,
+) {
+    let mut lhs = as_uint8_u8_16(v1);
+    let mut rhs = as_uint8_u8_16(v2);
+    let mut mask = as_uint8_u8_16(s);
+    rt::large!(r, WasmRunner_i32);
+    WasmRunner_i32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let dst =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut lhs, 0),
+                *array_u8_16::op_index(&raw mut lhs, 1),
+                *array_u8_16::op_index(&raw mut lhs, 2),
+                *array_u8_16::op_index(&raw mut lhs, 3),
+                *array_u8_16::op_index(&raw mut lhs, 4),
+                *array_u8_16::op_index(&raw mut lhs, 5),
+                *array_u8_16::op_index(&raw mut lhs, 6),
+                *array_u8_16::op_index(&raw mut lhs, 7),
+                *array_u8_16::op_index(&raw mut lhs, 8),
+                *array_u8_16::op_index(&raw mut lhs, 9),
+                *array_u8_16::op_index(&raw mut lhs, 10),
+                *array_u8_16::op_index(&raw mut lhs, 11),
+                *array_u8_16::op_index(&raw mut lhs, 12),
+                *array_u8_16::op_index(&raw mut lhs, 13),
+                *array_u8_16::op_index(&raw mut lhs, 14),
+                *array_u8_16::op_index(&raw mut lhs, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut rhs, 0),
+                *array_u8_16::op_index(&raw mut rhs, 1),
+                *array_u8_16::op_index(&raw mut rhs, 2),
+                *array_u8_16::op_index(&raw mut rhs, 3),
+                *array_u8_16::op_index(&raw mut rhs, 4),
+                *array_u8_16::op_index(&raw mut rhs, 5),
+                *array_u8_16::op_index(&raw mut rhs, 6),
+                *array_u8_16::op_index(&raw mut rhs, 7),
+                *array_u8_16::op_index(&raw mut rhs, 8),
+                *array_u8_16::op_index(&raw mut rhs, 9),
+                *array_u8_16::op_index(&raw mut rhs, 10),
+                *array_u8_16::op_index(&raw mut rhs, 11),
+                *array_u8_16::op_index(&raw mut rhs, 12),
+                *array_u8_16::op_index(&raw mut rhs, 13),
+                *array_u8_16::op_index(&raw mut rhs, 14),
+                *array_u8_16::op_index(&raw mut rhs, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut mask, 0),
+                *array_u8_16::op_index(&raw mut mask, 1),
+                *array_u8_16::op_index(&raw mut mask, 2),
+                *array_u8_16::op_index(&raw mut mask, 3),
+                *array_u8_16::op_index(&raw mut mask, 4),
+                *array_u8_16::op_index(&raw mut mask, 5),
+                *array_u8_16::op_index(&raw mut mask, 6),
+                *array_u8_16::op_index(&raw mut mask, 7),
+                *array_u8_16::op_index(&raw mut mask, 8),
+                *array_u8_16::op_index(&raw mut mask, 9),
+                *array_u8_16::op_index(&raw mut mask, 10),
+                *array_u8_16::op_index(&raw mut mask, 11),
+                *array_u8_16::op_index(&raw mut mask, 12),
+                *array_u8_16::op_index(&raw mut mask, 13),
+                *array_u8_16::op_index(&raw mut mask, 14),
+                *array_u8_16::op_index(&raw mut mask, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 64] as *const u8,
+            __size_: 64,
+        },
+    );
+    let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32));
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call()");
+    let actual =
+        WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), dst));
+    for i in 0..16i32 {
+        let actual_lane: u8 = *Simd128::bytes(&raw const actual).offset(i as isize);
+        let _cmp = CmpEQImpl_u8_u8(*expected.offset(i as isize), actual_lane);
+        rt::check!(_cmp, V8_Fatal, c"expected[i] == actual_lane");
+    }
+}
+
+pub unsafe fn RelaxedLaneSelectTest_u32_4(
+    execution_tier: TestExecutionTier,
+    v1: *const u32,
+    v2: *const u32,
+    s: *const u32,
+    expected: *const u32,
+    laneselect: WasmOpcode,
+) {
+    let mut lhs = as_uint8_u32_4(v1);
+    let mut rhs = as_uint8_u32_4(v2);
+    let mut mask = as_uint8_u32_4(s);
+    rt::large!(r, WasmRunner_i32);
+    WasmRunner_i32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let dst =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut lhs, 0),
+                *array_u8_16::op_index(&raw mut lhs, 1),
+                *array_u8_16::op_index(&raw mut lhs, 2),
+                *array_u8_16::op_index(&raw mut lhs, 3),
+                *array_u8_16::op_index(&raw mut lhs, 4),
+                *array_u8_16::op_index(&raw mut lhs, 5),
+                *array_u8_16::op_index(&raw mut lhs, 6),
+                *array_u8_16::op_index(&raw mut lhs, 7),
+                *array_u8_16::op_index(&raw mut lhs, 8),
+                *array_u8_16::op_index(&raw mut lhs, 9),
+                *array_u8_16::op_index(&raw mut lhs, 10),
+                *array_u8_16::op_index(&raw mut lhs, 11),
+                *array_u8_16::op_index(&raw mut lhs, 12),
+                *array_u8_16::op_index(&raw mut lhs, 13),
+                *array_u8_16::op_index(&raw mut lhs, 14),
+                *array_u8_16::op_index(&raw mut lhs, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut rhs, 0),
+                *array_u8_16::op_index(&raw mut rhs, 1),
+                *array_u8_16::op_index(&raw mut rhs, 2),
+                *array_u8_16::op_index(&raw mut rhs, 3),
+                *array_u8_16::op_index(&raw mut rhs, 4),
+                *array_u8_16::op_index(&raw mut rhs, 5),
+                *array_u8_16::op_index(&raw mut rhs, 6),
+                *array_u8_16::op_index(&raw mut rhs, 7),
+                *array_u8_16::op_index(&raw mut rhs, 8),
+                *array_u8_16::op_index(&raw mut rhs, 9),
+                *array_u8_16::op_index(&raw mut rhs, 10),
+                *array_u8_16::op_index(&raw mut rhs, 11),
+                *array_u8_16::op_index(&raw mut rhs, 12),
+                *array_u8_16::op_index(&raw mut rhs, 13),
+                *array_u8_16::op_index(&raw mut rhs, 14),
+                *array_u8_16::op_index(&raw mut rhs, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut mask, 0),
+                *array_u8_16::op_index(&raw mut mask, 1),
+                *array_u8_16::op_index(&raw mut mask, 2),
+                *array_u8_16::op_index(&raw mut mask, 3),
+                *array_u8_16::op_index(&raw mut mask, 4),
+                *array_u8_16::op_index(&raw mut mask, 5),
+                *array_u8_16::op_index(&raw mut mask, 6),
+                *array_u8_16::op_index(&raw mut mask, 7),
+                *array_u8_16::op_index(&raw mut mask, 8),
+                *array_u8_16::op_index(&raw mut mask, 9),
+                *array_u8_16::op_index(&raw mut mask, 10),
+                *array_u8_16::op_index(&raw mut mask, 11),
+                *array_u8_16::op_index(&raw mut mask, 12),
+                *array_u8_16::op_index(&raw mut mask, 13),
+                *array_u8_16::op_index(&raw mut mask, 14),
+                *array_u8_16::op_index(&raw mut mask, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 64] as *const u8,
+            __size_: 64,
+        },
+    );
+    let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32));
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call()");
+    let actual =
+        WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), dst));
+    for i in 0..4i32 {
+        let actual_lane: u32 = *(Simd128::bytes(&raw const actual) as *const u32).offset(i as isize);
+        let _cmp = CmpEQImpl_u32_u32(*expected.offset(i as isize), actual_lane);
+        rt::check!(_cmp, V8_Fatal, c"expected[i] == actual_lane");
+    }
+}
+
+pub unsafe fn RelaxedLaneSelectTest_usize_2(
+    execution_tier: TestExecutionTier,
+    v1: *const usize,
+    v2: *const usize,
+    s: *const usize,
+    expected: *const usize,
+    laneselect: WasmOpcode,
+) {
+    let mut lhs = as_uint8_usize_2(v1);
+    let mut rhs = as_uint8_usize_2(v2);
+    let mut mask = as_uint8_usize_2(s);
+    rt::large!(r, WasmRunner_i32);
+    WasmRunner_i32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let dst =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut lhs, 0),
+                *array_u8_16::op_index(&raw mut lhs, 1),
+                *array_u8_16::op_index(&raw mut lhs, 2),
+                *array_u8_16::op_index(&raw mut lhs, 3),
+                *array_u8_16::op_index(&raw mut lhs, 4),
+                *array_u8_16::op_index(&raw mut lhs, 5),
+                *array_u8_16::op_index(&raw mut lhs, 6),
+                *array_u8_16::op_index(&raw mut lhs, 7),
+                *array_u8_16::op_index(&raw mut lhs, 8),
+                *array_u8_16::op_index(&raw mut lhs, 9),
+                *array_u8_16::op_index(&raw mut lhs, 10),
+                *array_u8_16::op_index(&raw mut lhs, 11),
+                *array_u8_16::op_index(&raw mut lhs, 12),
+                *array_u8_16::op_index(&raw mut lhs, 13),
+                *array_u8_16::op_index(&raw mut lhs, 14),
+                *array_u8_16::op_index(&raw mut lhs, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut rhs, 0),
+                *array_u8_16::op_index(&raw mut rhs, 1),
+                *array_u8_16::op_index(&raw mut rhs, 2),
+                *array_u8_16::op_index(&raw mut rhs, 3),
+                *array_u8_16::op_index(&raw mut rhs, 4),
+                *array_u8_16::op_index(&raw mut rhs, 5),
+                *array_u8_16::op_index(&raw mut rhs, 6),
+                *array_u8_16::op_index(&raw mut rhs, 7),
+                *array_u8_16::op_index(&raw mut rhs, 8),
+                *array_u8_16::op_index(&raw mut rhs, 9),
+                *array_u8_16::op_index(&raw mut rhs, 10),
+                *array_u8_16::op_index(&raw mut rhs, 11),
+                *array_u8_16::op_index(&raw mut rhs, 12),
+                *array_u8_16::op_index(&raw mut rhs, 13),
+                *array_u8_16::op_index(&raw mut rhs, 14),
+                *array_u8_16::op_index(&raw mut rhs, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut mask, 0),
+                *array_u8_16::op_index(&raw mut mask, 1),
+                *array_u8_16::op_index(&raw mut mask, 2),
+                *array_u8_16::op_index(&raw mut mask, 3),
+                *array_u8_16::op_index(&raw mut mask, 4),
+                *array_u8_16::op_index(&raw mut mask, 5),
+                *array_u8_16::op_index(&raw mut mask, 6),
+                *array_u8_16::op_index(&raw mut mask, 7),
+                *array_u8_16::op_index(&raw mut mask, 8),
+                *array_u8_16::op_index(&raw mut mask, 9),
+                *array_u8_16::op_index(&raw mut mask, 10),
+                *array_u8_16::op_index(&raw mut mask, 11),
+                *array_u8_16::op_index(&raw mut mask, 12),
+                *array_u8_16::op_index(&raw mut mask, 13),
+                *array_u8_16::op_index(&raw mut mask, 14),
+                *array_u8_16::op_index(&raw mut mask, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 64] as *const u8,
+            __size_: 64,
+        },
+    );
+    let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32));
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call()");
+    let actual =
+        WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), dst));
+    for i in 0..2i32 {
+        let actual_lane: usize = *(Simd128::bytes(&raw const actual) as *const usize).offset(i as isize);
+        let _cmp = CmpEQImpl_usize_usize(*expected.offset(i as isize), actual_lane);
+        rt::check!(_cmp, V8_Fatal, c"expected[i] == actual_lane");
+    }
+}
+
+pub unsafe fn RelaxedLaneSelectTest_u16_8(
+    execution_tier: TestExecutionTier,
+    v1: *const u16,
+    v2: *const u16,
+    s: *const u16,
+    expected: *const u16,
+    laneselect: WasmOpcode,
+) {
+    let mut lhs = as_uint8_u16_8(v1);
+    let mut rhs = as_uint8_u16_8(v2);
+    let mut mask = as_uint8_u16_8(s);
+    rt::large!(r, WasmRunner_i32);
+    WasmRunner_i32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let dst =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut lhs, 0),
+                *array_u8_16::op_index(&raw mut lhs, 1),
+                *array_u8_16::op_index(&raw mut lhs, 2),
+                *array_u8_16::op_index(&raw mut lhs, 3),
+                *array_u8_16::op_index(&raw mut lhs, 4),
+                *array_u8_16::op_index(&raw mut lhs, 5),
+                *array_u8_16::op_index(&raw mut lhs, 6),
+                *array_u8_16::op_index(&raw mut lhs, 7),
+                *array_u8_16::op_index(&raw mut lhs, 8),
+                *array_u8_16::op_index(&raw mut lhs, 9),
+                *array_u8_16::op_index(&raw mut lhs, 10),
+                *array_u8_16::op_index(&raw mut lhs, 11),
+                *array_u8_16::op_index(&raw mut lhs, 12),
+                *array_u8_16::op_index(&raw mut lhs, 13),
+                *array_u8_16::op_index(&raw mut lhs, 14),
+                *array_u8_16::op_index(&raw mut lhs, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut rhs, 0),
+                *array_u8_16::op_index(&raw mut rhs, 1),
+                *array_u8_16::op_index(&raw mut rhs, 2),
+                *array_u8_16::op_index(&raw mut rhs, 3),
+                *array_u8_16::op_index(&raw mut rhs, 4),
+                *array_u8_16::op_index(&raw mut rhs, 5),
+                *array_u8_16::op_index(&raw mut rhs, 6),
+                *array_u8_16::op_index(&raw mut rhs, 7),
+                *array_u8_16::op_index(&raw mut rhs, 8),
+                *array_u8_16::op_index(&raw mut rhs, 9),
+                *array_u8_16::op_index(&raw mut rhs, 10),
+                *array_u8_16::op_index(&raw mut rhs, 11),
+                *array_u8_16::op_index(&raw mut rhs, 12),
+                *array_u8_16::op_index(&raw mut rhs, 13),
+                *array_u8_16::op_index(&raw mut rhs, 14),
+                *array_u8_16::op_index(&raw mut rhs, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128Const) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                *array_u8_16::op_index(&raw mut mask, 0),
+                *array_u8_16::op_index(&raw mut mask, 1),
+                *array_u8_16::op_index(&raw mut mask, 2),
+                *array_u8_16::op_index(&raw mut mask, 3),
+                *array_u8_16::op_index(&raw mut mask, 4),
+                *array_u8_16::op_index(&raw mut mask, 5),
+                *array_u8_16::op_index(&raw mut mask, 6),
+                *array_u8_16::op_index(&raw mut mask, 7),
+                *array_u8_16::op_index(&raw mut mask, 8),
+                *array_u8_16::op_index(&raw mut mask, 9),
+                *array_u8_16::op_index(&raw mut mask, 10),
+                *array_u8_16::op_index(&raw mut mask, 11),
+                *array_u8_16::op_index(&raw mut mask, 12),
+                *array_u8_16::op_index(&raw mut mask, 13),
+                *array_u8_16::op_index(&raw mut mask, 14),
+                *array_u8_16::op_index(&raw mut mask, 15),
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 64] as *const u8,
+            __size_: 64,
+        },
+    );
+    let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32));
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call()");
+    let actual =
+        WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), dst));
+    for i in 0..8i32 {
+        let actual_lane: u16 = *(Simd128::bytes(&raw const actual) as *const u16).offset(i as isize);
+        let _cmp = CmpEQImpl_u16_u16(*expected.offset(i as isize), actual_lane);
+        rt::check!(_cmp, V8_Fatal, c"expected[i] == actual_lane");
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I8x16RelaxedLaneSelect(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_0239);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I8x16RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    283,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                283,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                283,
+            ),
+            unique_ptr_0239::release({
+                *t_4.p() = make_unique_aa3c();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I8x16RelaxedLaneSelect(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_a22d);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I8x16RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    283,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                283,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                283,
+            ),
+            unique_ptr_a22d::release({
+                *t_4.p() = __Cr_make_unique_444c_712_c444c();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I8x16RelaxedLaneSelect(execution_tier: TestExecutionTier) {
+    RelaxedLaneSelectTest_u8_16(
+        execution_tier,
+        RunWasm_I8x16RelaxedLaneSelect_v1.p() as *const u8,
+        RunWasm_I8x16RelaxedLaneSelect_v2.p() as *const u8,
+        RunWasm_I8x16RelaxedLaneSelect_s.p() as *const u8,
+        RunWasm_I8x16RelaxedLaneSelect_expected.p() as *const u8,
+        kExprI8x16RelaxedLaneSelect,
+    );
+}
+
+pub static RunWasm_I8x16RelaxedLaneSelect_v1: rt::Const<[u8; 16]> =
+    rt::Const::new([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+
+pub static RunWasm_I8x16RelaxedLaneSelect_v2: rt::Const<[u8; 16]> =
+    rt::Const::new([16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]);
+
+pub static RunWasm_I8x16RelaxedLaneSelect_s: rt::Const<[u8; 16]> =
+    rt::Const::new([0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF]);
+
+pub static RunWasm_I8x16RelaxedLaneSelect_expected: rt::Const<[u8; 16]> =
+    rt::Const::new([16, 1, 18, 3, 20, 5, 22, 7, 24, 9, 26, 11, 28, 13, 30, 15]);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I16x8RelaxedLaneSelect(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_a4ca_4a4ca);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I16x8RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    297,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                297,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                297,
+            ),
+            __Cr_unique_ptr_a4ca_4a4ca::release({
+                *t_4.p() = make_unique_5527();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I16x8RelaxedLaneSelect(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_93c4);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I16x8RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    297,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                297,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                297,
+            ),
+            unique_ptr_93c4::release({
+                *t_4.p() = __Cr_make_unique_c38c_712_ec38c();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I16x8RelaxedLaneSelect(execution_tier: TestExecutionTier) {
+    let mut v1: [u16; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
+    let mut v2: [u16; 8] = [8, 9, 10, 11, 12, 13, 14, 15];
+    let mut s: [u16; 8] = [0, 0xFFFF, 0, 0xFFFF, 0, 0xFFFF, 0, 0xFFFF];
+    RelaxedLaneSelectTest_u16_8(
+        execution_tier,
+        &raw mut v1 as *const u16,
+        &raw mut v2 as *const u16,
+        &raw mut s as *const u16,
+        RunWasm_I16x8RelaxedLaneSelect_expected.p() as *const u16,
+        kExprI16x8RelaxedLaneSelect,
+    );
+}
+
+pub static RunWasm_I16x8RelaxedLaneSelect_expected: rt::Const<[u16; 8]> = rt::Const::new([8, 1, 10, 3, 12, 5, 14, 7]);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedLaneSelect(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_8495);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I32x4RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    307,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                307,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                307,
+            ),
+            unique_ptr_8495::release({
+                *t_4.p() = make_unique_edc9();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedLaneSelect(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_913a);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I32x4RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    307,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                307,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                307,
+            ),
+            unique_ptr_913a::release({
+                *t_4.p() = make_unique_2eba();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I32x4RelaxedLaneSelect(execution_tier: TestExecutionTier) {
+    let mut v1: [u32; 4] = [0, 1, 2, 3];
+    let mut v2: [u32; 4] = [4, 5, 6, 7];
+    let mut s: [u32; 4] = [0, 0xFFFF_FFFF, 0, 0xFFFF_FFFF];
+    RelaxedLaneSelectTest_u32_4(
+        execution_tier,
+        &raw mut v1 as *const u32,
+        &raw mut v2 as *const u32,
+        &raw mut s as *const u32,
+        RunWasm_I32x4RelaxedLaneSelect_expected.p() as *const u32,
+        kExprI32x4RelaxedLaneSelect,
+    );
+}
+
+pub static RunWasm_I32x4RelaxedLaneSelect_expected: rt::Const<[u32; 4]> = rt::Const::new([4, 1, 6, 3]);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I64x2RelaxedLaneSelect(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_df27);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I64x2RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    317,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                317,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                317,
+            ),
+            unique_ptr_df27::release({
+                *t_4.p() = make_unique_d099();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I64x2RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I64x2RelaxedLaneSelect(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_ca8d_6ca8d);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I64x2RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    317,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                317,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                317,
+            ),
+            __Cr_unique_ptr_ca8d_6ca8d::release({
+                *t_4.p() = make_unique_6f74();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I64x2RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I64x2RelaxedLaneSelect(execution_tier: TestExecutionTier) {
+    let mut v1: [usize; 2] = [0, 1];
+    let mut v2: [usize; 2] = [2, 3];
+    let mut s: [usize; 2] = [0, 0xFFFF_FFFF_FFFF_FFFF];
+    RelaxedLaneSelectTest_usize_2(
+        execution_tier,
+        &raw mut v1 as *const usize,
+        &raw mut v2 as *const usize,
+        &raw mut s as *const usize,
+        RunWasm_I64x2RelaxedLaneSelect_expected.p() as *const usize,
+        kExprI64x2RelaxedLaneSelect,
+    );
+}
+
+pub static RunWasm_I64x2RelaxedLaneSelect_expected: rt::Const<[usize; 2]> = rt::Const::new([2, 1]);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F32x4RelaxedMin(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_0a73);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_F32x4RelaxedMin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    327,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                327,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                327,
+            ),
+            unique_ptr_0a73::release({
+                *t_4.p() = make_unique_7a15();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F32x4RelaxedMin(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_e25b);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F32x4RelaxedMin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    327,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                327,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                327,
+            ),
+            unique_ptr_e25b::release({
+                *t_4.p() = make_unique_510a();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_F32x4RelaxedMin(execution_tier: TestExecutionTier) {
+    RunF32x4BinOpTest(execution_tier, kExprF32x4RelaxedMin, Some(Minimum_f32));
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F32x4RelaxedMax(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_d53d);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_F32x4RelaxedMax".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    331,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                331,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                331,
+            ),
+            unique_ptr_d53d::release({
+                *t_4.p() = make_unique_832d();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F32x4RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F32x4RelaxedMax(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_e594);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F32x4RelaxedMax".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    331,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                331,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                331,
+            ),
+            unique_ptr_e594::release({
+                *t_4.p() = __Cr_make_unique_fc85_712_1fc85();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x4RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_F32x4RelaxedMax(execution_tier: TestExecutionTier) {
+    RunF32x4BinOpTest(execution_tier, kExprF32x4RelaxedMax, Some(Maximum_f32));
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F64x2RelaxedMin(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_852d_2852d);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_F64x2RelaxedMin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    335,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                335,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                335,
+            ),
+            __Cr_unique_ptr_852d_2852d::release({
+                *t_4.p() = make_unique_1eb1();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F64x2RelaxedMin(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_7e3e);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F64x2RelaxedMin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    335,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                335,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                335,
+            ),
+            unique_ptr_7e3e::release({
+                *t_4.p() = make_unique_9940();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_F64x2RelaxedMin(execution_tier: TestExecutionTier) {
+    RunF64x2BinOpTest(execution_tier, kExprF64x2RelaxedMin, Some(Minimum_f64));
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F64x2RelaxedMax(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_d361_0d361);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_F64x2RelaxedMax".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    339,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                339,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                339,
+            ),
+            __Cr_unique_ptr_d361_0d361::release({
+                *t_4.p() = make_unique_7245();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_F64x2RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_F64x2RelaxedMax(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_78e3);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F64x2RelaxedMax".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    339,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                339,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                339,
+            ),
+            unique_ptr_78e3::release({
+                *t_4.p() = make_unique_aaaa();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x2RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_F64x2RelaxedMax(execution_tier: TestExecutionTier) {
+    RunF64x2BinOpTest(execution_tier, kExprF64x2RelaxedMax, Some(Maximum_f64));
+}
+
+// For relaxed trunc instructions, don't test out of range values.
+// FloatType comes later so caller can rely on template argument deduction and
+// just pass IntType.
+pub unsafe fn ShouldSkipTestingConstant_i32_f64(x: f64) -> bool {
+    isnan_f64(x) || !IsValueInRangeForNumericType_i32_f64(x) || !PlatformCanRepresent_f64(x)
+}
+
+pub unsafe fn ShouldSkipTestingConstant_i32_f32(x: f32) -> bool {
+    isnan(x) || !IsValueInRangeForNumericType_i32_f32(x) || !PlatformCanRepresent_f32(x)
+}
+
+pub unsafe fn ShouldSkipTestingConstant_u32_f64(x: f64) -> bool {
+    isnan_f64(x) || !IsValueInRangeForNumericType_u32_f64(x) || !PlatformCanRepresent_f64(x)
+}
+
+pub unsafe fn ShouldSkipTestingConstant_u32_f32(x: f32) -> bool {
+    isnan(x) || !IsValueInRangeForNumericType_u32_f32(x) || !PlatformCanRepresent_f32(x)
+}
+
+pub unsafe fn IntRelaxedTruncFloatTest_i32_f64(
+    execution_tier: TestExecutionTier,
+    trunc_op: WasmOpcode,
+    splat_op: WasmOpcode,
+) {
+    rt::large!(r, WasmRunner_i32_f64);
+    WasmRunner_i32_f64::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let g0 =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    let lanes = (kSimd128Size as usize / size_of::<f64>()) as i32;
+    // global[0] = trunc(splat(local[0])).
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                0,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(splat_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 12] as *const u8,
+            __size_: 12,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_f64();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        if ShouldSkipTestingConstant_i32_f64(x) {
+            continue;
+        }
+        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32_f64::Call(r as *mut CommonWasmRunner_i32_f64, x));
+        rt::check!(_cmp, V8_Fatal, c"1 == r.Call(x)");
+        let expected = checked_cast_i32_CheckOnFailure_f64(x);
+        let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            g0,
+        ));
+        for i in 0..lanes {
+            let actual_lane = *(Simd128::bytes(&raw const actual) as *const i32).offset(i as isize);
+            let _cmp = CmpEQImpl_i32_i32(expected, actual_lane);
+            rt::check!(_cmp, V8_Fatal, c"expected == actual_lane");
+        }
+    }
+}
+
+pub unsafe fn IntRelaxedTruncFloatTest_i32_f32(
+    execution_tier: TestExecutionTier,
+    trunc_op: WasmOpcode,
+    splat_op: WasmOpcode,
+) {
+    rt::large!(r, WasmRunner_i32_f32);
+    WasmRunner_i32_f32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let g0 =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    let lanes = (kSimd128Size as usize / size_of::<f32>()) as i32;
+    // global[0] = trunc(splat(local[0])).
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                0,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(splat_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 12] as *const u8,
+            __size_: 12,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_f32();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        if ShouldSkipTestingConstant_i32_f32(x) {
+            continue;
+        }
+        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32_f32::Call(r as *mut CommonWasmRunner_i32_f32, x));
+        rt::check!(_cmp, V8_Fatal, c"1 == r.Call(x)");
+        let expected = checked_cast_i32_CheckOnFailure_f32(x);
+        let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            g0,
+        ));
+        for i in 0..lanes {
+            let actual_lane = *(Simd128::bytes(&raw const actual) as *const i32).offset(i as isize);
+            let _cmp = CmpEQImpl_i32_i32(expected, actual_lane);
+            rt::check!(_cmp, V8_Fatal, c"expected == actual_lane");
+        }
+    }
+}
+
+pub unsafe fn IntRelaxedTruncFloatTest_u32_f64(
+    execution_tier: TestExecutionTier,
+    trunc_op: WasmOpcode,
+    splat_op: WasmOpcode,
+) {
+    rt::large!(r, WasmRunner_i32_f64);
+    WasmRunner_i32_f64::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let g0 =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    let lanes = (kSimd128Size as usize / size_of::<f64>()) as i32;
+    // global[0] = trunc(splat(local[0])).
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                0,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(splat_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 12] as *const u8,
+            __size_: 12,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_f64();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        if ShouldSkipTestingConstant_u32_f64(x) {
+            continue;
+        }
+        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32_f64::Call(r as *mut CommonWasmRunner_i32_f64, x));
+        rt::check!(_cmp, V8_Fatal, c"1 == r.Call(x)");
+        let expected = checked_cast_u32_CheckOnFailure_f64(x);
+        let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            g0,
+        ));
+        for i in 0..lanes {
+            let actual_lane = *(Simd128::bytes(&raw const actual) as *const u32).offset(i as isize);
+            let _cmp = CmpEQImpl_u32_u32(expected, actual_lane);
+            rt::check!(_cmp, V8_Fatal, c"expected == actual_lane");
+        }
+    }
+}
+
+pub unsafe fn IntRelaxedTruncFloatTest_u32_f32(
+    execution_tier: TestExecutionTier,
+    trunc_op: WasmOpcode,
+    splat_op: WasmOpcode,
+) {
+    rt::large!(r, WasmRunner_i32_f32);
+    WasmRunner_i32_f32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let g0 =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    let lanes = (kSimd128Size as usize / size_of::<f32>()) as i32;
+    // global[0] = trunc(splat(local[0])).
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                0,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(splat_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(splat_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 12] as *const u8,
+            __size_: 12,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_f32();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        if ShouldSkipTestingConstant_u32_f32(x) {
+            continue;
+        }
+        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32_f32::Call(r as *mut CommonWasmRunner_i32_f32, x));
+        rt::check!(_cmp, V8_Fatal, c"1 == r.Call(x)");
+        let expected = checked_cast_u32_CheckOnFailure_f32(x);
+        let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            g0,
+        ));
+        for i in 0..lanes {
+            let actual_lane = *(Simd128::bytes(&raw const actual) as *const u32).offset(i as isize);
+            let _cmp = CmpEQImpl_u32_u32(expected, actual_lane);
+            rt::check!(_cmp, V8_Fatal, c"expected == actual_lane");
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedTruncF64x2SZero(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_65d3);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    381,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                381,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                381,
+            ),
+            unique_ptr_65d3::release({
+                *t_4.p() = make_unique_87df();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2SZero_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedTruncF64x2SZero(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_a676);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    381,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                381,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                381,
+            ),
+            unique_ptr_a676::release({
+                *t_4.p() = make_unique_d71a();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2SZero_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I32x4RelaxedTruncF64x2SZero(execution_tier: TestExecutionTier) {
+    IntRelaxedTruncFloatTest_i32_f64(execution_tier, kExprI32x4RelaxedTruncF64x2SZero, kExprF64x2Splat);
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedTruncF64x2UZero(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_1db3);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    386,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                386,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                386,
+            ),
+            unique_ptr_1db3::release({
+                *t_4.p() = make_unique_0c8b();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF64x2UZero_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedTruncF64x2UZero(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_e7f0);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    386,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                386,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                386,
+            ),
+            unique_ptr_e7f0::release({
+                *t_4.p() = make_unique_1df5();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF64x2UZero_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I32x4RelaxedTruncF64x2UZero(execution_tier: TestExecutionTier) {
+    IntRelaxedTruncFloatTest_u32_f64(execution_tier, kExprI32x4RelaxedTruncF64x2UZero, kExprF64x2Splat);
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedTruncF32x4S(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_4057);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I32x4RelaxedTruncF32x4S".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    391,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                391,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                391,
+            ),
+            unique_ptr_4057::release({
+                *t_4.p() = make_unique_c067();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4S_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedTruncF32x4S(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_1754_a1754);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I32x4RelaxedTruncF32x4S".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    391,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                391,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                391,
+            ),
+            __Cr_unique_ptr_1754_a1754::release({
+                *t_4.p() = make_unique_92db();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4S_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I32x4RelaxedTruncF32x4S(execution_tier: TestExecutionTier) {
+    IntRelaxedTruncFloatTest_i32_f32(execution_tier, kExprI32x4RelaxedTruncF32x4S, kExprF32x4Splat);
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedTruncF32x4U(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_1656);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I32x4RelaxedTruncF32x4U".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    396,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                396,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                396,
+            ),
+            unique_ptr_1656::release({
+                *t_4.p() = make_unique_9c27();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4RelaxedTruncF32x4U_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4RelaxedTruncF32x4U(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_9c6f);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I32x4RelaxedTruncF32x4U".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    396,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                396,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                396,
+            ),
+            unique_ptr_9c6f::release({
+                *t_4.p() = __Cr_make_unique_f9e2_712_bf9e2();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4RelaxedTruncF32x4U_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I32x4RelaxedTruncF32x4U(execution_tier: TestExecutionTier) {
+    IntRelaxedTruncFloatTest_u32_f32(execution_tier, kExprI32x4RelaxedTruncF32x4U, kExprF32x4Splat);
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I8x16RelaxedSwizzle(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_d8f6_2d8f6);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I8x16RelaxedSwizzle".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    401,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                401,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                401,
+            ),
+            __Cr_unique_ptr_d8f6_2d8f6::release({
+                *t_4.p() = make_unique_bbd7();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I8x16RelaxedSwizzle_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I8x16RelaxedSwizzle(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_d89e);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I8x16RelaxedSwizzle".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    401,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                401,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                401,
+            ),
+            unique_ptr_d89e::release({
+                *t_4.p() = make_unique_f07e();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I8x16RelaxedSwizzle_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I8x16RelaxedSwizzle(execution_tier: TestExecutionTier) {
+    // Output is only defined for indices in the range [0,15].
+    rt::large!(r, WasmRunner_i32);
+    WasmRunner_i32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let dst =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    let src =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    let indices =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprGlobalGet as u8,
+                1,
+                kExprGlobalGet as u8,
+                2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16RelaxedSwizzle) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16RelaxedSwizzle) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 11] as *const u8,
+            __size_: 11,
+        },
+    );
+    rt::large!(src_val, array_i8_16);
+    rt::large!(indices_val, array_i8_16);
+    for i in 0..RunWasm_I8x16RelaxedSwizzle_kElems {
+        *array_i8_16::op_index(src_val, i as usize) =
+            RunWasm_I8x16RelaxedSwizzle_kElems.wrapping_sub(i).wrapping_sub(1) as i8;
+        *array_i8_16::op_index(indices_val, i as usize) =
+            RunWasm_I8x16RelaxedSwizzle_kElems.wrapping_sub(i).wrapping_sub(1) as i8;
+    }
+    TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), src, {
+        rt::large!(v_1, WasmValue);
+        WasmValue::ctor_Simd128(v_1, Simd128::new_array_i8_16(*src_val));
+        *v_1
+    });
+    TestingModuleBuilder::WriteGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), indices, {
+        rt::large!(v_2, WasmValue);
+        WasmValue::ctor_Simd128(v_2, Simd128::new_array_i8_16(*indices_val));
+        *v_2
+    });
+    let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32::Call(r as *mut CommonWasmRunner_i32));
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call()");
+    let actual =
+        WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), dst));
+    for i in 0..RunWasm_I8x16RelaxedSwizzle_kElems {
+        let _cmp = base_CmpEQImpl_i8_i32_i8_i32_424_601d3(
+            *array_i8_16::op_index(&mut Simd128::to_i8x16(&raw const actual), i as usize),
+            i,
+        );
+        rt::check!(_cmp, V8_Fatal, c"actual.to_i8x16()[i] == i");
+    }
+}
+
+pub const RunWasm_I8x16RelaxedSwizzle_kElems: i32 = (kSimd128Size as usize / size_of::<u8>()) as i32;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I16x8RelaxedQ15MulRS(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_08a2);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I16x8RelaxedQ15MulRS".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    427,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                427,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                427,
+            ),
+            unique_ptr_08a2::release({
+                *t_4.p() = __Cr_make_unique_a177_712_aa177();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8RelaxedQ15MulRS_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I16x8RelaxedQ15MulRS(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_0833);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I16x8RelaxedQ15MulRS".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    427,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                427,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                427,
+            ),
+            unique_ptr_0833::release({
+                *t_4.p() = make_unique_73f6();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8RelaxedQ15MulRS_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I16x8RelaxedQ15MulRS(execution_tier: TestExecutionTier) {
+    rt::large!(r, WasmRunner_i32_i16_i16);
+    WasmRunner_i32_i16_i16::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    // Global to hold output.
+    let g =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    // Build fn to splat test values, perform binop, and write the result.
+    let value1: u8 = 0;
+    let value2: u8 = 1;
+    let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                value1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI16x8Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI16x8Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                value2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI16x8Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI16x8Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp2,
+                kExprLocalGet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                temp2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI16x8RelaxedQ15MulRS) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI16x8RelaxedQ15MulRS) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 25] as *const u8,
+            __size_: 25,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_i16();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        let range_2 = ValueHelper::GetVector_i16();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            // Results are dependent on the underlying hardware when both inputs are
+            // INT16_MIN, we could do something specific to test for x64/ARM behavior
+            // but predictably other supported V8 platforms will have to test specific
+            // behavior in that case, given that the lowering is fairly
+            // straighforward, and occurence of this in higher level programs is rare,
+            // this is okay to skip.
+            if x as i32 == -32767 - 1 && y as i32 == -32767 - 1 {
+                break;
+            }
+            CommonWasmRunner_i32_i16_i16::Call(r as *mut CommonWasmRunner_i32_i16_i16, x, y);
+            let expected = SaturateRoundingQMul_i16(x, y);
+            let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
+                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                g,
+            ));
+            for i in 0..8i32 {
+                let _cmp = CmpEQImpl_i16_i16(
+                    expected,
+                    *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize),
+                );
+                rt::check!(_cmp, V8_Fatal, c"expected == actual.to_i16x8()[i]");
+            }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I16x8DotI8x16I7x16S(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_3981);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I16x8DotI8x16I7x16S".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    461,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                461,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                461,
+            ),
+            unique_ptr_3981::release({
+                *t_4.p() = make_unique_fe7b();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I16x8DotI8x16I7x16S_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I16x8DotI8x16I7x16S(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_6853);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I16x8DotI8x16I7x16S".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    461,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                461,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                461,
+            ),
+            unique_ptr_6853::release({
+                *t_4.p() = make_unique_9bf7();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I16x8DotI8x16I7x16S_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I16x8DotI8x16I7x16S(execution_tier: TestExecutionTier) {
+    rt::large!(r, WasmRunner_i32_i8_i8);
+    WasmRunner_i32_i8_i8::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let g =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    let value1: u8 = 0;
+    let value2: u8 = 1;
+    let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                value1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                value2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp2,
+                kExprLocalGet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                temp2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI16x8DotI8x16I7x16S) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI16x8DotI8x16I7x16S) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 25] as *const u8,
+            __size_: 25,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_i8();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        let range_2 = ValueHelper::GetVector_i8();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            CommonWasmRunner_i32_i8_i8::Call(r as *mut CommonWasmRunner_i32_i8_i8, x, y & 0x7F);
+            // * 2 because we of (x*y) + (x*y) = 2*x*y
+            let expected = MulWithWraparound_i32((x as i32).wrapping_mul((y & 0x7F) as i32), 2) as i16;
+            let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
+                WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                g,
+            ));
+            for i in 0..8i32 {
+                let _cmp = CmpEQImpl_i16_i16(
+                    expected,
+                    *array_i16_8::op_index(&mut Simd128::to_i16x8(&raw const actual), i as usize),
+                );
+                rt::check!(_cmp, V8_Fatal, c"expected == actual.to_i16x8()[i]");
+            }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4DotI8x16I7x16AddS(test_execution_tier::kLiftoff); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_51fa);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmLiftoff_I32x4DotI8x16I7x16AddS".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    487,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                487,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                487,
+            ),
+            unique_ptr_51fa::release({
+                *t_4.p() = make_unique_d9a8();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmLiftoff_I32x4DotI8x16I7x16AddS_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunWasm_I32x4DotI8x16I7x16AddS(test_execution_tier::kTurbofan); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_57a7);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I32x4DotI8x16I7x16AddS".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    487,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                487,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                487,
+            ),
+            unique_ptr_57a7::release({
+                *t_4.p() = make_unique_91eb();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x4DotI8x16I7x16AddS_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RunWasm_I32x4DotI8x16I7x16AddS(execution_tier: TestExecutionTier) {
+    rt::large!(r, WasmRunner_i32_i8_i8_i32);
+    WasmRunner_i32_i8_i8_i32::ctor(r, execution_tier);
+    let _r = rt::guard(r);
+    let g =
+        TestingModuleBuilder::AddGlobal(WasmRunnerBase::builder(r as *mut WasmRunnerBase), kWasmS128.to_ValueType());
+    let value1: u8 = 0;
+    let value2: u8 = 1;
+    let value3: u8 = 2;
+    let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let temp3 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                value1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                value2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp2,
+                kExprLocalGet as u8,
+                value3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp3,
+                kExprLocalGet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                temp2,
+                kExprLocalGet as u8,
+                temp3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI32x4DotI8x16I7x16AddS) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprI32x4DotI8x16I7x16AddS) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprGlobalSet as u8,
+                0u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 34] as *const u8,
+            __size_: 34,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_i8();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        let range_2 = ValueHelper::GetVector_i8();
+        for y in rt::values(range_2.begin(), range_2.end()) {
+            let range_3 = ValueHelper::GetVector_i32();
+            for z in rt::values(range_3.begin(), range_3.end()) {
+                let expected =
+                    AddWithWraparound_i32(MulWithWraparound_i32((x as i32).wrapping_mul((y & 0x7F) as i32), 4), z);
+                CommonWasmRunner_i32_i8_i8_i32::Call(r as *mut CommonWasmRunner_i32_i8_i8_i32, x, y & 0x7F, z);
+                let actual = WasmValue::to_s128(&TestingModuleBuilder::ReadGlobal(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    g,
+                ));
+                for i in 0..4i32 {
+                    let _cmp = CmpEQImpl_i32_i32(
+                        expected,
+                        *array_i32_4::op_index(&mut Simd128::to_i32x4(&raw const actual), i as usize),
+                    );
+                    rt::check!(_cmp, V8_Fatal, c"expected == actual.to_i32x4()[i]");
+                }
+            }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        if !CpuFeatures::IsSupported(AVX2) {
+            return;
+        }
+        let mut scope_wasm_revectorize1 = rt::room!(FlagScope_bool);
+        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize1, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize1 = rt::guard(&raw mut scope_wasm_revectorize1);
+        rt::large!(r, WasmRunner_i32_f32_f32_f32);
+        WasmRunner_i32_f32_f32_f32::ctor(r, test_execution_tier::kTurbofan);
+        let _r = rt::guard(r);
+        let memory = TestingModuleBuilder::AddMemoryElems_f32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            8,
+            address_type::kI32,
+        );
+        let param1: u8 = 0;
+        let param2: u8 = 1;
+        let param3: u8 = 2;
+        WasmRunnerBase::Build_initializer_list_const_u8(
+            r as *mut WasmRunnerBase,
+            initializer_list_const_u8 {
+                __begin_: &[
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfma) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfma) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    0u8,
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfma) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfma) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    16u8,
+                    kExprI32Const as u8,
+                    (1i32 & ((1 << 7) - 1)) as u8,
+                ] as *const [u8; 52] as *const u8,
+                __size_: 52,
+            },
+        );
+        let range_1 = qfma_vector_f32();
+        for x in rt::values(range_1.begin(), range_1.end()) {
+            CommonWasmRunner_i32_f32_f32_f32::Call(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
+            let expected: f32 =
+                if ExpectFused(test_execution_tier::kTurbofan) { x.fused_result } else { x.unfused_result };
+            for i in 0..4i32 {
+                let actual0 = TestingModuleBuilder::ReadMemory_f32(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    memory.offset(i as isize),
+                );
+                let actual1 = TestingModuleBuilder::ReadMemory_f32(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    memory.add(4).offset(i as isize),
+                );
+                CheckFloatResult(x.a, x.b, expected, actual0, true);
+                CheckFloatResult(x.a, x.b, expected, actual1, true);
+            }
+        }
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_a876);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_F32x8Qfma_turbofan".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    519,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                519,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                519,
+            ),
+            unique_ptr_a876::release({
+                *t_4.p() = __Cr_make_unique_f11b_712_1f11b();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_F32x8Qfma_turbofan_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        if !CpuFeatures::IsSupported(AVX2) {
+            return;
+        }
+        let mut scope_wasm_revectorize2 = rt::room!(FlagScope_bool);
+        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize2, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize2 = rt::guard(&raw mut scope_wasm_revectorize2);
+        rt::large!(r, WasmRunner_i32_f32_f32_f32);
+        WasmRunner_i32_f32_f32_f32::ctor(r, test_execution_tier::kTurbofan);
+        let _r = rt::guard(r);
+        let memory = TestingModuleBuilder::AddMemoryElems_f32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            8,
+            address_type::kI32,
+        );
+        let param1: u8 = 0;
+        let param2: u8 = 1;
+        let param3: u8 = 2;
+        WasmRunnerBase::Build_initializer_list_const_u8(
+            r as *mut WasmRunnerBase,
+            initializer_list_const_u8 {
+                __begin_: &[
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfms) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfms) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    0u8,
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfms) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF32x4Qfms) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    16u8,
+                    kExprI32Const as u8,
+                    (1i32 & ((1 << 7) - 1)) as u8,
+                ] as *const [u8; 52] as *const u8,
+                __size_: 52,
+            },
+        );
+        let range_1 = qfms_vector_f32();
+        for x in rt::values(range_1.begin(), range_1.end()) {
+            CommonWasmRunner_i32_f32_f32_f32::Call(r as *mut CommonWasmRunner_i32_f32_f32_f32, x.a, x.b, x.c);
+            let expected: f32 =
+                if ExpectFused(test_execution_tier::kTurbofan) { x.fused_result } else { x.unfused_result };
+            for i in 0..4i32 {
+                let actual0 = TestingModuleBuilder::ReadMemory_f32(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    memory.offset(i as isize),
+                );
+                let actual1 = TestingModuleBuilder::ReadMemory_f32(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    memory.add(4).offset(i as isize),
+                );
+                CheckFloatResult(x.a, x.b, expected, actual0, true);
+                CheckFloatResult(x.a, x.b, expected, actual1, true);
+            }
+        }
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_da4a);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_F32x8Qfms_turbofan".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    556,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                556,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                556,
+            ),
+            unique_ptr_da4a::release({
+                *t_4.p() = make_unique_8858();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_F32x8Qfms_turbofan_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        if !CpuFeatures::IsSupported(AVX2) {
+            return;
+        }
+        let mut scope_wasm_revectorize3 = rt::room!(FlagScope_bool);
+        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize3, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize3 = rt::guard(&raw mut scope_wasm_revectorize3);
+        rt::large!(r, WasmRunner_i32_f64_f64_f64);
+        WasmRunner_i32_f64_f64_f64::ctor(r, test_execution_tier::kTurbofan);
+        let _r = rt::guard(r);
+        let memory = TestingModuleBuilder::AddMemoryElems_f64(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            4,
+            address_type::kI32,
+        );
+        let param1: u8 = 0;
+        let param2: u8 = 1;
+        let param3: u8 = 2;
+        WasmRunnerBase::Build_initializer_list_const_u8(
+            r as *mut WasmRunnerBase,
+            initializer_list_const_u8 {
+                __begin_: &[
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfma) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfma) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    0u8,
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfma) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfma) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    16u8,
+                    kExprI32Const as u8,
+                    (1i32 & ((1 << 7) - 1)) as u8,
+                ] as *const [u8; 52] as *const u8,
+                __size_: 52,
+            },
+        );
+        let range_1 = qfma_vector_f64();
+        for x in rt::values(range_1.begin(), range_1.end()) {
+            CommonWasmRunner_i32_f64_f64_f64::Call(r as *mut CommonWasmRunner_i32_f64_f64_f64, x.a, x.b, x.c);
+            let expected: f64 =
+                if ExpectFused(test_execution_tier::kTurbofan) { x.fused_result } else { x.unfused_result };
+            for i in 0..2i32 {
+                let actual0 = TestingModuleBuilder::ReadMemory_f64(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    memory.offset(i as isize),
+                );
+                let actual1 = TestingModuleBuilder::ReadMemory_f64(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    memory.add(2).offset(i as isize),
+                );
+                CheckFloatResult(x.a as f32, x.b as f32, expected as f32, actual0 as f32, true);
+                CheckFloatResult(x.a as f32, x.b as f32, expected as f32, actual1 as f32, true);
+            }
+        }
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_663c);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_F64x4Qfma_turbofan".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    593,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                593,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                593,
+            ),
+            unique_ptr_663c::release({
+                *t_4.p() = make_unique_95a8();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_F64x4Qfma_turbofan_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        if !CpuFeatures::IsSupported(AVX2) {
+            return;
+        }
+        let mut scope_wasm_revectorize4 = rt::room!(FlagScope_bool);
+        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize4, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize4 = rt::guard(&raw mut scope_wasm_revectorize4);
+        rt::large!(r, WasmRunner_i32_f64_f64_f64);
+        WasmRunner_i32_f64_f64_f64::ctor(r, test_execution_tier::kTurbofan);
+        let _r = rt::guard(r);
+        let memory = TestingModuleBuilder::AddMemoryElems_f64(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            4,
+            address_type::kI32,
+        );
+        let param1: u8 = 0;
+        let param2: u8 = 1;
+        let param3: u8 = 2;
+        WasmRunnerBase::Build_initializer_list_const_u8(
+            r as *mut WasmRunnerBase,
+            initializer_list_const_u8 {
+                __begin_: &[
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfms) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfms) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    0u8,
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfms) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprF64x2Qfms) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    16u8,
+                    kExprI32Const as u8,
+                    (1i32 & ((1 << 7) - 1)) as u8,
+                ] as *const [u8; 52] as *const u8,
+                __size_: 52,
+            },
+        );
+        let range_1 = qfms_vector_f64();
+        for x in rt::values(range_1.begin(), range_1.end()) {
+            CommonWasmRunner_i32_f64_f64_f64::Call(r as *mut CommonWasmRunner_i32_f64_f64_f64, x.a, x.b, x.c);
+            let expected: f64 =
+                if ExpectFused(test_execution_tier::kTurbofan) { x.fused_result } else { x.unfused_result };
+            for i in 0..2i32 {
+                let actual0 = TestingModuleBuilder::ReadMemory_f64(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    memory.offset(i as isize),
+                );
+                let actual1 = TestingModuleBuilder::ReadMemory_f64(
+                    WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+                    memory.add(2).offset(i as isize),
+                );
+                CheckFloatResult(x.a as f32, x.b as f32, expected as f32, actual0 as f32, true);
+                CheckFloatResult(x.a as f32, x.b as f32, expected as f32, actual1 as f32, true);
+            }
+        }
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_f841_8f841);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_F64x4Qfms_turbofan".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    630,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                630,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                630,
+            ),
+            __Cr_unique_ptr_f841_8f841::release({
+                *t_4.p() = make_unique_5b42();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_F64x4Qfms_turbofan_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn RelaxedLaneSelectRevecTest_u8_16(
+    l1: *const u8,
+    l2: *const u8,
+    r1: *const u8,
+    r2: *const u8,
+    s1: *const u8,
+    s2: *const u8,
+    expected: *const u8,
+    laneselect: WasmOpcode,
+) {
+    if !CpuFeatures::IsSupported(AVX2) {
+        return;
+    }
+    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
+    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    let vector_gap = (16 / size_of::<u8>()) as i32;
+    rt::large!(r, WasmRunner_i32_i32_i32_i32_i32);
+    WasmRunner_i32_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
+    let _r = rt::guard(r);
+    let memory = TestingModuleBuilder::AddMemoryElems_u8(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        8i32.wrapping_mul(vector_gap) as u32,
+        address_type::kI32,
+    );
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let param4: u8 = 3;
+    let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let offset: u8 = 16;
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprLocalGet as u8,
+                param2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprLocalGet as u8,
+                param3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp2,
+                kExprLocalGet as u8,
+                param4,
+                kExprLocalGet as u8,
+                temp1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param4,
+                kExprLocalGet as u8,
+                temp2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 72] as *const u8,
+            __size_: 72,
+        },
+    );
+    for i in 0..(16 / size_of::<u8>()) as i32 {
+        TestingModuleBuilder::WriteMemory_u8(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(0i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *l1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u8(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(1i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *l2.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u8(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(2i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *r1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u8(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(3i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *r2.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u8(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(4i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *s1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u8(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(5i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *s2.offset(i as isize),
+        );
+    }
+    let _cmp = CmpEQImpl_i32_i32(
+        1,
+        CommonWasmRunner_i32_i32_i32_i32_i32::Call(r as *mut CommonWasmRunner_i32_i32_i32_i32_i32, 0, 32, 64, 96),
+    );
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call(0, 32, 64, 96)");
+    for i in 0..2i32 * 16 {
+        let _cmp = CmpEQImpl_u8_u8(
+            *expected.offset(i as isize),
+            *memory.offset(6i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+        );
+        rt::check!(_cmp, V8_Fatal, c"expected[i] == memory[6 * vector_gap + i]");
+    }
+}
+
+pub unsafe fn RelaxedLaneSelectRevecTest_u32_4(
+    l1: *const u32,
+    l2: *const u32,
+    r1: *const u32,
+    r2: *const u32,
+    s1: *const u32,
+    s2: *const u32,
+    expected: *const u32,
+    laneselect: WasmOpcode,
+) {
+    if !CpuFeatures::IsSupported(AVX2) {
+        return;
+    }
+    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
+    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    let vector_gap = (16 / size_of::<u32>()) as i32;
+    rt::large!(r, WasmRunner_i32_i32_i32_i32_i32);
+    WasmRunner_i32_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
+    let _r = rt::guard(r);
+    let memory = TestingModuleBuilder::AddMemoryElems_u32(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        8i32.wrapping_mul(vector_gap) as u32,
+        address_type::kI32,
+    );
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let param4: u8 = 3;
+    let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let offset: u8 = 16;
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprLocalGet as u8,
+                param2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprLocalGet as u8,
+                param3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp2,
+                kExprLocalGet as u8,
+                param4,
+                kExprLocalGet as u8,
+                temp1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param4,
+                kExprLocalGet as u8,
+                temp2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 72] as *const u8,
+            __size_: 72,
+        },
+    );
+    for i in 0..(16 / size_of::<u32>()) as i32 {
+        TestingModuleBuilder::WriteMemory_u32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(0i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *l1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(1i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *l2.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(2i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *r1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(3i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *r2.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(4i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *s1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(5i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *s2.offset(i as isize),
+        );
+    }
+    let _cmp = CmpEQImpl_i32_i32(
+        1,
+        CommonWasmRunner_i32_i32_i32_i32_i32::Call(r as *mut CommonWasmRunner_i32_i32_i32_i32_i32, 0, 32, 64, 96),
+    );
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call(0, 32, 64, 96)");
+    for i in 0..2i32 * 4 {
+        let _cmp = CmpEQImpl_u32_u32(
+            *expected.offset(i as isize),
+            *memory.offset(6i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+        );
+        rt::check!(_cmp, V8_Fatal, c"expected[i] == memory[6 * vector_gap + i]");
+    }
+}
+
+pub unsafe fn RelaxedLaneSelectRevecTest_usize_2(
+    l1: *const usize,
+    l2: *const usize,
+    r1: *const usize,
+    r2: *const usize,
+    s1: *const usize,
+    s2: *const usize,
+    expected: *const usize,
+    laneselect: WasmOpcode,
+) {
+    if !CpuFeatures::IsSupported(AVX2) {
+        return;
+    }
+    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
+    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    let vector_gap = (16 / size_of::<usize>()) as i32;
+    rt::large!(r, WasmRunner_i32_i32_i32_i32_i32);
+    WasmRunner_i32_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
+    let _r = rt::guard(r);
+    let memory = TestingModuleBuilder::AddMemoryElems_usize(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        8i32.wrapping_mul(vector_gap) as u32,
+        address_type::kI32,
+    );
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let param4: u8 = 3;
+    let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let offset: u8 = 16;
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprLocalGet as u8,
+                param2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprLocalGet as u8,
+                param3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp2,
+                kExprLocalGet as u8,
+                param4,
+                kExprLocalGet as u8,
+                temp1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param4,
+                kExprLocalGet as u8,
+                temp2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 72] as *const u8,
+            __size_: 72,
+        },
+    );
+    for i in 0..(16 / size_of::<usize>()) as i32 {
+        TestingModuleBuilder::WriteMemory_usize(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(0i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *l1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_usize(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(1i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *l2.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_usize(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(2i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *r1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_usize(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(3i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *r2.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_usize(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(4i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *s1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_usize(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(5i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *s2.offset(i as isize),
+        );
+    }
+    let _cmp = CmpEQImpl_i32_i32(
+        1,
+        CommonWasmRunner_i32_i32_i32_i32_i32::Call(r as *mut CommonWasmRunner_i32_i32_i32_i32_i32, 0, 32, 64, 96),
+    );
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call(0, 32, 64, 96)");
+    for i in 0..2i32 * 2 {
+        let _cmp = CmpEQImpl_usize_usize(
+            *expected.offset(i as isize),
+            *memory.offset(6i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+        );
+        rt::check!(_cmp, V8_Fatal, c"expected[i] == memory[6 * vector_gap + i]");
+    }
+}
+
+pub unsafe fn RelaxedLaneSelectRevecTest_u16_8(
+    l1: *const u16,
+    l2: *const u16,
+    r1: *const u16,
+    r2: *const u16,
+    s1: *const u16,
+    s2: *const u16,
+    expected: *const u16,
+    laneselect: WasmOpcode,
+) {
+    if !CpuFeatures::IsSupported(AVX2) {
+        return;
+    }
+    let mut scope_wasm_revectorize5 = rt::room!(FlagScope_bool);
+    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize5, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize5 = rt::guard(&raw mut scope_wasm_revectorize5);
+    let vector_gap = (16 / size_of::<u16>()) as i32;
+    rt::large!(r, WasmRunner_i32_i32_i32_i32_i32);
+    WasmRunner_i32_i32_i32_i32_i32::ctor(r, test_execution_tier::kTurbofan);
+    let _r = rt::guard(r);
+    let memory = TestingModuleBuilder::AddMemoryElems_u16(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        8i32.wrapping_mul(vector_gap) as u32,
+        address_type::kI32,
+    );
+    let param1: u8 = 0;
+    let param2: u8 = 1;
+    let param3: u8 = 2;
+    let param4: u8 = 3;
+    let temp1 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let temp2 = WasmRunnerBase::AllocateLocal(r as *mut WasmRunnerBase, kWasmS128.to_ValueType());
+    let offset: u8 = 16;
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp1,
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprLocalGet as u8,
+                param2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprLocalGet as u8,
+                param3,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128LoadMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(laneselect) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kExprLocalSet as u8,
+                temp2,
+                kExprLocalGet as u8,
+                param4,
+                kExprLocalGet as u8,
+                temp1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprLocalGet as u8,
+                param4,
+                kExprLocalGet as u8,
+                temp2,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                offset,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 72] as *const u8,
+            __size_: 72,
+        },
+    );
+    for i in 0..(16 / size_of::<u16>()) as i32 {
+        TestingModuleBuilder::WriteMemory_u16(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(0i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *l1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u16(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(1i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *l2.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u16(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(2i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *r1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u16(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(3i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *r2.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u16(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(4i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *s1.offset(i as isize),
+        );
+        TestingModuleBuilder::WriteMemory_u16(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            memory.offset(5i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+            *s2.offset(i as isize),
+        );
+    }
+    let _cmp = CmpEQImpl_i32_i32(
+        1,
+        CommonWasmRunner_i32_i32_i32_i32_i32::Call(r as *mut CommonWasmRunner_i32_i32_i32_i32_i32, 0, 32, 64, 96),
+    );
+    rt::check!(_cmp, V8_Fatal, c"1 == r.Call(0, 32, 64, 96)");
+    for i in 0..2i32 * 8 {
+        let _cmp = CmpEQImpl_u16_u16(
+            *expected.offset(i as isize),
+            *memory.offset(6i32.wrapping_mul(vector_gap).wrapping_add(i) as isize),
+        );
+        rt::check!(_cmp, V8_Fatal, c"expected[i] == memory[6 * vector_gap + i]");
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut l1: [usize; 2] = [0, 1];
+        let mut l2: [usize; 2] = [2, 3];
+        let mut r1: [usize; 2] = [4, 5];
+        let mut r2: [usize; 2] = [6, 7];
+        let mut s1: [usize; 2] = [0, 0xFFFF_FFFF_FFFF_FFFF];
+        let mut s2: [usize; 2] = [0xFFFF_FFFF_FFFF_FFFF, 0];
+        RelaxedLaneSelectRevecTest_usize_2(
+            &raw mut l1 as *const usize,
+            &raw mut l2 as *const usize,
+            &raw mut r1 as *const usize,
+            &raw mut r2 as *const usize,
+            &raw mut s1 as *const usize,
+            &raw mut s2 as *const usize,
+            RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_TestBody_expected.p() as *const usize,
+            kExprI64x2RelaxedLaneSelect,
+        );
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_df08);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_I64x4RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    720,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                720,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                720,
+            ),
+            unique_ptr_df08::release({
+                *t_4.p() = make_unique_036c();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I64x4RelaxedLaneSelect_Test_TestBody_expected: rt::Const<[usize; 4]> =
+    rt::Const::new([4, 1, 2, 7]);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut l1: [u32; 4] = [0, 1, 2, 3];
+        let mut l2: [u32; 4] = [8, 9, 10, 11];
+        let mut r1: [u32; 4] = [4, 5, 6, 7];
+        let mut r2: [u32; 4] = [12, 13, 14, 15];
+        let mut s1: [u32; 4] = [0, 0xFFFF_FFFF, 0, 0xFFFF_FFFF];
+        let mut s2: [u32; 4] = [0, 0xFFFF_FFFF, 0, 0xFFFF_FFFF];
+        RelaxedLaneSelectRevecTest_u32_4(
+            &raw mut l1 as *const u32,
+            &raw mut l2 as *const u32,
+            &raw mut r1 as *const u32,
+            &raw mut r2 as *const u32,
+            &raw mut s1 as *const u32,
+            &raw mut s2 as *const u32,
+            RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_TestBody_expected.p() as *const u32,
+            kExprI32x4RelaxedLaneSelect,
+        );
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_abff);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_I32x8RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    733,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                733,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                733,
+            ),
+            unique_ptr_abff::release({
+                *t_4.p() = __Cr_make_unique_c726_712_cc726();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I32x8RelaxedLaneSelect_Test_TestBody_expected: rt::Const<[u32; 8]> =
+    rt::Const::new([4, 1, 6, 3, 12, 9, 14, 11]);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut l1: [u16; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
+        let mut r1: [u16; 8] = [8, 9, 10, 11, 12, 13, 14, 15];
+        let mut l2: [u16; 8] = [16, 17, 18, 19, 20, 21, 22, 23];
+        let mut r2: [u16; 8] = [24, 25, 26, 27, 28, 29, 30, 31];
+        let mut s1: [u16; 8] = [0, 0xFFFF, 0, 0xFFFF, 0, 0xFFFF, 0, 0xFFFF];
+        let mut s2: [u16; 8] = [0xFFFF, 0, 0xFFFF, 0, 0xFFFF, 0, 0xFFFF, 0];
+        RelaxedLaneSelectRevecTest_u16_8(
+            &raw mut l1 as *const u16,
+            &raw mut l2 as *const u16,
+            &raw mut r1 as *const u16,
+            &raw mut r2 as *const u16,
+            &raw mut s1 as *const u16,
+            &raw mut s2 as *const u16,
+            RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_TestBody_expected.p() as *const u16,
+            kExprI16x8RelaxedLaneSelect,
+        );
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_f945);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_I16x16RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    746,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                746,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                746,
+            ),
+            unique_ptr_f945::release({
+                *t_4.p() = make_unique_7574();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I16x16RelaxedLaneSelect_Test_TestBody_expected: rt::Const<[u16; 16]> =
+    rt::Const::new([8, 1, 10, 3, 12, 5, 14, 7, 16, 25, 18, 27, 20, 29, 22, 31]);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut l1: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+        let mut r1: [u8; 16] = [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
+        let mut l2: [u8; 16] = [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47];
+        let mut r2: [u8; 16] = [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63];
+        let mut s1: [u8; 16] = [0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF];
+        let mut s2: [u8; 16] = [0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0, 0xFF, 0];
+        RelaxedLaneSelectRevecTest_u8_16(
+            &raw mut l1 as *const u8,
+            &raw mut l2 as *const u8,
+            &raw mut r1 as *const u8,
+            &raw mut r2 as *const u8,
+            &raw mut s1 as *const u8,
+            &raw mut s2 as *const u8,
+            RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_TestBody_expected.p() as *const u8,
+            kExprI8x16RelaxedLaneSelect,
+        );
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_4f17);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_I8x32RelaxedLaneSelect".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    760,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                760,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                760,
+            ),
+            unique_ptr_4f17::release({
+                *t_4.p() = make_unique_657b();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I8x32RelaxedLaneSelect_Test_TestBody_expected: rt::Const<[u8; 32]> =
+    rt::Const::new([
+        16, 1, 18, 3, 20, 5, 22, 7, 24, 9, 26, 11, 28, 13, 30, 15, 32, 49, 34, 51, 36, 53, 38, 55, 40, 57, 42, 59, 44,
+        61, 46, 63,
+    ]);
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        if !CpuFeatures::IsSupported(AVX2) {
+            return;
+        }
+        let mut scope_wasm_revectorize6 = rt::room!(FlagScope_bool);
+        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize6, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize6 = rt::guard(&raw mut scope_wasm_revectorize6);
+        rt::large!(r, WasmRunner_i32_i8_i8_i32);
+        WasmRunner_i32_i8_i8_i32::ctor(r, test_execution_tier::kTurbofan);
+        let _r = rt::guard(r);
+        let memory = TestingModuleBuilder::AddMemoryElems_i32(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            8,
+            address_type::kI32,
+        );
+        let param1: u8 = 0;
+        let param2: u8 = 1;
+        let param3: u8 = 2;
+        WasmRunnerBase::Build_initializer_list_const_u8(
+            r as *mut WasmRunnerBase,
+            initializer_list_const_u8 {
+                __begin_: &[
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI32x4DotI8x16I7x16AddS) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI32x4DotI8x16I7x16AddS) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    0u8,
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param3,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI32x4DotI8x16I7x16AddS) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI32x4DotI8x16I7x16AddS) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    16u8,
+                    kExprI32Const as u8,
+                    (1i32 & ((1 << 7) - 1)) as u8,
+                ] as *const [u8; 52] as *const u8,
+                __size_: 52,
+            },
+        );
+        let range_1 = ValueHelper::GetVector_i8();
+        for x in rt::values(range_1.begin(), range_1.end()) {
+            let range_2 = ValueHelper::GetVector_i8();
+            for y in rt::values(range_2.begin(), range_2.end()) {
+                let range_3 = ValueHelper::GetVector_i32();
+                for z in rt::values(range_3.begin(), range_3.end()) {
+                    let expected =
+                        AddWithWraparound_i32(MulWithWraparound_i32((x as i32).wrapping_mul((y & 0x7F) as i32), 4), z);
+                    CommonWasmRunner_i32_i8_i8_i32::Call(r as *mut CommonWasmRunner_i32_i8_i8_i32, x, y & 0x7F, z);
+                    for i in 0..4i32 {
+                        let _cmp = CmpEQImpl_i32_i32(expected, *memory.offset(i as isize));
+                        rt::check!(_cmp, V8_Fatal, c"expected == memory[i]");
+                        let _cmp = CmpEQImpl_i32_i32(expected, *memory.offset(4i32.wrapping_add(i) as isize));
+                        rt::check!(_cmp, V8_Fatal, c"expected == memory[4 + i]");
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_a6a0);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_I32x8DotI8x32I7x32AddS".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    781,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                781,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                781,
+            ),
+            unique_ptr_a6a0::release({
+                *t_4.p() = make_unique_a280();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_I32x8DotI8x32I7x32AddS_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        if !CpuFeatures::IsSupported(AVX2) {
+            return;
+        }
+        let mut scope_wasm_revectorize7 = rt::room!(FlagScope_bool);
+        FlagScope_bool::ctor(&raw mut scope_wasm_revectorize7, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+        let ___scope_wasm_revectorize7 = rt::guard(&raw mut scope_wasm_revectorize7);
+        rt::large!(r, WasmRunner_i32_i8_i8);
+        WasmRunner_i32_i8_i8::ctor(r, test_execution_tier::kTurbofan);
+        let _r = rt::guard(r);
+        let memory = TestingModuleBuilder::AddMemoryElems_i16(
+            WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+            16,
+            address_type::kI32,
+        );
+        let param1: u8 = 0;
+        let param2: u8 = 1;
+        WasmRunnerBase::Build_initializer_list_const_u8(
+            r as *mut WasmRunnerBase,
+            initializer_list_const_u8 {
+                __begin_: &[
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI16x8DotI8x16I7x16S) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI16x8DotI8x16I7x16S) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    0u8,
+                    kExprI32Const as u8,
+                    (0i32 & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param1,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kExprLocalGet as u8,
+                    param2,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI8x16Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI16x8DotI8x16I7x16S) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprI16x8DotI8x16I7x16S) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    kSimdPrefix as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                    ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                    0u8,
+                    16u8,
+                    kExprI32Const as u8,
+                    (1i32 & ((1 << 7) - 1)) as u8,
+                ] as *const [u8; 42] as *const u8,
+                __size_: 42,
+            },
+        );
+        let range_1 = ValueHelper::GetVector_i8();
+        for x in rt::values(range_1.begin(), range_1.end()) {
+            let range_2 = ValueHelper::GetVector_i8();
+            for y in rt::values(range_2.begin(), range_2.end()) {
+                CommonWasmRunner_i32_i8_i8::Call(r as *mut CommonWasmRunner_i32_i8_i8, x, y & 0x7F);
+                // * 2 because we of (x*y) + (x*y) = 2*x*y
+                let expected = MulWithWraparound_i32((x as i32).wrapping_mul((y & 0x7F) as i32), 2) as i16;
+                let _cmp = CmpEQImpl_i16_i16(expected, *memory.add(0));
+                rt::check!(_cmp, V8_Fatal, c"expected == memory[0]");
+                let _cmp = CmpEQImpl_i16_i16(expected, *memory.add(8));
+                rt::check!(_cmp, V8_Fatal, c"expected == memory[8]");
+            }
+        }
+    }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_86ab);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasm_I16x16DotI8x32I7x32S".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    817,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                817,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                817,
+            ),
+            unique_ptr_86ab::release({
+                *t_4.p() = make_unique_887d();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasm_I16x16DotI8x32I7x32S_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunF32x8BinOpRevecTest(kExprF32x4RelaxedMin, Some(Minimum_f32)); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_e816);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F32x8RelaxedMin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    847,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                847,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                847,
+            ),
+            unique_ptr_e816::release({
+                *t_4.p() = make_unique_9ddc();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunF32x8BinOpRevecTest(kExprF32x4RelaxedMax, Some(Maximum_f32)); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_6b7d);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F32x8RelaxedMax".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    851,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                851,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                851,
+            ),
+            unique_ptr_6b7d::release({
+                *t_4.p() = __Cr_make_unique_0cd5_712_10cd5();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F32x8RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunF64x4BinOpRevecTest(kExprF64x2RelaxedMin, Some(Minimum_f64)); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_11a2);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F64x4RelaxedMin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    855,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                855,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                855,
+            ),
+            unique_ptr_11a2::release({
+                *t_4.p() = make_unique_08ea();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMin_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { RunF64x4BinOpRevecTest(kExprF64x2RelaxedMax, Some(Maximum_f64)); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_6ed2);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_F64x4RelaxedMax".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    859,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                859,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                859,
+            ),
+            unique_ptr_6ed2::release({
+                *t_4.p() = make_unique_52c4();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_F64x4RelaxedMax_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+pub unsafe fn I32x8RelaxedTruncF32x8RevecTest_i32(trunc_op: WasmOpcode) {
+    if !CpuFeatures::IsSupported(AVX2) {
+        return;
+    }
+    let mut scope_wasm_revectorize8 = rt::room!(FlagScope_bool);
+    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize8, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize8 = rt::guard(&raw mut scope_wasm_revectorize8);
+    rt::large!(r, WasmRunner_i32_f32);
+    WasmRunner_i32_f32::ctor(r, test_execution_tier::kTurbofan);
+    let _r = rt::guard(r);
+    let memory = TestingModuleBuilder::AddMemoryElems_i32(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        8,
+        address_type::kI32,
+    );
+    let param1: u8 = 0;
+    let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+    {
+        rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+        TSSimd256VerifyScope::ctor(
+            &raw mut ts_scope,
+            WasmRunnerBase::zone(r as *mut WasmRunnerBase),
+            {
+                __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
+                t_1.live()
+            },
+            expected_result::kPass,
+        );
+    }
+    let _ts_scope = rt::guard(&raw mut ts_scope);
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprI32Const as u8,
+                (0i32 & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprI32Const as u8,
+                (0i32 & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                16u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 32] as *const u8,
+            __size_: 32,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_f32();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        if ShouldSkipTestingConstant_i32_f32(x) {
+            continue;
+        }
+        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32_f32::Call(r as *mut CommonWasmRunner_i32_f32, x));
+        rt::check!(_cmp, V8_Fatal, c"1 == r.Call(x)");
+        let expected = checked_cast_i32_CheckOnFailure_f32(x);
+        for i in 0..8i32 {
+            let _cmp = CmpEQImpl_i32_i32(expected, *memory.offset(i as isize));
+            rt::check!(_cmp, V8_Fatal, c"expected == memory[i]");
+        }
+    }
+}
+
+pub unsafe fn I32x8RelaxedTruncF32x8RevecTest_u32(trunc_op: WasmOpcode) {
+    if !CpuFeatures::IsSupported(AVX2) {
+        return;
+    }
+    let mut scope_wasm_revectorize8 = rt::room!(FlagScope_bool);
+    FlagScope_bool::ctor(&raw mut scope_wasm_revectorize8, &raw mut (*v8_flags.p()).wasm_revectorize, true);
+    let ___scope_wasm_revectorize8 = rt::guard(&raw mut scope_wasm_revectorize8);
+    rt::large!(r, WasmRunner_i32_f32);
+    WasmRunner_i32_f32::ctor(r, test_execution_tier::kTurbofan);
+    let _r = rt::guard(r);
+    let memory = TestingModuleBuilder::AddMemoryElems_u32(
+        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
+        8,
+        address_type::kI32,
+    );
+    let param1: u8 = 0;
+    let mut ts_scope = rt::room!(TSSimd256VerifyScope);
+    {
+        rt::large_temp!(t_1, __Cr_function_fn_23b6b);
+        TSSimd256VerifyScope::ctor(
+            &raw mut ts_scope,
+            WasmRunnerBase::zone(r as *mut WasmRunnerBase),
+            {
+                __Cr_function_fn_23b6b::ctor_fn_void(t_1.p(), Some(TSSimd256VerifyScope::VerifyHaveOpcode_54));
+                t_1.live()
+            },
+            expected_result::kPass,
+        );
+    }
+    let _ts_scope = rt::guard(&raw mut ts_scope);
+    WasmRunnerBase::Build_initializer_list_const_u8(
+        r as *mut WasmRunnerBase,
+        initializer_list_const_u8 {
+            __begin_: &[
+                kExprI32Const as u8,
+                (0i32 & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                0u8,
+                kExprI32Const as u8,
+                (0i32 & ((1 << 7) - 1)) as u8,
+                kExprLocalGet as u8,
+                param1,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprF32x4Splat) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(trunc_op) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                kSimdPrefix as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 & ((1 << 7) - 1)) | 0x80) as u8,
+                ((ExtractPrefixedOpcodeBytes(kExprS128StoreMem) as i32 >> 7) & ((1 << 7) - 1)) as u8,
+                0u8,
+                16u8,
+                kExprI32Const as u8,
+                (1i32 & ((1 << 7) - 1)) as u8,
+            ] as *const [u8; 32] as *const u8,
+            __size_: 32,
+        },
+    );
+    let range_1 = ValueHelper::GetVector_f32();
+    for x in rt::values(range_1.begin(), range_1.end()) {
+        if ShouldSkipTestingConstant_u32_f32(x) {
+            continue;
+        }
+        let _cmp = CmpEQImpl_i32_i32(1, CommonWasmRunner_i32_f32::Call(r as *mut CommonWasmRunner_i32_f32, x));
+        rt::check!(_cmp, V8_Fatal, c"1 == r.Call(x)");
+        let expected = checked_cast_u32_CheckOnFailure_f32(x);
+        for i in 0..8i32 {
+            let _cmp = CmpEQImpl_u32_u32(expected, *memory.offset(i as isize));
+            rt::check!(_cmp, V8_Fatal, c"expected == memory[i]");
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { I32x8RelaxedTruncF32x8RevecTest_u32(kExprI32x4RelaxedTruncF32x4U); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_37eb_d37eb);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I32x8RelaxedTruncF32x8U".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    896,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                896,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                896,
+            ),
+            __Cr_unique_ptr_37eb_d37eb::release({
+                *t_4.p() = make_unique_73bd();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8U_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test {
+    pub base: WasmExecutionTestBase,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_vtable {
+    pub destroy: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test),
+    pub delete: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test),
+    pub SetUp: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test),
+    pub TearDown: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test),
+    pub TestBody: unsafe fn(*mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test),
+    pub Setup: unsafe fn(
+        *mut RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_VTABLE: rt::Const<(
+    rt::VTable<RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_vtable {
+        destroy: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test::dtor,
+        delete: |p0| unsafe {
+            RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        WasmExecutionTestBase::ctor(this as *mut WasmExecutionTestBase);
+        *(this as *mut *const rt::Table) =
+            &raw const RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) { I32x8RelaxedTruncF32x8RevecTest_i32(kExprI32x4RelaxedTruncF32x4S); }
+}
+
+pub static RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_test_info_() {
+    *RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_9138);
+        string::ctor_0(t_1.p(), c"RunWasmRelaxedSimdTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RunWasmTurbofan_I32x8RelaxedTruncF32x8S".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    900,
+                );
+                t_2.live()
+            },
+            GetTypeId_WasmExecutionTestBase(),
+            SuiteApiResolver_WasmExecutionTestBase::GetSetUpCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                900,
+            ),
+            SuiteApiResolver_WasmExecutionTestBase::GetTearDownCaseOrSuite(
+                c"../../test/unittests/wasm/run-wasm-relaxed-simd-unittest.cc".as_ptr(),
+                900,
+            ),
+            unique_ptr_9138::release({
+                *t_4.p() = make_unique_6cdc();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunWasmRelaxedSimdTest_RunWasmTurbofan_I32x8RelaxedTruncF32x8S_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { WasmExecutionTestBase::dtor(this as *mut WasmExecutionTestBase); }
+}

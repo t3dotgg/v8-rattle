@@ -1,0 +1,209 @@
+//! The type of vectors for Rattle: `Simd` of its library, and what depends on the type of the lanes. `lanes_rustc.rs` has the same for rustc.
+
+use core::simd::prelude::*;
+use core::simd::{CastLanes, LaneCount, Lanes, Simd, SimdElement, SupportedLaneCount};
+
+pub type Vector<T, const N: usize> = Simd<T, N>;
+
+/// `{a, b, c, d}`, also in the value of a static.
+#[inline(always)]
+pub const unsafe fn of<T: SimdElement, const N: usize>(lanes: [T; N]) -> Vector<T, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    unsafe { core::mem::transmute::<[T; N], Vector<T, N>>(lanes) }
+}
+
+/// The same number in each lane.
+#[inline(always)]
+pub fn splat<T: Lanes<N>, const N: usize>(value: T) -> Vector<T, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    Simd::splat(value)
+}
+
+/// `v[i]`. The index isn't checked.
+#[inline(always)]
+pub unsafe fn get<T: SimdElement, const N: usize>(v: Vector<T, N>, i: isize) -> T
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    unsafe { *core::mem::transmute::<Vector<T, N>, [T; N]>(v).as_ptr().offset(i) }
+}
+
+/// `__builtin_convertvector`, as `as` does it for each lane.
+#[inline(always)]
+pub fn convert<To: SimdElement, From: CastLanes<To, N>, const N: usize>(v: Vector<From, N>) -> Vector<To, N>
+where
+    LaneCount<N>: SupportedLaneCount,
+{
+    v.cast::<To>()
+}
+
+/// What depends on the type of the lanes.
+pub trait Numbers: Copy {
+    type Lane: Copy;
+    /// Signed numbers of the same width, -1 for true and 0 for false.
+    type Truth: Copy;
+    fn eq(self, other: Self) -> Self::Truth;
+    fn ne(self, other: Self) -> Self::Truth;
+    fn lt(self, other: Self) -> Self::Truth;
+    fn le(self, other: Self) -> Self::Truth;
+    fn select(mask: Self::Truth, a: Self, b: Self) -> Self;
+    fn bits(self) -> u64;
+    fn min(self, other: Self) -> Self;
+    fn max(self, other: Self) -> Self;
+    fn abs(self) -> Self;
+    /// The operator `-` is only there for signed lanes.
+    fn neg(self) -> Self;
+    fn sum(self) -> Self::Lane;
+    fn product(self) -> Self::Lane;
+}
+
+/// What comparisons give.
+pub trait Truths: Copy {
+    fn movemask(self) -> u64;
+}
+
+/// What only integers have.
+pub trait Integers: Numbers {
+    fn add_sat(self, other: Self) -> Self;
+    fn sub_sat(self, other: Self) -> Self;
+    fn least(self) -> Self::Lane;
+    fn greatest(self) -> Self::Lane;
+    fn all_ones(self) -> Self::Lane;
+    fn any_ones(self) -> Self::Lane;
+    fn odd_ones(self) -> Self::Lane;
+}
+
+macro_rules! numbers {
+    ($($T:ident $S:ident $zero:literal |$v:ident| $abs:expr, $neg:expr;)*) => { $(
+        impl<const N: usize> Numbers for Simd<$T, N>
+        where
+            LaneCount<N>: SupportedLaneCount,
+        {
+            type Lane = $T;
+            type Truth = Simd<$S, N>;
+            #[inline(always)]
+            fn eq(self, other: Self) -> Simd<$S, N> {
+                self.simd_eq(other).to_simd()
+            }
+            #[inline(always)]
+            fn ne(self, other: Self) -> Simd<$S, N> {
+                self.simd_ne(other).to_simd()
+            }
+            #[inline(always)]
+            fn lt(self, other: Self) -> Simd<$S, N> {
+                self.simd_lt(other).to_simd()
+            }
+            #[inline(always)]
+            fn le(self, other: Self) -> Simd<$S, N> {
+                self.simd_le(other).to_simd()
+            }
+            #[inline(always)]
+            fn select(mask: Simd<$S, N>, a: Self, b: Self) -> Self {
+                mask.simd_ne(Simd::splat(0)).select(a, b)
+            }
+            #[inline(always)]
+            fn bits(self) -> u64 {
+                self.simd_ne(Simd::splat($zero)).to_bitmask()
+            }
+            #[inline(always)]
+            fn min(self, other: Self) -> Self {
+                self.simd_min(other)
+            }
+            #[inline(always)]
+            fn max(self, other: Self) -> Self {
+                self.simd_max(other)
+            }
+            #[inline(always)]
+            fn abs(self) -> Self {
+                let $v = self;
+                $abs
+            }
+            #[inline(always)]
+            fn neg(self) -> Self {
+                let $v = self;
+                $neg
+            }
+            #[inline(always)]
+            fn sum(self) -> $T {
+                self.reduce_sum()
+            }
+            #[inline(always)]
+            fn product(self) -> $T {
+                self.reduce_product()
+            }
+        }
+    )* };
+}
+
+numbers! {
+    u8 i8 0 |v| v, Simd::splat(0) - v;
+    u16 i16 0 |v| v, Simd::splat(0) - v;
+    u32 i32 0 |v| v, Simd::splat(0) - v;
+    u64 i64 0 |v| v, Simd::splat(0) - v;
+    i8 i8 0 |v| SimdInt::abs(v), -v;
+    i16 i16 0 |v| SimdInt::abs(v), -v;
+    i32 i32 0 |v| SimdInt::abs(v), -v;
+    i64 i64 0 |v| SimdInt::abs(v), -v;
+    f32 i32 0.0 |v| SimdFloat::abs(v), -v;
+    f64 i64 0.0 |v| SimdFloat::abs(v), -v;
+}
+
+macro_rules! integers {
+    ($($T:ident)*) => { $(
+        impl<const N: usize> Integers for Simd<$T, N>
+        where
+            LaneCount<N>: SupportedLaneCount,
+        {
+            #[inline(always)]
+            fn add_sat(self, other: Self) -> Self {
+                self.saturating_add(other)
+            }
+            #[inline(always)]
+            fn sub_sat(self, other: Self) -> Self {
+                self.saturating_sub(other)
+            }
+            #[inline(always)]
+            fn least(self) -> $T {
+                self.reduce_min()
+            }
+            #[inline(always)]
+            fn greatest(self) -> $T {
+                self.reduce_max()
+            }
+            #[inline(always)]
+            fn all_ones(self) -> $T {
+                self.reduce_and()
+            }
+            #[inline(always)]
+            fn any_ones(self) -> $T {
+                self.reduce_or()
+            }
+            #[inline(always)]
+            fn odd_ones(self) -> $T {
+                self.reduce_xor()
+            }
+        }
+    )* };
+}
+
+integers! { u8 u16 u32 u64 i8 i16 i32 i64 }
+
+macro_rules! truths {
+    ($($T:ident)*) => { $(
+        impl<const N: usize> Truths for Simd<$T, N>
+        where
+            LaneCount<N>: SupportedLaneCount,
+        {
+            #[inline(always)]
+            fn movemask(self) -> u64 {
+                self.simd_lt(Simd::splat(0)).to_bitmask()
+            }
+        }
+    )* };
+}
+
+truths! { i8 i16 i32 i64 }

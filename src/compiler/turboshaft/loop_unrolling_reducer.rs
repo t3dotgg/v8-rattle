@@ -1,0 +1,2243 @@
+// Copyright 2023 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/compiler/turboshaft/loop-unrolling-reducer.cc, src/compiler/turboshaft/loop-unrolling-reducer.h
+
+use crate::lib::__optional::nullopt_t::nullopt;
+use crate::lib::__optional::optional::{optional_i32, optional_usize};
+use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::src::base::bits::{
+    SignedAddOverflow32, SignedAddOverflow64, SignedMulOverflow32, SignedMulOverflow64, SignedSubOverflow32,
+    SignedSubOverflow64,
+};
+use crate::src::base::enum_set::EnumSet_ConfigFlags_i8;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::small_vector::SmallVector_65d3;
+use crate::src::common::scoped_modification::ScopedModification_bool;
+use crate::src::compiler::js_heap_broker::JSHeapBroker;
+use crate::src::compiler::turboshaft::assembler::{
+    AssemblerOpInterface_a414, Assembler_GraphVisitor_0a00, Assembler_GraphVisitor_5b86, ReducerBase_9ea4,
+};
+use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer_50a8;
+use crate::src::compiler::turboshaft::copying_phase::GraphVisitor_55f6;
+use crate::src::compiler::turboshaft::graph::{Block, Graph, Graph_OperationIterator_const_Operation_const_Graph};
+use crate::src::compiler::turboshaft::index::{OpIndex, V_Any, V_AnyOrNone, V_None_, V_Word};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducer_9dc1;
+use crate::src::compiler::turboshaft::loop_finder::{LoopFinder, LoopFinder_LoopInfo};
+use crate::src::compiler::turboshaft::machine_optimization_reducer::MachineOptimizationReducer_01f6;
+use crate::src::compiler::turboshaft::operation_matcher::{
+    OperationMatcher, OptionMatch_WordRepresentation, ValueMatch_Word_0, detail_OptionMatch_Kind_e2e4c,
+};
+use crate::src::compiler::turboshaft::operations::{
+    BranchOp, ComparisonOp_Kind, GotoOp, JSStackCheckOp, Operation, OverflowCheckedBinopOp,
+    OverflowCheckedBinopOp_Kind, PhiOp, ProjectionOp, WasmStackCheckOp, WordBinopOp_Kind, comparison_op_kind,
+    js_stack_check_op_kind, overflow_checked_binop_op_kind, word_binop_op_kind,
+};
+use crate::src::compiler::turboshaft::phase::PipelineData;
+use crate::src::compiler::turboshaft::representations::{WordRepresentation, op_eq_MaybeRegisterRepresentation};
+use crate::src::compiler::turboshaft::uniform_reducer_adapter::{UniformReducerAdapter_7827, UniformReducerAdapter_796c};
+use crate::src::compiler::turboshaft::utils::{
+    ShouldSkipOptimizationStep, any_of_CmpOp_CmpOp_CmpOp_CmpOp, op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp,
+};
+use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_6f0a;
+use crate::src::compiler::turboshaft::variable_reducer::VariableReducer_8b38;
+use crate::src::copies::base::iterator::iterator_range_b68d;
+use crate::src::copies::lib::__optional::optional::{optional_Block_ptr, optional_isize, optional_u32};
+use crate::src::copies::lib::__utility::pair::{
+    get_0_const_Block_ptr_LoopInfo, get_0_const_PhiOp_ptr_const_OpIndex, get_1_const_Block_ptr_LoopInfo,
+    get_1_const_PhiOp_ptr_const_OpIndex, pair_const_Block_ptr_IterationCount, pair_const_Block_ptr_LoopInfo,
+    pair_const_PhiOp_ptr_const_OpIndex,
+};
+use crate::src::copies::lib::unordered_map::{
+    __hash_map_const_iterator_bbd7, op_eq___hash_map_const_iterator_61f2_ref, op_eq___hash_map_const_iterator_bbd7_ref,
+    unordered_map_const_Block_ptr_640b, unordered_map_const_Block_ptr_edf5,
+};
+use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_1128;
+use crate::src::zone::zone::Zone;
+use crate::src::zone::zone_containers::{
+    ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32, ZoneSet_const_Block_ptr_BlockCmp,
+    ZoneUnorderedMap_const_Block_ptr_IterationCount, ZoneUnorderedMap_const_Block_ptr_LoopInfo,
+};
+
+impl LoopUnrollingAnalyzer {
+    pub unsafe fn DetectUnrollableLoops(this: *mut Self) {
+        let range_1: *const ZoneUnorderedMap_const_Block_ptr_LoopInfo =
+            LoopFinder::LoopHeaders(&raw const (*this).loop_finder_);
+        let mut begin_1 =
+            unordered_map_const_Block_ptr_640b::begin(range_1 as *const unordered_map_const_Block_ptr_640b);
+        let end_1 = unordered_map_const_Block_ptr_640b::end(range_1 as *const unordered_map_const_Block_ptr_640b);
+        while !op_eq___hash_map_const_iterator_bbd7_ref(begin_1, end_1) {
+            let parts: *const pair_const_Block_ptr_LoopInfo = begin_1.op_deref();
+            let start: *const *const Block = get_0_const_Block_ptr_LoopInfo(parts);
+            let info: *const LoopFinder_LoopInfo = get_1_const_Block_ptr_LoopInfo(parts);
+            let mut iter_count = Self::GetLoopIterationCount(this, info);
+            unordered_map_const_Block_ptr_edf5::insert(
+                &raw mut (*this).loop_iteration_count_.base,
+                &mut pair_const_Block_ptr_IterationCount::new_Block_ptr_ref_f88c(*start, iter_count),
+            );
+            if Self::ShouldFullyUnrollLoop(this, *start) || Self::ShouldPartiallyUnrollLoop(this, *start) {
+                (*this).can_unroll_at_least_one_loop_ = true;
+            }
+            if IterationCount::IsSmallerThan(&raw mut iter_count, Self::kMaxIterForStackCheckRemoval) {
+                raw_hash_set_1128::insert(
+                    &raw mut (*(*this).stack_checks_to_remove_).base.base,
+                    &mut Block::index(*start).id(),
+                );
+            }
+            __hash_map_const_iterator_bbd7::op_inc(&raw mut begin_1);
+        }
+    }
+
+    pub unsafe fn GetLoopIterationCount(this: *const Self, info: *const LoopFinder_LoopInfo) -> IterationCount {
+        let start = (*info).start;
+        // Checking that the condition for the loop can be computed statically, and
+        // that the loop contains no more than kMaxLoopIterationsForFullUnrolling
+        // iterations.
+        let branch = Operation::TryCast_BranchOp(Block::turboshaft_LastOperation_Graph_ref_const_70277(
+            start,
+            (*this).input_graph_,
+        )) as *const BranchOp;
+        if branch.is_null() {
+            // This looks like an infinite loop, or like something weird is used to
+            // decide whether to loop or not.
+            return IterationCount::new();
+        }
+        // Checking that one of the successor of the loop header is indeed not in the
+        // loop (otherwise, the Branch that ends the loop header is not the Branch
+        // that decides to exit the loop).
+        let if_true_header = LoopFinder::GetLoopHeader(&raw const (*this).loop_finder_, (*branch).if_true);
+        let if_false_header = LoopFinder::GetLoopHeader(&raw const (*this).loop_finder_, (*branch).if_false);
+        if if_true_header == if_false_header {
+            return IterationCount::new();
+        }
+        // If {if_true} is in the loop, then we're looping if the condition is true,
+        // but if {if_false} is in the loop, then we're looping if the condition is
+        // false.
+        let loop_if_cond_is: bool = if_true_header == start;
+        StaticCanonicalForLoopMatcher::GetIterCountIfStaticCanonicalForLoop(
+            &raw const (*this).canonical_loop_matcher_,
+            start,
+            BranchOp::condition(branch).base,
+            loop_if_cond_is,
+        )
+    }
+}
+
+impl StaticCanonicalForLoopMatcher {
+    // Tries to match `phi cmp cst` (or `cst cmp phi`).
+    pub unsafe fn MatchPhiCompareCst(
+        this: *const Self,
+        cond_idx: OpIndex,
+        cmp_op: *mut StaticCanonicalForLoopMatcher_CmpOp,
+        phi: *mut OpIndex,
+        cst: *mut usize,
+    ) -> bool {
+        let cond: *const Operation = (*(*this).matcher_).Get(V_AnyOrNone::new_OpIndex(cond_idx));
+        let cmp = Operation::TryCast_ComparisonOp(cond);
+        if !cmp.is_null() {
+            *cmp_op = Self::ComparisonKindToCmpOp((*cmp).kind);
+        } else {
+            return false;
+        }
+        let left = Operation::input(cond, 0);
+        let right = Operation::input(cond, 1);
+        if (*(*this).matcher_).MatchPhi(V_Any::new_OpIndex(left), optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(2)) {
+            if (*(*this).matcher_).MatchUnsignedIntegralConstant(V_Any::new_OpIndex(right), cst) {
+                *phi = left;
+                return true;
+            }
+        } else if (*(*this).matcher_)
+            .MatchPhi(V_Any::new_OpIndex(right), optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(2))
+        {
+            if (*(*this).matcher_).MatchUnsignedIntegralConstant(V_Any::new_OpIndex(left), cst) {
+                *cmp_op = Self::InvertComparisonOp(*cmp_op);
+                *phi = right;
+                return true;
+            }
+        }
+        false
+    }
+
+    pub unsafe fn MatchCheckedOverflowBinop(
+        this: *const Self,
+        idx: OpIndex,
+        left: *mut V_Word,
+        right: *mut V_Word,
+        binop_op: *mut StaticCanonicalForLoopMatcher_BinOp,
+        binop_rep: *mut WordRepresentation,
+    ) -> bool {
+        let proj: *const ProjectionOp = (*(*this).matcher_).TryCast_ProjectionOp(V_AnyOrNone::new_OpIndex(idx));
+        if !proj.is_null() {
+            if (*proj).index as i32 != OverflowCheckedBinopOp::kValueIndex {
+                return false;
+            }
+            let binop: *const OverflowCheckedBinopOp =
+                (*(*this).matcher_).TryCast_OverflowCheckedBinopOp(V_AnyOrNone::new_Any(ProjectionOp::input(proj)));
+            if !binop.is_null() {
+                *left = OverflowCheckedBinopOp::left(binop);
+                *right = OverflowCheckedBinopOp::right(binop);
+                *binop_op = Self::BinopFromOverflowCheckedBinopKind((*binop).kind);
+                *binop_rep = (*binop).rep;
+                return true;
+            }
+        }
+        false
+    }
+
+    pub unsafe fn MatchWordBinop(
+        this: *const Self,
+        idx: OpIndex,
+        left: *mut V_Word,
+        right: *mut V_Word,
+        binop_op: *mut StaticCanonicalForLoopMatcher_BinOp,
+        binop_rep: *mut WordRepresentation,
+    ) -> bool {
+        let mut kind: WordBinopOp_Kind = 0;
+        if OperationMatcher::MatchWordBinop_Word(
+            (*this).matcher_,
+            V_Any::new_OpIndex(idx),
+            ValueMatch_Word_0::new(left),
+            ValueMatch_Word_0::new(right),
+            detail_OptionMatch_Kind_e2e4c::new_Kind_ptr(&raw mut kind),
+            OptionMatch_WordRepresentation::new_WordRepresentation_ptr(binop_rep),
+        ) && Self::BinopKindIsSupported(kind)
+        {
+            *binop_op = Self::BinopFromWordBinopKind(kind);
+            return true;
+        }
+        false
+    }
+
+    pub unsafe fn GetIterCountIfStaticCanonicalForLoop(
+        this: *const Self,
+        header: *const Block,
+        cond_idx: OpIndex,
+        loop_if_cond_is: bool,
+    ) -> IterationCount {
+        let mut cmp_op: StaticCanonicalForLoopMatcher_CmpOp = 0;
+        let mut phi_idx = OpIndex::new();
+        let mut cmp_cst: usize = 0;
+        if !Self::MatchPhiCompareCst(this, cond_idx, &raw mut cmp_op, &raw mut phi_idx, &raw mut cmp_cst) {
+            return IterationCount::new();
+        }
+        if !Block::Contains(header, phi_idx) {
+            // The termination condition for this loop is based on a Phi that is defined
+            // in another loop.
+            return IterationCount::new();
+        }
+        let phi: *const PhiOp = (*(*this).matcher_).Cast_PhiOp(V_AnyOrNone::new_OpIndex(phi_idx));
+        // We have: phi(..., ...) cmp_op cmp_cst
+        // eg, for (i = ...; i < 42; ...)
+        let mut phi_cst: usize = 0;
+        if (*(*this).matcher_).MatchUnsignedIntegralConstant(PhiOp::forward_edge(phi), &raw mut phi_cst) {
+            // We have: phi(phi_cst, ...) cmp_op cmp_cst
+            // eg, for (i = 0; i < 42; ...)
+            let mut left = V_Word::new();
+            let mut right = V_Word::new();
+            let mut binop_op: StaticCanonicalForLoopMatcher_BinOp = 0;
+            let mut binop_rep = WordRepresentation::new();
+            if Self::MatchWordBinop(
+                this,
+                PhiOp::back_edge(phi).base,
+                &raw mut left,
+                &raw mut right,
+                &raw mut binop_op,
+                &raw mut binop_rep,
+            ) || Self::MatchCheckedOverflowBinop(
+                this,
+                PhiOp::back_edge(phi).base,
+                &raw mut left,
+                &raw mut right,
+                &raw mut binop_op,
+                &raw mut binop_rep,
+            ) {
+                // We have: phi(phi_cst, ... binop_op ...) cmp_op cmp_cst
+                // eg, for (i = 0; i < 42; i = ... + ...)
+                if left.base.op_eq(phi_idx) {
+                    // We have: phi(phi_cst, phi binop_op ...) cmp_op cmp_cst
+                    // eg, for (i = 0; i < 42; i = i + ...)
+                    let mut binop_cst: usize = 0;
+                    if (*(*this).matcher_).MatchUnsignedIntegralConstant(V_Any::new_Word(right), &raw mut binop_cst) {
+                        // We have: phi(phi_cst, phi binop_op binop_cst) cmp_op cmp_cst
+                        // eg, for (i = 0; i < 42; i = i + 2)
+                        return Self::CountIterations(
+                            this,
+                            cmp_cst,
+                            cmp_op,
+                            phi_cst,
+                            binop_cst,
+                            binop_op,
+                            binop_rep,
+                            loop_if_cond_is,
+                        );
+                    }
+                } else if right.base.op_eq(phi_idx) {
+                    // We need the binop to be commutative, because CountIterations will
+                    // simulate i = i op cst.
+                    if Self::BinopIsCommutative(binop_op) {
+                        let mut binop_cst: usize = 0;
+                        if (*(*this).matcher_).MatchUnsignedIntegralConstant(V_Any::new_Word(left), &raw mut binop_cst)
+                        {
+                            // We have: phi(phi_cst, binop_cst binop_op phi) cmp_op cmp_cst
+                            // eg, for (i = 0; i < 42; i = 2 + i)
+                            return Self::CountIterations(
+                                this,
+                                cmp_cst,
+                                cmp_op,
+                                phi_cst,
+                                binop_cst,
+                                binop_op,
+                                binop_rep,
+                                loop_if_cond_is,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        // The condition is not an operation that we support.
+        IterationCount::new()
+    }
+
+    #[inline]
+    pub unsafe fn BinopKindIsSupported(binop_kind: WordBinopOp_Kind) -> bool {
+        match binop_kind {
+            word_binop_op_kind::kAdd
+            | word_binop_op_kind::kMul
+            | word_binop_op_kind::kSub
+            | word_binop_op_kind::kBitwiseAnd
+            | word_binop_op_kind::kBitwiseOr
+            | word_binop_op_kind::kBitwiseXor => true,
+            _ => false,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn BinopIsCommutative(op: StaticCanonicalForLoopMatcher_BinOp) -> bool {
+        match op {
+            static_canonical_for_loop_matcher_bin_op::kAdd
+            | static_canonical_for_loop_matcher_bin_op::kMul
+            | static_canonical_for_loop_matcher_bin_op::kBitwiseAnd
+            | static_canonical_for_loop_matcher_bin_op::kBitwiseOr
+            | static_canonical_for_loop_matcher_bin_op::kBitwiseXor
+            | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedAdd
+            | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedMul => return true,
+            static_canonical_for_loop_matcher_bin_op::kSub
+            | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedSub => return false,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn BinopFromWordBinopKind(kind: WordBinopOp_Kind) -> StaticCanonicalForLoopMatcher_BinOp {
+        match kind {
+            word_binop_op_kind::kAdd => static_canonical_for_loop_matcher_bin_op::kAdd,
+            word_binop_op_kind::kMul => static_canonical_for_loop_matcher_bin_op::kMul,
+            word_binop_op_kind::kSub => static_canonical_for_loop_matcher_bin_op::kSub,
+            word_binop_op_kind::kBitwiseAnd => static_canonical_for_loop_matcher_bin_op::kBitwiseAnd,
+            word_binop_op_kind::kBitwiseOr => static_canonical_for_loop_matcher_bin_op::kBitwiseOr,
+            word_binop_op_kind::kBitwiseXor => static_canonical_for_loop_matcher_bin_op::kBitwiseXor,
+            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn BinopFromOverflowCheckedBinopKind(
+        kind: OverflowCheckedBinopOp_Kind,
+    ) -> StaticCanonicalForLoopMatcher_BinOp {
+        match kind {
+            overflow_checked_binop_op_kind::kSignedAdd => {
+                return static_canonical_for_loop_matcher_bin_op::kOverflowCheckedAdd;
+            }
+            overflow_checked_binop_op_kind::kSignedMul => {
+                return static_canonical_for_loop_matcher_bin_op::kOverflowCheckedMul;
+            }
+            overflow_checked_binop_op_kind::kSignedSub => {
+                return static_canonical_for_loop_matcher_bin_op::kOverflowCheckedSub;
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+pub unsafe fn op_shl_IterationCount_ref(os: *mut ostream, count: *const IterationCount) -> *mut ostream {
+    if (*count).IsExact() {
+        op_shl_char_traits_i8_i8_ptr(
+            ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"Exact[".as_ptr()), (*count).exact_count()),
+            c"]".as_ptr(),
+        )
+    } else if (*count).IsApprox() {
+        op_shl_char_traits_i8_i8_ptr(
+            ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"Approx[".as_ptr()), (*count).approx_count()),
+            c"]".as_ptr(),
+        )
+    } else {
+        op_shl_char_traits_i8_i8_ptr(os, c"Unknown".as_ptr())
+    }
+}
+
+pub unsafe fn op_shl_CmpOp_ref(os: *mut ostream, cmp: *const StaticCanonicalForLoopMatcher_CmpOp) -> *mut ostream {
+    match *cmp {
+        static_canonical_for_loop_matcher_cmp_op::kEqual => return op_shl_char_traits_i8_i8_ptr(os, c"==".as_ptr()),
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThan => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"<ˢ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"<=ˢ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"<ᵘ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"<=ᵘ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan => {
+            return op_shl_char_traits_i8_i8_ptr(os, c">ˢ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual => {
+            return op_shl_char_traits_i8_i8_ptr(os, c">=ˢ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan => {
+            return op_shl_char_traits_i8_i8_ptr(os, c">ᵘ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual => {
+            return op_shl_char_traits_i8_i8_ptr(os, c">=ᵘ".as_ptr());
+        }
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn op_shl(os: *mut ostream, binop: *const StaticCanonicalForLoopMatcher_BinOp) -> *mut ostream {
+    match *binop {
+        static_canonical_for_loop_matcher_bin_op::kAdd => return op_shl_char_traits_i8_i8_ptr(os, c"+".as_ptr()),
+        static_canonical_for_loop_matcher_bin_op::kMul => return op_shl_char_traits_i8_i8_ptr(os, c"*".as_ptr()),
+        static_canonical_for_loop_matcher_bin_op::kSub => return op_shl_char_traits_i8_i8_ptr(os, c"-".as_ptr()),
+        static_canonical_for_loop_matcher_bin_op::kBitwiseAnd => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"&".as_ptr());
+        }
+        static_canonical_for_loop_matcher_bin_op::kBitwiseOr => return op_shl_char_traits_i8_i8_ptr(os, c"|".as_ptr()),
+        static_canonical_for_loop_matcher_bin_op::kBitwiseXor => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"^".as_ptr());
+        }
+        static_canonical_for_loop_matcher_bin_op::kOverflowCheckedAdd => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"+ᵒ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_bin_op::kOverflowCheckedMul => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"*ᵒ".as_ptr());
+        }
+        static_canonical_for_loop_matcher_bin_op::kOverflowCheckedSub => {
+            return op_shl_char_traits_i8_i8_ptr(os, c"-ᵒ".as_ptr());
+        }
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn Next_i32(
+    val: i32,
+    incr: i32,
+    binop_op: StaticCanonicalForLoopMatcher_BinOp,
+    binop_rep: WordRepresentation,
+) -> optional_i32 {
+    match binop_op {
+        static_canonical_for_loop_matcher_bin_op::kBitwiseAnd => {
+            return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(val & incr);
+        }
+        static_canonical_for_loop_matcher_bin_op::kBitwiseOr => {
+            return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(val | incr);
+        }
+        static_canonical_for_loop_matcher_bin_op::kBitwiseXor => {
+            return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(val ^ incr);
+        }
+        static_canonical_for_loop_matcher_bin_op::kAdd
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedAdd => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedAddOverflow32(val, incr, &raw mut res) {
+                    return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+                }
+                return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(res);
+            } else {
+                let mut res: isize = 0;
+                if SignedAddOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+                }
+                return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(res as i32);
+            }
+        }
+        static_canonical_for_loop_matcher_bin_op::kMul
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedMul => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedMulOverflow32(val, incr, &raw mut res) {
+                    return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+                }
+                return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(res);
+            } else {
+                let mut res: isize = 0;
+                if SignedMulOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+                }
+                return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(res as i32);
+            }
+        }
+        static_canonical_for_loop_matcher_bin_op::kSub
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedSub => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedSubOverflow32(val, incr, &raw mut res) {
+                    return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+                }
+                return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(res);
+            } else {
+                let mut res: isize = 0;
+                if SignedSubOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_i32::__Cr_new_nullopt_t_c84d6(nullopt);
+                }
+                return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(res as i32);
+            }
+        }
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn Next_isize(
+    val: isize,
+    incr: isize,
+    binop_op: StaticCanonicalForLoopMatcher_BinOp,
+    binop_rep: WordRepresentation,
+) -> optional_isize {
+    match binop_op {
+        static_canonical_for_loop_matcher_bin_op::kBitwiseAnd => return optional_isize::new_isize_0(val & incr),
+        static_canonical_for_loop_matcher_bin_op::kBitwiseOr => return optional_isize::new_isize_0(val | incr),
+        static_canonical_for_loop_matcher_bin_op::kBitwiseXor => return optional_isize::new_isize_0(val ^ incr),
+        static_canonical_for_loop_matcher_bin_op::kAdd
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedAdd => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedAddOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_isize::new_nullopt_t(nullopt);
+                }
+                return optional_isize::new_isize_0(res as isize);
+            } else {
+                let mut res: isize = 0;
+                if SignedAddOverflow64(val, incr, &raw mut res) {
+                    return optional_isize::new_nullopt_t(nullopt);
+                }
+                return optional_isize::new_isize_0(res);
+            }
+        }
+        static_canonical_for_loop_matcher_bin_op::kMul
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedMul => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedMulOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_isize::new_nullopt_t(nullopt);
+                }
+                return optional_isize::new_isize_0(res as isize);
+            } else {
+                let mut res: isize = 0;
+                if SignedMulOverflow64(val, incr, &raw mut res) {
+                    return optional_isize::new_nullopt_t(nullopt);
+                }
+                return optional_isize::new_isize_0(res);
+            }
+        }
+        static_canonical_for_loop_matcher_bin_op::kSub
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedSub => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedSubOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_isize::new_nullopt_t(nullopt);
+                }
+                return optional_isize::new_isize_0(res as isize);
+            } else {
+                let mut res: isize = 0;
+                if SignedSubOverflow64(val, incr, &raw mut res) {
+                    return optional_isize::new_nullopt_t(nullopt);
+                }
+                return optional_isize::new_isize_0(res);
+            }
+        }
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn Next_u32(
+    val: u32,
+    incr: u32,
+    binop_op: StaticCanonicalForLoopMatcher_BinOp,
+    binop_rep: WordRepresentation,
+) -> optional_u32 {
+    match binop_op {
+        static_canonical_for_loop_matcher_bin_op::kBitwiseAnd => return optional_u32::new_u32_0(val & incr),
+        static_canonical_for_loop_matcher_bin_op::kBitwiseOr => return optional_u32::new_u32_0(val | incr),
+        static_canonical_for_loop_matcher_bin_op::kBitwiseXor => return optional_u32::new_u32_0(val ^ incr),
+        static_canonical_for_loop_matcher_bin_op::kAdd
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedAdd => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedAddOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_u32::new_nullopt_t(nullopt);
+                }
+                return optional_u32::new_u32_0(res as u32);
+            } else {
+                let mut res: isize = 0;
+                if SignedAddOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_u32::new_nullopt_t(nullopt);
+                }
+                return optional_u32::new_u32_0(res as u32);
+            }
+        }
+        static_canonical_for_loop_matcher_bin_op::kMul
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedMul => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedMulOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_u32::new_nullopt_t(nullopt);
+                }
+                return optional_u32::new_u32_0(res as u32);
+            } else {
+                let mut res: isize = 0;
+                if SignedMulOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_u32::new_nullopt_t(nullopt);
+                }
+                return optional_u32::new_u32_0(res as u32);
+            }
+        }
+        static_canonical_for_loop_matcher_bin_op::kSub
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedSub => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedSubOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_u32::new_nullopt_t(nullopt);
+                }
+                return optional_u32::new_u32_0(res as u32);
+            } else {
+                let mut res: isize = 0;
+                if SignedSubOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_u32::new_nullopt_t(nullopt);
+                }
+                return optional_u32::new_u32_0(res as u32);
+            }
+        }
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn Next_usize(
+    val: usize,
+    incr: usize,
+    binop_op: StaticCanonicalForLoopMatcher_BinOp,
+    binop_rep: WordRepresentation,
+) -> optional_usize {
+    match binop_op {
+        static_canonical_for_loop_matcher_bin_op::kBitwiseAnd => {
+            return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(val & incr);
+        }
+        static_canonical_for_loop_matcher_bin_op::kBitwiseOr => {
+            return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(val | incr);
+        }
+        static_canonical_for_loop_matcher_bin_op::kBitwiseXor => {
+            return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(val ^ incr);
+        }
+        static_canonical_for_loop_matcher_bin_op::kAdd
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedAdd => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedAddOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
+                }
+                return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(res as usize);
+            } else {
+                let mut res: isize = 0;
+                if SignedAddOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
+                }
+                return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(res as usize);
+            }
+        }
+        static_canonical_for_loop_matcher_bin_op::kMul
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedMul => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedMulOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
+                }
+                return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(res as usize);
+            } else {
+                let mut res: isize = 0;
+                if SignedMulOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
+                }
+                return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(res as usize);
+            }
+        }
+        static_canonical_for_loop_matcher_bin_op::kSub
+        | static_canonical_for_loop_matcher_bin_op::kOverflowCheckedSub => {
+            if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                let mut res: i32 = 0;
+                if SignedSubOverflow32(val as i32, incr as i32, &raw mut res) {
+                    return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
+                }
+                return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(res as usize);
+            } else {
+                let mut res: isize = 0;
+                if SignedSubOverflow64(val as isize, incr as isize, &raw mut res) {
+                    return optional_usize::__Cr_new_nullopt_t_5a8fc(nullopt);
+                }
+                return optional_usize::__Cr_new_usize_0_usize_ref_389_5c79b(res as usize);
+            }
+        }
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn Cmp_i32(val: i32, max: i32, cmp_op: StaticCanonicalForLoopMatcher_CmpOp) -> bool {
+    match cmp_op {
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThan
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan => return val < max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual => return val <= max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan => return val > max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual => return val >= max,
+        static_canonical_for_loop_matcher_cmp_op::kEqual => return val == max,
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn Cmp_isize(val: isize, max: isize, cmp_op: StaticCanonicalForLoopMatcher_CmpOp) -> bool {
+    match cmp_op {
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThan
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan => return val < max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual => return val <= max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan => return val > max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual => return val >= max,
+        static_canonical_for_loop_matcher_cmp_op::kEqual => return val == max,
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn Cmp_u32(val: u32, max: u32, cmp_op: StaticCanonicalForLoopMatcher_CmpOp) -> bool {
+    match cmp_op {
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThan
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan => return val < max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual => return val <= max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan => return val > max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual => return val >= max,
+        static_canonical_for_loop_matcher_cmp_op::kEqual => return val == max,
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn Cmp_usize(val: usize, max: usize, cmp_op: StaticCanonicalForLoopMatcher_CmpOp) -> bool {
+    match cmp_op {
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThan
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan => return val < max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual => return val <= max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan => return val > max,
+        static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual
+        | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual => return val >= max,
+        static_canonical_for_loop_matcher_cmp_op::kEqual => return val == max,
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+pub unsafe fn SubWillOverflow_i32(lhs: i32, rhs: i32) -> bool {
+    let mut unused: i32 = 0;
+    SignedSubOverflow32(lhs, rhs, &raw mut unused)
+}
+
+pub unsafe fn SubWillOverflow_isize(lhs: isize, rhs: isize) -> bool {
+    let mut unused: isize = 0;
+    SignedSubOverflow64(lhs, rhs, &raw mut unused)
+}
+
+pub unsafe fn SubWillOverflow_u32(lhs: u32, rhs: u32) -> bool {
+    let mut unused: i32 = 0;
+    SignedSubOverflow32(lhs as i32, rhs as i32, &raw mut unused)
+}
+
+pub unsafe fn SubWillOverflow_usize(lhs: usize, rhs: usize) -> bool {
+    let mut unused: isize = 0;
+    SignedSubOverflow64(lhs as isize, rhs as isize, &raw mut unused)
+}
+
+pub unsafe fn DivWillOverflow_i32(dividend: i32, divisor: i32) -> bool { dividend == i32::MIN && divisor == -1 }
+
+pub unsafe fn DivWillOverflow_isize(dividend: isize, divisor: isize) -> bool { dividend == isize::MIN && divisor == -1 }
+
+pub unsafe fn DivWillOverflow_u32(dividend: u32, divisor: u32) -> bool { false }
+
+pub unsafe fn DivWillOverflow_usize(dividend: usize, divisor: usize) -> bool { false }
+
+impl StaticCanonicalForLoopMatcher {
+    // Returns true if the loop
+    // `for (i = init, i cmp_op max; i = i binop_op binop_cst)` has fewer than
+    // `max_iter_` iterations.
+    pub unsafe fn CountIterationsImpl_i32(
+        this: *const Self,
+        init: i32,
+        max: i32,
+        cmp_op: StaticCanonicalForLoopMatcher_CmpOp,
+        binop_cst: i32,
+        binop_op: StaticCanonicalForLoopMatcher_BinOp,
+        binop_rep: WordRepresentation,
+        loop_if_cond_is: bool,
+    ) -> IterationCount {
+        let mut curr = init;
+        let mut iter_count: usize = 0;
+        while iter_count < Self::kMaxExactIter {
+            if Cmp_i32(curr, max, cmp_op) != loop_if_cond_is {
+                return IterationCount::Exact(iter_count);
+            }
+            let mut next = Next_i32(curr, binop_cst, binop_op, binop_rep);
+            if next.__Cr_to_bool_const_7d003() {
+                curr = *optional_i32::__Cr_op_deref_ddeea(&raw mut next);
+            } else {
+                // There was an overflow, bailing out.
+                break;
+            }
+            iter_count = iter_count.wrapping_add(1);
+        }
+        if binop_cst == 0 {
+            // If {binop_cst} is 0, the loop should either execute a single time or loop
+            // infinitely (since the increment is in the form of "i = i op binop_cst"
+            // with op being an arithmetic or bitwise binop). If we didn't detect above
+            // that it executes a single time, then we are in the latter case.
+            return IterationCount::new();
+        }
+        // Trying to figure out an approximate number of iterations
+        if binop_op == static_canonical_for_loop_matcher_bin_op::kAdd {
+            if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
+                cmp_op,
+                any_of_CmpOp_CmpOp_CmpOp_CmpOp::new(
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedLessThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual,
+                ),
+            ) && init < max
+                && !SubWillOverflow_i32(max, init)
+                && loop_if_cond_is
+            {
+                // eg, for (int i = 0; i < 42; i += 2)
+                if binop_cst < 0 {
+                    // Will either loop forever or rely on underflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                let quotient: i32 = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+            if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
+                cmp_op,
+                any_of_CmpOp_CmpOp_CmpOp_CmpOp::new(
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual,
+                ),
+            ) && init > max
+                && !SubWillOverflow_i32(max, init)
+                && loop_if_cond_is
+            {
+                // eg, for (int i = 42; i > 0; i += -2)
+                if binop_cst > 0 {
+                    // Will either loop forever or rely on overflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if DivWillOverflow_i32(max.wrapping_sub(init), binop_cst) {
+                    return IterationCount::new();
+                }
+                let quotient: i32 = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+            if cmp_op == static_canonical_for_loop_matcher_cmp_op::kEqual
+                && !SubWillOverflow_i32(max, init)
+                && !loop_if_cond_is
+            {
+                // eg, for (int i = 0;  i != 42; i += 2)
+                // or, for (int i = 42; i != 0;  i += -2)
+                if init < max && binop_cst < 0 {
+                    // Will either loop forever or rely on underflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if init > max && binop_cst > 0 {
+                    // Will either loop forever or rely on overflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if DivWillOverflow_i32(max.wrapping_sub(init), binop_cst) {
+                    return IterationCount::new();
+                }
+                let remainder: i32 = rt::rem(max.wrapping_sub(init), binop_cst);
+                if remainder != 0 {
+                    // Will loop forever or rely on over/underflow wrap-around to eventually
+                    // stop.
+                    return IterationCount::new();
+                }
+                let quotient: i32 = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+        }
+        IterationCount::new()
+    }
+
+    pub unsafe fn CountIterationsImpl_isize(
+        this: *const Self,
+        init: isize,
+        max: isize,
+        cmp_op: StaticCanonicalForLoopMatcher_CmpOp,
+        binop_cst: isize,
+        binop_op: StaticCanonicalForLoopMatcher_BinOp,
+        binop_rep: WordRepresentation,
+        loop_if_cond_is: bool,
+    ) -> IterationCount {
+        let mut curr = init;
+        let mut iter_count: usize = 0;
+        while iter_count < Self::kMaxExactIter {
+            if Cmp_isize(curr, max, cmp_op) != loop_if_cond_is {
+                return IterationCount::Exact(iter_count);
+            }
+            let mut next = Next_isize(curr, binop_cst, binop_op, binop_rep);
+            if next.to_bool() {
+                curr = *optional_isize::__Cr_op_deref_fbba5(&raw mut next);
+            } else {
+                // There was an overflow, bailing out.
+                break;
+            }
+            iter_count = iter_count.wrapping_add(1);
+        }
+        if binop_cst == 0 {
+            // If {binop_cst} is 0, the loop should either execute a single time or loop
+            // infinitely (since the increment is in the form of "i = i op binop_cst"
+            // with op being an arithmetic or bitwise binop). If we didn't detect above
+            // that it executes a single time, then we are in the latter case.
+            return IterationCount::new();
+        }
+        // Trying to figure out an approximate number of iterations
+        if binop_op == static_canonical_for_loop_matcher_bin_op::kAdd {
+            if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
+                cmp_op,
+                any_of_CmpOp_CmpOp_CmpOp_CmpOp::new(
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedLessThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual,
+                ),
+            ) && init < max
+                && !SubWillOverflow_isize(max, init)
+                && loop_if_cond_is
+            {
+                // eg, for (int i = 0; i < 42; i += 2)
+                if binop_cst < 0 {
+                    // Will either loop forever or rely on underflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                let quotient: isize = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+            if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
+                cmp_op,
+                any_of_CmpOp_CmpOp_CmpOp_CmpOp::new(
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual,
+                ),
+            ) && init > max
+                && !SubWillOverflow_isize(max, init)
+                && loop_if_cond_is
+            {
+                // eg, for (int i = 42; i > 0; i += -2)
+                if binop_cst > 0 {
+                    // Will either loop forever or rely on overflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if DivWillOverflow_isize(max.wrapping_sub(init), binop_cst) {
+                    return IterationCount::new();
+                }
+                let quotient: isize = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+            if cmp_op == static_canonical_for_loop_matcher_cmp_op::kEqual
+                && !SubWillOverflow_isize(max, init)
+                && !loop_if_cond_is
+            {
+                // eg, for (int i = 0;  i != 42; i += 2)
+                // or, for (int i = 42; i != 0;  i += -2)
+                if init < max && binop_cst < 0 {
+                    // Will either loop forever or rely on underflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if init > max && binop_cst > 0 {
+                    // Will either loop forever or rely on overflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if DivWillOverflow_isize(max.wrapping_sub(init), binop_cst) {
+                    return IterationCount::new();
+                }
+                let remainder: isize = rt::rem(max.wrapping_sub(init), binop_cst);
+                if remainder != 0 {
+                    // Will loop forever or rely on over/underflow wrap-around to eventually
+                    // stop.
+                    return IterationCount::new();
+                }
+                let quotient: isize = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+        }
+        IterationCount::new()
+    }
+
+    pub unsafe fn CountIterationsImpl_u32(
+        this: *const Self,
+        init: u32,
+        max: u32,
+        cmp_op: StaticCanonicalForLoopMatcher_CmpOp,
+        binop_cst: u32,
+        binop_op: StaticCanonicalForLoopMatcher_BinOp,
+        binop_rep: WordRepresentation,
+        loop_if_cond_is: bool,
+    ) -> IterationCount {
+        let mut curr = init;
+        let mut iter_count: usize = 0;
+        while iter_count < Self::kMaxExactIter {
+            if Cmp_u32(curr, max, cmp_op) != loop_if_cond_is {
+                return IterationCount::Exact(iter_count);
+            }
+            let mut next = Next_u32(curr, binop_cst, binop_op, binop_rep);
+            if next.to_bool() {
+                curr = *optional_u32::__Cr_op_deref_7b1ba(&raw mut next);
+            } else {
+                // There was an overflow, bailing out.
+                break;
+            }
+            iter_count = iter_count.wrapping_add(1);
+        }
+        if binop_cst == 0 {
+            // If {binop_cst} is 0, the loop should either execute a single time or loop
+            // infinitely (since the increment is in the form of "i = i op binop_cst"
+            // with op being an arithmetic or bitwise binop). If we didn't detect above
+            // that it executes a single time, then we are in the latter case.
+            return IterationCount::new();
+        }
+        // Trying to figure out an approximate number of iterations
+        if binop_op == static_canonical_for_loop_matcher_bin_op::kAdd {
+            if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
+                cmp_op,
+                any_of_CmpOp_CmpOp_CmpOp_CmpOp::new(
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedLessThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual,
+                ),
+            ) && init < max
+                && !SubWillOverflow_u32(max, init)
+                && loop_if_cond_is
+            {
+                // eg, for (int i = 0; i < 42; i += 2)
+                if binop_cst < 0 {
+                    // Will either loop forever or rely on underflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                let quotient: u32 = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+            if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
+                cmp_op,
+                any_of_CmpOp_CmpOp_CmpOp_CmpOp::new(
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual,
+                ),
+            ) && init > max
+                && !SubWillOverflow_u32(max, init)
+                && loop_if_cond_is
+            {
+                // eg, for (int i = 42; i > 0; i += -2)
+                if binop_cst > 0 {
+                    // Will either loop forever or rely on overflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if DivWillOverflow_u32(max.wrapping_sub(init), binop_cst) {
+                    return IterationCount::new();
+                }
+                let quotient: u32 = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+            if cmp_op == static_canonical_for_loop_matcher_cmp_op::kEqual
+                && !SubWillOverflow_u32(max, init)
+                && !loop_if_cond_is
+            {
+                // eg, for (int i = 0;  i != 42; i += 2)
+                // or, for (int i = 42; i != 0;  i += -2)
+                if init < max && binop_cst < 0 {
+                    // Will either loop forever or rely on underflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if init > max && binop_cst > 0 {
+                    // Will either loop forever or rely on overflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if DivWillOverflow_u32(max.wrapping_sub(init), binop_cst) {
+                    return IterationCount::new();
+                }
+                let remainder: u32 = rt::rem(max.wrapping_sub(init), binop_cst);
+                if remainder != 0 {
+                    // Will loop forever or rely on over/underflow wrap-around to eventually
+                    // stop.
+                    return IterationCount::new();
+                }
+                let quotient: u32 = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient as usize);
+            }
+        }
+        IterationCount::new()
+    }
+
+    pub unsafe fn CountIterationsImpl_usize(
+        this: *const Self,
+        init: usize,
+        max: usize,
+        cmp_op: StaticCanonicalForLoopMatcher_CmpOp,
+        binop_cst: usize,
+        binop_op: StaticCanonicalForLoopMatcher_BinOp,
+        binop_rep: WordRepresentation,
+        loop_if_cond_is: bool,
+    ) -> IterationCount {
+        let mut curr = init;
+        let mut iter_count: usize = 0;
+        while iter_count < Self::kMaxExactIter {
+            if Cmp_usize(curr, max, cmp_op) != loop_if_cond_is {
+                return IterationCount::Exact(iter_count);
+            }
+            let mut next = Next_usize(curr, binop_cst, binop_op, binop_rep);
+            if next.__Cr_to_bool_const_8ddb6() {
+                curr = *optional_usize::__Cr_op_deref_ab5e7(&raw mut next);
+            } else {
+                // There was an overflow, bailing out.
+                break;
+            }
+            iter_count = iter_count.wrapping_add(1);
+        }
+        if binop_cst == 0 {
+            // If {binop_cst} is 0, the loop should either execute a single time or loop
+            // infinitely (since the increment is in the form of "i = i op binop_cst"
+            // with op being an arithmetic or bitwise binop). If we didn't detect above
+            // that it executes a single time, then we are in the latter case.
+            return IterationCount::new();
+        }
+        // Trying to figure out an approximate number of iterations
+        if binop_op == static_canonical_for_loop_matcher_bin_op::kAdd {
+            if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
+                cmp_op,
+                any_of_CmpOp_CmpOp_CmpOp_CmpOp::new(
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedLessThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual,
+                ),
+            ) && init < max
+                && !SubWillOverflow_usize(max, init)
+                && loop_if_cond_is
+            {
+                // eg, for (int i = 0; i < 42; i += 2)
+                if binop_cst < 0 {
+                    // Will either loop forever or rely on underflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                let quotient: usize = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient);
+            }
+            if op_eq_CmpOp_CmpOp_CmpOp_CmpOp_CmpOp(
+                cmp_op,
+                any_of_CmpOp_CmpOp_CmpOp_CmpOp::new(
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan,
+                    &static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual,
+                ),
+            ) && init > max
+                && !SubWillOverflow_usize(max, init)
+                && loop_if_cond_is
+            {
+                // eg, for (int i = 42; i > 0; i += -2)
+                if binop_cst > 0 {
+                    // Will either loop forever or rely on overflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if DivWillOverflow_usize(max.wrapping_sub(init), binop_cst) {
+                    return IterationCount::new();
+                }
+                let quotient: usize = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient);
+            }
+            if cmp_op == static_canonical_for_loop_matcher_cmp_op::kEqual
+                && !SubWillOverflow_usize(max, init)
+                && !loop_if_cond_is
+            {
+                // eg, for (int i = 0;  i != 42; i += 2)
+                // or, for (int i = 42; i != 0;  i += -2)
+                if init < max && binop_cst < 0 {
+                    // Will either loop forever or rely on underflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if init > max && binop_cst > 0 {
+                    // Will either loop forever or rely on overflow wrap-around to
+                    // eventually stop.
+                    return IterationCount::new();
+                }
+                if DivWillOverflow_usize(max.wrapping_sub(init), binop_cst) {
+                    return IterationCount::new();
+                }
+                let remainder: usize = rt::rem(max.wrapping_sub(init), binop_cst);
+                if remainder != 0 {
+                    // Will loop forever or rely on over/underflow wrap-around to eventually
+                    // stop.
+                    return IterationCount::new();
+                }
+                let quotient: usize = rt::div(max.wrapping_sub(init), binop_cst);
+                return IterationCount::Approx(quotient);
+            }
+        }
+        IterationCount::new()
+    }
+
+    // Returns true if the loop
+    // `for (i = initial_input, i cmp_op cmp_cst; i = i binop_op binop_cst)` has
+    // fewer than `max_iter_` iterations.
+    pub unsafe fn CountIterations(
+        this: *const Self,
+        cmp_cst: usize,
+        cmp_op: StaticCanonicalForLoopMatcher_CmpOp,
+        initial_input: usize,
+        binop_cst: usize,
+        binop_op: StaticCanonicalForLoopMatcher_BinOp,
+        binop_rep: WordRepresentation,
+        loop_if_cond_is: bool,
+    ) -> IterationCount {
+        match cmp_op {
+            static_canonical_for_loop_matcher_cmp_op::kSignedLessThan
+            | static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual
+            | static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan
+            | static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual
+            | static_canonical_for_loop_matcher_cmp_op::kEqual => {
+                if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                    return Self::CountIterationsImpl_i32(
+                        this,
+                        initial_input as i32,
+                        cmp_cst as i32,
+                        cmp_op,
+                        binop_cst as i32,
+                        binop_op,
+                        binop_rep,
+                        loop_if_cond_is,
+                    );
+                } else {
+                    return Self::CountIterationsImpl_isize(
+                        this,
+                        initial_input as isize,
+                        cmp_cst as isize,
+                        cmp_op,
+                        binop_cst as isize,
+                        binop_op,
+                        binop_rep,
+                        loop_if_cond_is,
+                    );
+                }
+            }
+            static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan
+            | static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual
+            | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan
+            | static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual => {
+                if op_eq_MaybeRegisterRepresentation(binop_rep.base.base, WordRepresentation::Word32().base.base) {
+                    return Self::CountIterationsImpl_u32(
+                        this,
+                        initial_input as u32,
+                        cmp_cst as u32,
+                        cmp_op,
+                        binop_cst as u32,
+                        binop_op,
+                        binop_rep,
+                        loop_if_cond_is,
+                    );
+                } else {
+                    return Self::CountIterationsImpl_usize(
+                        this,
+                        initial_input,
+                        cmp_cst,
+                        cmp_op,
+                        binop_cst,
+                        binop_op,
+                        binop_rep,
+                        loop_if_cond_is,
+                    );
+                }
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn ComparisonKindToCmpOp(kind: ComparisonOp_Kind) -> StaticCanonicalForLoopMatcher_CmpOp {
+        match kind {
+            comparison_op_kind::kEqual => return static_canonical_for_loop_matcher_cmp_op::kEqual,
+            comparison_op_kind::kSignedLessThan => return static_canonical_for_loop_matcher_cmp_op::kSignedLessThan,
+            comparison_op_kind::kSignedLessThanOrEqual => {
+                return static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual;
+            }
+            comparison_op_kind::kUnsignedLessThan => {
+                return static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan;
+            }
+            comparison_op_kind::kUnsignedLessThanOrEqual => {
+                return static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual;
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline]
+    pub unsafe fn InvertComparisonOp(op: StaticCanonicalForLoopMatcher_CmpOp) -> StaticCanonicalForLoopMatcher_CmpOp {
+        match op {
+            static_canonical_for_loop_matcher_cmp_op::kEqual => {
+                return static_canonical_for_loop_matcher_cmp_op::kEqual;
+            }
+            static_canonical_for_loop_matcher_cmp_op::kSignedLessThan => {
+                return static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan;
+            }
+            static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual => {
+                return static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual;
+            }
+            static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan => {
+                return static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan;
+            }
+            static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual => {
+                return static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual;
+            }
+            static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThan => {
+                return static_canonical_for_loop_matcher_cmp_op::kSignedLessThan;
+            }
+            static_canonical_for_loop_matcher_cmp_op::kSignedGreaterThanOrEqual => {
+                return static_canonical_for_loop_matcher_cmp_op::kSignedLessThanOrEqual;
+            }
+            static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThan => {
+                return static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThan;
+            }
+            static_canonical_for_loop_matcher_cmp_op::kUnsignedGreaterThanOrEqual => {
+                return static_canonical_for_loop_matcher_cmp_op::kUnsignedLessThanOrEqual;
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IterationCount {
+    pub kind_: IterationCount_Kind,
+    pub count_: usize,
+}
+
+pub type IterationCount_Kind = i32;
+pub mod iteration_count_kind {
+    pub const kExact: i32 = 0;
+    pub const kApprox: i32 = 1;
+    pub const kUnknown: i32 = 2;
+}
+
+impl IterationCount {
+    // Loops with an exact number of iteration could be unrolled.
+    #[inline]
+    pub unsafe fn Exact(count: usize) -> Self { Self::new_Kind_usize(iteration_count_kind::kExact, count) }
+
+    // We can remove stack checks from loops with a small number of iterations.
+    #[inline]
+    pub unsafe fn Approx(count: usize) -> Self { Self::new_Kind_usize(iteration_count_kind::kApprox, count) }
+
+    #[inline]
+    pub unsafe fn Unknown() -> Self { Self::new_Kind(iteration_count_kind::kUnknown) }
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { kind_: iteration_count_kind::kUnknown, count_: 0 } }
+
+    #[inline]
+    pub unsafe fn new_Kind(kind: IterationCount_Kind) -> Self { Self { kind_: kind, count_: 0 } }
+
+    #[inline]
+    pub unsafe fn new_Kind_usize(kind: IterationCount_Kind, count: usize) -> Self {
+        Self { kind_: kind, count_: count }
+    }
+
+    #[inline]
+    pub unsafe fn exact_count(self) -> usize { self.count_ }
+
+    #[inline]
+    pub unsafe fn approx_count(self) -> usize { self.count_ }
+
+    #[inline]
+    pub unsafe fn IsExact(self) -> bool { self.kind_ == iteration_count_kind::kExact }
+
+    #[inline]
+    pub unsafe fn IsApprox(self) -> bool { self.kind_ == iteration_count_kind::kApprox }
+
+    #[inline]
+    pub unsafe fn IsUnknown(self) -> bool { self.kind_ == iteration_count_kind::kUnknown }
+
+    #[inline]
+    pub unsafe fn IsSmallerThan(this: *mut Self, max: usize) -> bool {
+        ((*this).IsExact() || (*this).IsApprox()) && (*this).count_ < max
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct StaticCanonicalForLoopMatcher {
+    pub matcher_: *const OperationMatcher,
+}
+
+impl StaticCanonicalForLoopMatcher {
+    #[inline]
+    pub unsafe fn new(matcher: *const OperationMatcher) -> Self { Self { matcher_: matcher } }
+}
+
+pub type StaticCanonicalForLoopMatcher_CmpOp = i32;
+pub mod static_canonical_for_loop_matcher_cmp_op {
+    pub const kEqual: i32 = 0;
+    pub const kSignedLessThan: i32 = 1;
+    pub const kSignedLessThanOrEqual: i32 = 2;
+    pub const kUnsignedLessThan: i32 = 3;
+    pub const kUnsignedLessThanOrEqual: i32 = 4;
+    pub const kSignedGreaterThan: i32 = 5;
+    pub const kSignedGreaterThanOrEqual: i32 = 6;
+    pub const kUnsignedGreaterThan: i32 = 7;
+    pub const kUnsignedGreaterThanOrEqual: i32 = 8;
+}
+
+pub type StaticCanonicalForLoopMatcher_BinOp = i32;
+pub mod static_canonical_for_loop_matcher_bin_op {
+    pub const kAdd: i32 = 0;
+    pub const kMul: i32 = 1;
+    pub const kSub: i32 = 2;
+    pub const kBitwiseAnd: i32 = 3;
+    pub const kBitwiseOr: i32 = 4;
+    pub const kBitwiseXor: i32 = 5;
+    pub const kOverflowCheckedAdd: i32 = 6;
+    pub const kOverflowCheckedMul: i32 = 7;
+    pub const kOverflowCheckedSub: i32 = 8;
+}
+
+impl StaticCanonicalForLoopMatcher {
+    // When trying to compute the number of iterations of a loop, we simulate the
+    // first {kMaxExactIter} iterations of the loop, and check if the loop ends
+    // during these first few iterations. This is slightly inneficient, hence the
+    // small value for {kMaxExactIter}, but it's simpler than using a formula to
+    // compute the number of iterations (in particular because of overflows).
+    pub const kMaxExactIter: usize = 5;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoopUnrollingAnalyzer {
+    pub input_graph_: *mut Graph,
+    pub matcher_: OperationMatcher,
+    pub loop_finder_: LoopFinder,
+    // {loop_iteration_count_} maps loop headers to number of iterations. It
+    // doesn't contain entries for loops for which we don't know the number of
+    // iterations.
+    pub loop_iteration_count_: ZoneUnorderedMap_const_Block_ptr_IterationCount,
+    pub canonical_loop_matcher_: StaticCanonicalForLoopMatcher,
+    pub is_wasm_: bool,
+    pub kMaxLoopSizeForPartialUnrolling: usize,
+    pub can_unroll_at_least_one_loop_: bool,
+    pub stack_checks_to_remove_: *mut ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32,
+}
+
+impl rt::Destroy for LoopUnrollingAnalyzer {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut LoopUnrollingAnalyzer) { LoopUnrollingAnalyzer::dtor(this) }
+}
+
+impl LoopUnrollingAnalyzer {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        ZoneUnorderedMap_const_Block_ptr_IterationCount::dtor(&raw mut (*this).loop_iteration_count_);
+        LoopFinder::dtor(&raw mut (*this).loop_finder_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, phase_zone: *mut Zone, input_graph: *mut Graph, is_wasm: bool) {
+        (*this).input_graph_ = input_graph;
+        (*this).matcher_ = OperationMatcher::new(input_graph);
+        LoopFinder::ctor(&raw mut (*this).loop_finder_, phase_zone, input_graph, EnumSet_ConfigFlags_i8 { bits_: 1 });
+        ZoneUnorderedMap_const_Block_ptr_IterationCount::ctor(&raw mut (*this).loop_iteration_count_, phase_zone, 0);
+        (*this).canonical_loop_matcher_ = StaticCanonicalForLoopMatcher::new(&raw const (*this).matcher_);
+        (*this).is_wasm_ = is_wasm;
+        (*this).kMaxLoopSizeForPartialUnrolling = if (*this).is_wasm_ {
+            Self::kWasmMaxLoopSizeForPartialUnrolling
+        } else {
+            Self::kJSMaxLoopSizeForPartialUnrolling
+        };
+        (*this).can_unroll_at_least_one_loop_ = false;
+        (*this).stack_checks_to_remove_ = Graph::stack_checks_to_remove(input_graph);
+        Self::DetectUnrollableLoops(this);
+    }
+
+    #[inline]
+    pub unsafe fn ShouldFullyUnrollLoop(this: *const Self, loop_header: *const Block) -> bool {
+        let header_info = LoopFinder::GetLoopInfo(&raw const (*this).loop_finder_, loop_header);
+        if header_info.has_inner_loops {
+            return false;
+        }
+        if header_info.op_count > Self::kMaxLoopSizeForFullUnrolling {
+            return false;
+        }
+        let iter_count = Self::GetIterationCount(this, loop_header);
+        iter_count.IsExact() && iter_count.exact_count() <= Self::kMaxLoopIterationsForFullUnrolling
+    }
+
+    #[inline]
+    pub unsafe fn ShouldPartiallyUnrollLoop(this: *const Self, loop_header: *const Block) -> bool {
+        let info = LoopFinder::GetLoopInfo(&raw const (*this).loop_finder_, loop_header);
+        !info.has_inner_loops && !info.has_any_call && info.op_count < (*this).kMaxLoopSizeForPartialUnrolling
+    }
+
+    #[inline]
+    pub unsafe fn GetLoopOpCount(this: *mut Self, loop_header: *const Block) -> usize {
+        LoopFinder::GetLoopInfo(&raw const (*this).loop_finder_, loop_header).op_count
+    }
+
+    // The returned unroll count is the total number of copies of the loop body
+    // in the resulting graph, i.e., an unroll count of N means N-1 copies of the
+    // body which were partially unrolled, and 1 for the original/remaining body.
+    #[inline]
+    pub unsafe fn GetPartialUnrollCount(this: *const Self, loop_header: *const Block) -> usize {
+        // Don't unroll if the function is already huge.
+        // Otherwise we have run into pathological runtimes or large memory usage,
+        // e.g., in register allocation in the past, see https://crbug.com/383661627
+        // for an example / reproducer.
+        // Even though we return an unroll count of one (i.e., don't unroll at all
+        // really), running this phase can speed up subsequent optimizations,
+        // probably because it produces loops in a "compact"/good block order for
+        // analyses, namely <loop header>, <loop body>, <loop exit>, <rest of code>.
+        // In principle, we should fix complexity problems in analyses, make sure
+        // loops are already produced in this order, and not rely on the "unrolling"
+        // here for the order alone, but this is a longer standing issue.
+        if Graph::op_id_count((*this).input_graph_) as usize > Self::kMaxFunctionSizeForPartialUnrolling {
+            return 1;
+        }
+        if (*this).is_wasm_ {
+            let info = LoopFinder::GetLoopInfo(&raw const (*this).loop_finder_, loop_header);
+            return Self::kMaxPartialUnrollingCount.min(rt::div(Self::kWasmMaxUnrolledLoopSize, info.op_count));
+        }
+        Self::kMaxPartialUnrollingCount
+    }
+
+    #[inline]
+    pub unsafe fn ShouldRemoveLoop(this: *const Self, loop_header: *const Block) -> bool {
+        let iter_count = Self::GetIterationCount(this, loop_header);
+        iter_count.IsExact() && iter_count.exact_count() == 0
+    }
+
+    #[inline]
+    pub unsafe fn GetIterationCount(this: *const Self, loop_header: *const Block) -> IterationCount {
+        let it = unordered_map_const_Block_ptr_edf5::find(
+            &raw const (*this).loop_iteration_count_.base,
+            &raw const loop_header,
+        );
+        if op_eq___hash_map_const_iterator_61f2_ref(
+            it,
+            unordered_map_const_Block_ptr_edf5::end(&raw const (*this).loop_iteration_count_.base),
+        ) {
+            return IterationCount::Unknown();
+        }
+        (*it.op_arrow()).second
+    }
+
+    #[inline]
+    pub unsafe fn GetLoopBody(ret: *mut ZoneSet_const_Block_ptr_BlockCmp, this: *mut Self, loop_header: *const Block) {
+        LoopFinder::GetLoopBody(ret, &raw mut (*this).loop_finder_, loop_header);
+    }
+
+    #[inline]
+    pub unsafe fn GetLoopHeader(this: *mut Self, block: *const Block) -> *const Block {
+        LoopFinder::GetLoopHeader(&raw const (*this).loop_finder_, block)
+    }
+
+    #[inline]
+    pub unsafe fn CanUnrollAtLeastOneLoop(this: *const Self) -> bool { (*this).can_unroll_at_least_one_loop_ }
+
+    // TODO(dmercadier): consider tweaking these value for a better size-speed
+    // trade-off. In particular, having the number of iterations to unroll be a
+    // function of the loop's size and a MaxLoopSize could make sense.
+    pub const kMaxLoopSizeForFullUnrolling: usize = 150;
+
+    // This function size limit is quite arbitrary. It is large enough that we
+    // probably never hit it in JavaScript and it is lower than the operation
+    // count we have seen in some huge Wasm functions in the past, e.g., function
+    // #21937 of https://crbug.com/383661627 (1.7M operations, 2.7MB wire bytes).
+    pub const kMaxFunctionSizeForPartialUnrolling: usize = 1_000_000;
+
+    pub const kJSMaxLoopSizeForPartialUnrolling: usize = 64;
+
+    pub const kWasmMaxLoopSizeForPartialUnrolling: usize = 80;
+
+    pub const kWasmMaxUnrolledLoopSize: usize = 240;
+
+    pub const kMaxLoopIterationsForFullUnrolling: usize = 4;
+
+    pub const kMaxPartialUnrollingCount: usize = 4;
+
+    pub const kMaxIterForStackCheckRemoval: usize = 5000;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoopStackCheckElisionReducer_ac2e {
+    pub base: LateLoadEliminationReducer_9dc1,
+    pub skip_next_stack_check_: bool,
+    // The analysis should have ran before the CopyingPhase starts, and stored in
+    // `PipelineData::Get().stack_checks_to_remove()` the loops whose stack checks
+    // should be removed.
+    pub stack_checks_to_remove_: *const ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32,
+    pub remove_stack_checks_: bool,
+    pub broker_: *mut JSHeapBroker,
+}
+
+impl LoopStackCheckElisionReducer_ac2e {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        LateLoadEliminationReducer_9dc1::ctor(this as *mut LateLoadEliminationReducer_9dc1);
+        (*this).skip_next_stack_check_ = false;
+        (*this).stack_checks_to_remove_ =
+            Graph::stack_checks_to_remove_const(Assembler_GraphVisitor_0a00::input_graph(Self::Asm(this)));
+        (*this).remove_stack_checks_ =
+            !raw_hash_set_1128::empty(&raw const (*(*this).stack_checks_to_remove_).base.base);
+        (*this).broker_ = PipelineData::broker(Assembler_GraphVisitor_0a00::data(Self::Asm(this)));
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        LateLoadEliminationReducer_9dc1::dtor(this as *mut LateLoadEliminationReducer_9dc1);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoopStackCheckElisionReducer_4b9a {
+    pub base: LoopUnrollingReducer_c2d0,
+    pub skip_next_stack_check_: bool,
+    // The analysis should have ran before the CopyingPhase starts, and stored in
+    // `PipelineData::Get().stack_checks_to_remove()` the loops whose stack checks
+    // should be removed.
+    pub stack_checks_to_remove_: *const ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32,
+    pub remove_stack_checks_: bool,
+    pub broker_: *mut JSHeapBroker,
+}
+
+impl LoopStackCheckElisionReducer_4b9a {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        LoopUnrollingReducer_c2d0::ctor(this as *mut LoopUnrollingReducer_c2d0);
+        (*this).skip_next_stack_check_ = false;
+        (*this).stack_checks_to_remove_ =
+            Graph::stack_checks_to_remove_const(Assembler_GraphVisitor_5b86::input_graph(Self::Asm(this)));
+        (*this).remove_stack_checks_ =
+            !raw_hash_set_1128::empty(&raw const (*(*this).stack_checks_to_remove_).base.base);
+        (*this).broker_ = PipelineData::broker(Assembler_GraphVisitor_5b86::data(Self::Asm(this)));
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { LoopUnrollingReducer_c2d0::dtor(this as *mut LoopUnrollingReducer_c2d0); }
+}
+
+impl LoopStackCheckElisionReducer_ac2e {
+    #[inline]
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_0a00 {
+        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_0a00
+    }
+}
+
+impl LoopStackCheckElisionReducer_4b9a {
+    #[inline]
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_5b86 {
+        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_5b86
+    }
+}
+
+impl LoopStackCheckElisionReducer_ac2e {
+    #[inline]
+    pub unsafe fn Bind(this: *mut Self, new_block: *mut Block) {
+        BranchEliminationReducer_50a8::Bind(this as *mut BranchEliminationReducer_50a8, new_block);
+        if !(*this).remove_stack_checks_ {
+            return;
+        }
+        if Block::IsLoop(new_block) {
+            let origin = Block::OriginForBlockEnd(new_block);
+            if !origin.is_null() {
+                if raw_hash_set_1128::contains_u32(
+                    &raw const (*(*this).stack_checks_to_remove_).base.base,
+                    &Block::index(origin).id(),
+                ) {
+                    (*this).skip_next_stack_check_ = true;
+                }
+            }
+        }
+    }
+}
+
+impl LoopStackCheckElisionReducer_4b9a {
+    #[inline]
+    pub unsafe fn Bind(this: *mut Self, new_block: *mut Block) {
+        ValueNumberingReducer_6f0a::Bind(this as *mut ValueNumberingReducer_6f0a, new_block);
+        if !(*this).remove_stack_checks_ {
+            return;
+        }
+        if Block::IsLoop(new_block) {
+            let origin = Block::OriginForBlockEnd(new_block);
+            if !origin.is_null() {
+                if raw_hash_set_1128::contains_u32(
+                    &raw const (*(*this).stack_checks_to_remove_).base.base,
+                    &Block::index(origin).id(),
+                ) {
+                    (*this).skip_next_stack_check_ = true;
+                }
+            }
+        }
+    }
+}
+
+impl LoopStackCheckElisionReducer_ac2e {
+    #[inline]
+    pub unsafe fn ReduceInputGraphJSStackCheck(
+        this: *mut Self,
+        ig_idx: V_None_,
+        stack_check: *const JSStackCheckOp,
+    ) -> V_None_ {
+        if (*this).skip_next_stack_check_ && (*stack_check).kind == js_stack_check_op_kind::kLoop {
+            (*this).skip_next_stack_check_ = false;
+            return V_None_::new();
+        }
+        V_None_::new_OpIndex(UniformReducerAdapter_796c::ReduceInputGraphJSStackCheck(
+            this as *mut UniformReducerAdapter_796c,
+            ig_idx.base,
+            stack_check,
+        ))
+    }
+}
+
+impl LoopStackCheckElisionReducer_4b9a {
+    #[inline]
+    pub unsafe fn ReduceInputGraphJSStackCheck(
+        this: *mut Self,
+        ig_idx: V_None_,
+        stack_check: *const JSStackCheckOp,
+    ) -> V_None_ {
+        if (*this).skip_next_stack_check_ && (*stack_check).kind == js_stack_check_op_kind::kLoop {
+            (*this).skip_next_stack_check_ = false;
+            return V_None_::new();
+        }
+        LoopUnrollingReducer_c2d0::ReduceInputGraphJSStackCheck(
+            this as *mut LoopUnrollingReducer_c2d0,
+            ig_idx,
+            stack_check,
+        )
+    }
+}
+
+impl LoopStackCheckElisionReducer_ac2e {
+    #[inline]
+    pub unsafe fn ReduceInputGraphWasmStackCheck(
+        this: *mut Self,
+        ig_idx: V_None_,
+        stack_check: *const WasmStackCheckOp,
+    ) -> V_None_ {
+        if (*this).skip_next_stack_check_ && (*stack_check).kind == js_stack_check_op_kind::kLoop {
+            (*this).skip_next_stack_check_ = false;
+            return V_None_::Invalid();
+        }
+        V_None_::new_OpIndex(UniformReducerAdapter_796c::ReduceInputGraphWasmStackCheck(
+            this as *mut UniformReducerAdapter_796c,
+            ig_idx.base,
+            stack_check,
+        ))
+    }
+}
+
+impl LoopStackCheckElisionReducer_4b9a {
+    #[inline]
+    pub unsafe fn ReduceInputGraphWasmStackCheck(
+        this: *mut Self,
+        ig_idx: V_None_,
+        stack_check: *const WasmStackCheckOp,
+    ) -> V_None_ {
+        if (*this).skip_next_stack_check_ && (*stack_check).kind == js_stack_check_op_kind::kLoop {
+            (*this).skip_next_stack_check_ = false;
+            return V_None_::Invalid();
+        }
+        LoopUnrollingReducer_c2d0::ReduceInputGraphWasmStackCheck(
+            this as *mut LoopUnrollingReducer_c2d0,
+            ig_idx,
+            stack_check,
+        )
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct LoopUnrollingReducer_c2d0 {
+    pub base: MachineOptimizationReducer_01f6,
+    // The analysis should be ran ahead of time so that the LoopUnrollingPhase
+    // doesn't trigger the CopyingPhase if there are no loops to unroll.
+    pub analyzer_: *mut LoopUnrollingAnalyzer,
+    // {unrolling_} is true if a loop is currently being unrolled.
+    pub unrolling_: LoopUnrollingReducer_c2d0_UnrollingStatus,
+    pub skip_next_stack_check_: bool,
+    pub stack_checks_to_remove_: *const ZoneAbslFlatHashSet_u32_Hash_u32_equal_to_u32,
+    pub current_loop_header_: *const Block,
+    pub broker_: *mut JSHeapBroker,
+}
+
+impl LoopUnrollingReducer_c2d0 {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        MachineOptimizationReducer_01f6::ctor(this as *mut MachineOptimizationReducer_01f6);
+        (*this).analyzer_ = Graph::loop_unrolling_analyzer(Assembler_GraphVisitor_5b86::input_graph(Self::Asm(this)));
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kNotUnrolling;
+        (*this).skip_next_stack_check_ = false;
+        (*this).stack_checks_to_remove_ =
+            Graph::stack_checks_to_remove_const(Assembler_GraphVisitor_5b86::input_graph(Self::Asm(this)));
+        (*this).current_loop_header_ = std::ptr::null::<Block>();
+        (*this).broker_ = PipelineData::broker(Assembler_GraphVisitor_5b86::data(Self::Asm(this)));
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        MachineOptimizationReducer_01f6::dtor(this as *mut MachineOptimizationReducer_01f6);
+    }
+
+    #[inline]
+    pub unsafe fn Asm(this: *mut Self) -> *mut Assembler_GraphVisitor_5b86 {
+        (this as *mut u8).sub(32) as *mut Assembler_GraphVisitor_5b86
+    }
+
+    #[inline]
+    pub unsafe fn ReduceInputGraphGoto(this: *mut Self, ig_idx: V_None_, gto: *const GotoOp) -> V_None_ {
+        let dst = (*gto).destination as *const Block;
+        'no_change: {
+            if (*this).unrolling_ == loop_unrolling_reducer_c2d0_unrolling_status::kNotUnrolling
+                && Block::IsLoop(dst)
+                && !(*gto).is_backedge
+            {
+                // We trigger unrolling when reaching the GotoOp that jumps to the loop
+                // header (note that loop headers only have 2 predecessor, including the
+                // backedge), and that isn't the backedge.
+                if ShouldSkipOptimizationStep() {
+                    break 'no_change;
+                }
+                if LoopUnrollingAnalyzer::ShouldRemoveLoop((*this).analyzer_, dst) && Self::RemoveLoop(this, dst) {
+                    return V_None_::new();
+                } else if LoopUnrollingAnalyzer::ShouldFullyUnrollLoop((*this).analyzer_, dst)
+                    && Self::FullyUnrollLoop(this, dst)
+                {
+                    return V_None_::new();
+                } else if LoopUnrollingAnalyzer::ShouldPartiallyUnrollLoop((*this).analyzer_, dst)
+                    && Self::PartiallyUnrollLoop(this, dst)
+                {
+                    return V_None_::new();
+                }
+            } else if (*this).unrolling_ == loop_unrolling_reducer_c2d0_unrolling_status::kUnrolling
+                && dst == (*this).current_loop_header_
+            {
+                // Skipping the backedge of the loop: FullyUnrollLoop and
+                // PartiallyUnrollLoop will emit a Goto to the next unrolled iteration.
+                return V_None_::new();
+            }
+        }
+        V_None_::new_OpIndex(UniformReducerAdapter_7827::ReduceInputGraphGoto(
+            this as *mut UniformReducerAdapter_7827,
+            ig_idx.base,
+            gto,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn ReduceInputGraphBranch(this: *mut Self, ig_idx: V_None_, branch: *const BranchOp) -> V_None_ {
+        if (*this).unrolling_ == loop_unrolling_reducer_c2d0_unrolling_status::kRemoveLoop {
+            // We know that the branch of the final inlined header of a fully unrolled
+            // loop never actually goes to the loop, so we can replace it by a Goto
+            // (so that the non-unrolled loop doesn't get emitted). We still need to
+            // figure out if we should Goto to the true or false side of the BranchOp.
+            let header = Block::OriginForBlockEnd(Assembler_GraphVisitor_5b86::current_block(Self::Asm(this)));
+            let is_true_in_loop: bool =
+                LoopUnrollingAnalyzer::GetLoopHeader((*this).analyzer_, (*branch).if_true) == header;
+            let is_false_in_loop: bool =
+                LoopUnrollingAnalyzer::GetLoopHeader((*this).analyzer_, (*branch).if_false) == header;
+            if is_true_in_loop && !is_false_in_loop {
+                AssemblerOpInterface_a414::Goto(
+                    &raw mut (*Self::Asm(this))
+                        .base_GraphVisitor_55f6
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base,
+                    GraphVisitor_55f6::MapToNewGraph(
+                        &raw const (*Self::Asm(this)).base_GraphVisitor_55f6,
+                        (*branch).if_false,
+                    ),
+                );
+                return V_None_::new_OpIndex(OpIndex::Invalid());
+            } else if is_false_in_loop && !is_true_in_loop {
+                AssemblerOpInterface_a414::Goto(
+                    &raw mut (*Self::Asm(this))
+                        .base_GraphVisitor_55f6
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base
+                        .base,
+                    GraphVisitor_55f6::MapToNewGraph(
+                        &raw const (*Self::Asm(this)).base_GraphVisitor_55f6,
+                        (*branch).if_true,
+                    ),
+                );
+                return V_None_::new_OpIndex(OpIndex::Invalid());
+            }
+        }
+        V_None_::new_OpIndex(UniformReducerAdapter_7827::ReduceInputGraphBranch(
+            this as *mut UniformReducerAdapter_7827,
+            ig_idx.base,
+            branch,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn ReduceInputGraphJSStackCheck(
+        this: *mut Self,
+        ig_idx: V_None_,
+        check: *const JSStackCheckOp,
+    ) -> V_None_ {
+        if ShouldSkipOptimizationStep() || !(*this).skip_next_stack_check_ {
+            return V_None_::new_OpIndex(UniformReducerAdapter_7827::ReduceInputGraphJSStackCheck(
+                this as *mut UniformReducerAdapter_7827,
+                ig_idx.base,
+                check,
+            ));
+        }
+        V_None_::Invalid()
+    }
+
+    #[inline]
+    pub unsafe fn ReduceInputGraphWasmStackCheck(
+        this: *mut Self,
+        ig_idx: V_None_,
+        check: *const WasmStackCheckOp,
+    ) -> V_None_ {
+        if ShouldSkipOptimizationStep() || !(*this).skip_next_stack_check_ {
+            return V_None_::new_OpIndex(UniformReducerAdapter_7827::ReduceInputGraphWasmStackCheck(
+                this as *mut UniformReducerAdapter_7827,
+                ig_idx.base,
+                check,
+            ));
+        }
+        V_None_::Invalid()
+    }
+}
+
+pub type LoopUnrollingReducer_c2d0_UnrollingStatus = i32;
+pub mod loop_unrolling_reducer_c2d0_unrolling_status {
+    pub const kNotUnrolling: i32 = 0;
+    pub const kUnrolling: i32 = 1;
+    pub const kRemoveLoop: i32 = 2;
+}
+
+impl LoopUnrollingReducer_c2d0 {
+    #[inline]
+    pub unsafe fn StopUnrollingIfUnreachable(this: *mut Self, mut output_graph_header: optional_Block_ptr) -> bool {
+        if Assembler_GraphVisitor_5b86::generating_unreachable_operations(Self::Asm(this)) {
+            // By unrolling the loop, we realized that it was actually exiting early
+            // (probably because a Branch inside the loop was using a loop Phi in a
+            // condition, and unrolling showed that this loop Phi became true or
+            // false), and that lasts iterations were unreachable. We thus don't both
+            // unrolling the next iterations of the loop.
+            (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kNotUnrolling;
+            if output_graph_header.base.base.base.base.base.has_value() {
+                Assembler_GraphVisitor_5b86::FinalizeLoop(
+                    Self::Asm(this),
+                    *optional_Block_ptr::op_deref(&raw mut output_graph_header),
+                );
+            }
+            return true;
+        }
+        false
+    }
+
+    pub unsafe fn PartiallyUnrollLoop(this: *mut Self, header: *const Block) -> bool {
+        if !VariableReducer_8b38::CanCreateNVariables(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
+            LoopUnrollingAnalyzer::GetLoopOpCount((*this).analyzer_, header),
+        ) {
+            return false;
+        }
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kUnrolling;
+        let mut loop_body = rt::room!(ZoneSet_const_Block_ptr_BlockCmp);
+        LoopUnrollingAnalyzer::GetLoopBody(&raw mut loop_body, (*this).analyzer_, header);
+        let _loop_body = rt::guard(&raw mut loop_body);
+        (*this).current_loop_header_ = header;
+        let unroll_count = LoopUnrollingAnalyzer::GetPartialUnrollCount((*this).analyzer_, header);
+        let _set_true = rt::scoped(ScopedModification_bool::new(
+            GraphVisitor_55f6::turn_loop_without_backedge_into_merge(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6,
+            ),
+            false,
+        ));
+        // We remove the stack check of all iterations but the last one.
+        // Emitting the 1st iteration of the loop (with a proper loop header). We
+        // remove the stack check of all iterations except the last one.
+        let _skip_stack_checks =
+            rt::scoped(ScopedModification_bool::new(&raw mut (*this).skip_next_stack_check_, true));
+        let output_graph_header: *mut Block = {
+            rt::temp!(t_1, ZoneSet_const_Block_ptr_BlockCmp);
+            GraphVisitor_55f6::CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp(
+                &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6,
+                {
+                    ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(
+                        t_1.p(),
+                        &raw const loop_body,
+                    );
+                    t_1.live()
+                },
+                true,
+                false,
+            )
+        };
+        if Self::StopUnrollingIfUnreachable(this, optional_Block_ptr::new_Block_ptr_ref_0(output_graph_header)) {
+            return true;
+        }
+        // Emitting the subsequent folded iterations. We set `unrolling_` to
+        // kUnrolling so that stack checks are skipped.
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kUnrolling;
+        for i in 0..unroll_count.wrapping_sub(1) {
+            let is_last_iteration: bool = i == unroll_count.wrapping_sub(2);
+            let skip_stack_check: bool = !is_last_iteration
+                || raw_hash_set_1128::contains_u32(
+                    &raw const (*(*this).stack_checks_to_remove_).base.base,
+                    &Block::index(header).id(),
+                );
+            let _inner_skip_stack_checks =
+                rt::scoped(ScopedModification_bool::new(&raw mut (*this).skip_next_stack_check_, skip_stack_check));
+            {
+                rt::temp!(t_2, ZoneSet_const_Block_ptr_BlockCmp);
+                GraphVisitor_55f6::CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp(
+                    &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6,
+                    {
+                        ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(
+                            t_2.p(),
+                            &raw const loop_body,
+                        );
+                        t_2.live()
+                    },
+                    false,
+                    false,
+                )
+            };
+            if Self::StopUnrollingIfUnreachable(this, optional_Block_ptr::new_Block_ptr_ref_0(output_graph_header)) {
+                return true;
+            }
+        }
+        let backedge_block = Assembler_GraphVisitor_5b86::current_block(Self::Asm(this));
+        AssemblerOpInterface_a414::Goto(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base,
+            output_graph_header,
+        );
+        Self::FixLoopPhis(this, header, output_graph_header, backedge_block);
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kNotUnrolling;
+        true
+    }
+
+    pub unsafe fn FixLoopPhis(
+        this: *mut Self,
+        input_graph_loop: *const Block,
+        output_graph_loop: *mut Block,
+        backedge_block: *const Block,
+    ) {
+        VariableReducer_8b38::SealAndSaveVariableSnapshot(&raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base);
+        VariableReducer_8b38::RestoreTemporaryVariableSnapshotAfter(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
+            output_graph_loop,
+        );
+        rt::large!(phis, SmallVector_65d3);
+        SmallVector_65d3::ctor(phis);
+        let _phis = rt::guard(phis);
+        let range_1 = Graph::operations_OpIndex_OpIndex_const(
+            Assembler_GraphVisitor_5b86::input_graph(Self::Asm(this)),
+            Block::begin(input_graph_loop),
+            Block::end(input_graph_loop),
+        );
+        let mut begin_1 = iterator_range_b68d::begin(&raw const range_1);
+        let end_1 = iterator_range_b68d::end(&raw const range_1);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let op: *const Operation =
+                    Graph_OperationIterator_const_Operation_const_Graph::op_deref(&raw mut begin_1);
+                let input_phi = Operation::TryCast_PhiOp(op);
+                if !input_phi.is_null() {
+                    let phi_index = GraphVisitor_55f6::MapToNewGraph_1(
+                        &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6,
+                        Graph::Index(
+                            Assembler_GraphVisitor_5b86::input_graph(Self::Asm(this)),
+                            &raw const (*input_phi).base.base,
+                        ),
+                        -1,
+                    );
+                    if !phi_index.valid() || !Block::Contains(output_graph_loop, phi_index) {
+                        // Unused phis are skipped, so they are not be mapped to anything in
+                        // the new graph. If the phi is reduced to an operation from a
+                        // different block, then there is no loop phi in the current loop
+                        // header to take care of.
+                        break 'next;
+                    }
+                    SmallVector_65d3::push_back(
+                        phis,
+                        pair_const_PhiOp_ptr_const_OpIndex::new_PhiOp_ptr_ref_OpIndex_ref_0(input_phi, phi_index),
+                    );
+                }
+            }
+            Graph_OperationIterator_const_Operation_const_Graph::op_inc(&raw mut begin_1);
+        }
+        VariableReducer_8b38::CloseTemporaryVariableSnapshot(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
+        );
+        VariableReducer_8b38::RestoreTemporaryVariableSnapshotAfter(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
+            backedge_block,
+        );
+        for at_2 in rt::each(SmallVector_65d3::begin(phis), SmallVector_65d3::end(phis)) {
+            let mut parts = *at_2;
+            let input_phi: *mut *const PhiOp = get_0_const_PhiOp_ptr_const_OpIndex(&raw mut parts);
+            let output_phi_index: *const OpIndex = get_1_const_PhiOp_ptr_const_OpIndex(&raw mut parts);
+            ReducerBase_9ea4::FixLoopPhi(
+                (Self::Asm(this) as *mut u8).add(32) as *mut ReducerBase_9ea4,
+                *input_phi,
+                *output_phi_index,
+                output_graph_loop,
+            );
+        }
+        VariableReducer_8b38::CloseTemporaryVariableSnapshot(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
+        );
+    }
+
+    pub unsafe fn RemoveLoop(this: *mut Self, header: *const Block) -> bool {
+        if !VariableReducer_8b38::CanCreateNVariables(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
+            LoopUnrollingAnalyzer::GetLoopOpCount((*this).analyzer_, header),
+        ) {
+            // TODO(dmercadier): in theory, RemoveLoop shouldn't need Variables, since
+            // it cannot be called while unrolling an outer loop, since we only unroll
+            // innermost loops. We should teach CloneAndInlineBlock that it doesn't
+            // always need to introduce Variables, and then remove this bailout.
+            return false;
+        }
+        // When removing a loop, we still need to emit the header (since it has to
+        // always be executed before the 1st iteration anyways), but by setting
+        // {unrolling_} to `kRemoveLoop`, the final Branch of the loop will become a
+        // Goto to outside the loop.
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kRemoveLoop;
+        GraphVisitor_55f6::CloneAndInlineBlock(&raw mut (*Self::Asm(this)).base_GraphVisitor_55f6, header);
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kNotUnrolling;
+        true
+    }
+
+    pub unsafe fn FullyUnrollLoop(this: *mut Self, header: *const Block) -> bool {
+        let _skip_stack_checks =
+            rt::scoped(ScopedModification_bool::new(&raw mut (*this).skip_next_stack_check_, true));
+        if !VariableReducer_8b38::CanCreateNVariables(
+            &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6.base.base,
+            LoopUnrollingAnalyzer::GetLoopOpCount((*this).analyzer_, header),
+        ) {
+            return false;
+        }
+        let iter_count: usize = LoopUnrollingAnalyzer::GetIterationCount((*this).analyzer_, header).exact_count();
+        let mut loop_body = rt::room!(ZoneSet_const_Block_ptr_BlockCmp);
+        LoopUnrollingAnalyzer::GetLoopBody(&raw mut loop_body, (*this).analyzer_, header);
+        let _loop_body = rt::guard(&raw mut loop_body);
+        (*this).current_loop_header_ = header;
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kUnrolling;
+        for _ in 0..iter_count {
+            {
+                rt::temp!(t_1, ZoneSet_const_Block_ptr_BlockCmp);
+                GraphVisitor_55f6::CloneSubGraph_ZoneSet_const_Block_ptr_BlockCmp(
+                    &raw mut (*Self::Asm(this)).base_GraphVisitor_55f6,
+                    {
+                        ZoneSet_const_Block_ptr_BlockCmp::ctor_ZoneSet_const_Block_ptr_BlockCmp_ref(
+                            t_1.p(),
+                            &raw const loop_body,
+                        );
+                        t_1.live()
+                    },
+                    false,
+                    false,
+                )
+            };
+            if Self::StopUnrollingIfUnreachable(this, optional_Block_ptr::new(nullopt)) {
+                return true;
+            }
+        }
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kRemoveLoop;
+        GraphVisitor_55f6::CloneAndInlineBlock(&raw mut (*Self::Asm(this)).base_GraphVisitor_55f6, header);
+        (*this).unrolling_ = loop_unrolling_reducer_c2d0_unrolling_status::kNotUnrolling;
+        true
+    }
+}

@@ -1,0 +1,9896 @@
+// Copyright 2016 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/json/json-stringifier.cc
+
+use crate::builtin_definitions::builtin;
+use crate::include::v8_maybe::{Maybe_bool, kNullMaybe};
+use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__hash_table::op_ne___hash_const_iterator___hash_node_usize_void_ptr_ptr_ref;
+use crate::lib::__math::traits::{isinf_f64, isnan_f64};
+use crate::lib::string_view::string_view;
+use crate::lib::third_party::abseil_cpp::absl::functional::overload::{
+    Overload_Lambda_Lambda_2a24, Overload_Lambda_Lambda_6b78, Overload_Lambda_Lambda_Lambda,
+};
+use crate::lib::unordered_set::unordered_set_usize;
+use crate::src::base::bounds::{IsInRange_u16_u16, IsInRange_u8_u8};
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::macros::RoundUp_usize;
+use crate::src::base::memory::{ReadUnalignedValue_u32, ReadUnalignedValue_usize};
+use crate::src::base::small_vector::SmallVector_ContinuationRecord_16;
+use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
+use crate::src::base::vector::{
+    ArrayVector_i8_2200, OneByteVector_usize, Vector_const_u16, Vector_const_u8, Vector_i8, Vector_u16, Vector_u8,
+    base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_16f7b,
+    base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69,
+};
+use crate::src::builtins::builtins::Builtin;
+use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::globals::{
+    AllocationHint, allocation_type, kMaxUInt32, kStartAtReceiver, kTaggedSize, kThrowOnError, new_js_object_type,
+};
+use crate::src::common::message_template::message_template;
+use crate::src::common::ptr_compr::V8HeapCompressionScheme;
+use crate::src::copies::base::logging::{CmpLTImpl_u16_i32, CmpLTImpl_u8_i32};
+use crate::src::copies::lib::__optional::optional::{
+    __optional_storage_base_Zone, optional_DisallowSandboxAccess, optional_FastJsonStringifier_u16, optional_Zone,
+    optional_ZoneList_Vector_u16, optional_ZoneList_Vector_u8,
+};
+use crate::src::copies::lib::__vector::vector::vector_pair_Handle_Object_Handle_Object;
+use crate::src::execution::execution::Execution;
+use crate::src::execution::isolate::{Isolate, StackLimitCheck};
+use crate::src::execution::messages::MessageLocation;
+use crate::src::execution::protectors::Protectors;
+use crate::src::execution::stack_guard::{StackGuard, stack_guard_interrupt_level};
+use crate::src::flags::flags::v8_flags;
+use crate::src::handles::handles::{
+    DirectHandle_Context, DirectHandle_FeedbackCell, DirectHandle_FixedArray, DirectHandle_HeapNumber,
+    DirectHandle_JSAny, DirectHandle_JSArray, DirectHandle_JSFunction, DirectHandle_JSObject, DirectHandle_JSRawJson,
+    DirectHandle_JSReceiver, DirectHandle_Map, DirectHandle_Name, DirectHandle_Object, DirectHandle_SeqOneByteString,
+    DirectHandle_SeqTwoByteString, DirectHandle_SharedFunctionInfo, HandleScope, Handle_FixedArray, Handle_JSAny,
+    Handle_JSArray, Handle_JSObject, Handle_JSPrimitiveWrapper, Handle_JSProxy, Handle_JSReceiver, Handle_Object,
+    Handle_SharedFunctionInfo, Handle_String_, direct_handle_JSObject, handle_Context, handle_JSAny, handle_Object,
+    handle_String_,
+};
+use crate::src::handles::maybe_handles::{
+    MaybeDirectHandle_Object, MaybeDirectHandle_String_, MaybeHandle_JSAny, indirect_handle_String_,
+};
+use crate::src::heap::factory::{Factory, Factory_JSFunctionBuilder};
+use crate::src::heap::factory_base::{FactoryBase_Factory, number_cache_mode};
+use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
+use crate::src::heap::local_heap::LocalHeap;
+use crate::src::numbers::conversions::{DoubleToRadixStringView, DoubleToStringView, DoubleToUint32, IntToStringView};
+use crate::src::objects::casting::{
+    Cast_4cba, Cast_5651, Cast_5bac, Cast_FixedArrayBase_1cc4, Cast_FixedArray_FixedArrayBase_Tagged,
+    Cast_FixedDoubleArray_e8c4, Cast_HeapNumber_HeapObject_Tagged, Cast_HeapNumber_JSAny_Handle,
+    Cast_HeapNumber_JSAny_Tagged, Cast_HeapNumber_Object_DirectHandle, Cast_HeapObject_JSAny_Tagged, Cast_JSAny_38f3,
+    Cast_JSAny_Object_Handle, Cast_JSAny_Object_MaybeHandle, Cast_JSAny_Object_Tagged, Cast_JSArray_4baf,
+    Cast_JSArray_JSAny_Handle, Cast_JSFunction_Object_Tagged, Cast_JSObject_8ff6, Cast_JSObject_JSAny_Handle,
+    Cast_JSObject_JSAny_Tagged, Cast_JSPrimitiveWrapper_JSAny_Handle, Cast_JSPrimitiveWrapper_Object_Handle,
+    Cast_JSProxy_JSAny_Handle, Cast_JSRawJson_JSAny_Handle, Cast_JSReceiver_JSAny_Handle, Cast_JSReceiver_JSAny_Tagged,
+    Cast_JSReceiver_JSProxy_Handle, Cast_JSReceiver_Object_DirectHandle, Cast_JSReceiver_Object_Tagged,
+    Cast_Oddball_HeapObject_Tagged, Cast_Oddball_JSAny_Tagged, Cast_SeqOneByteString_String__Tagged,
+    Cast_SeqOneByteString_e97b, Cast_SeqTwoByteString_String__Tagged, Cast_SeqTwoByteString_d8cb,
+    Cast_Smi_JSAny_Tagged, Cast_Smi_Object_Tagged, Cast_String__199b, Cast_String__JSAny_Handle,
+    Cast_String__JSAny_Tagged, Cast_String__Name_Tagged, Cast_String__Object_DirectHandle, Cast_String__Object_Handle,
+    Cast_String__Object_Tagged, Cast_ThinString_HeapObject_Tagged, Cast_a7d1, Cast_b925,
+    TryCast_SharedFunctionInfo_JSAny_Handle,
+};
+use crate::src::objects::code::Code;
+use crate::src::objects::contexts::Context;
+use crate::src::objects::descriptor_array::{
+    DescriptorArray, DescriptorArray_FastIterableState, descriptor_array_fast_iterable_state,
+};
+use crate::src::objects::elements_kind::{
+    HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS,
+    PACKED_SMI_ELEMENTS,
+};
+use crate::src::objects::field_index::FieldIndex;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_ebc1};
+use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::{
+    HeapObject, IsBigInt, IsExternalString_Tagged_HeapObject, IsJSArray, IsJSFunction, IsJSObject, IsJSObjectExact,
+    IsJSPrimitiveWrapper, IsJSReceiver, IsString, IsString_Tagged_HeapObject, IsSymbol, IsSymbol_Tagged_HeapObject,
+};
+use crate::src::objects::instance_type::{
+    BIGINT_TYPE, EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
+    EXTERNAL_ONE_BYTE_STRING_TYPE, EXTERNAL_TWO_BYTE_STRING_TYPE, HEAP_NUMBER_TYPE, HOLE_TYPE,
+    INTERNALIZED_ONE_BYTE_STRING_TYPE, INTERNALIZED_TWO_BYTE_STRING_TYPE, IsBigInt_InstanceType,
+    IsJSProxy_InstanceType, IsJSReceiver_InstanceType, IsString_InstanceType, JS_ARRAY_TYPE, JS_OBJECT_TYPE,
+    JS_PRIMITIVE_WRAPPER_TYPE, JS_RAW_JSON_TYPE, ODDBALL_TYPE, SEQ_ONE_BYTE_STRING_TYPE, SEQ_TWO_BYTE_STRING_TYPE,
+    SYMBOL_TYPE, THIN_ONE_BYTE_STRING_TYPE, THIN_TWO_BYTE_STRING_TYPE,
+    UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE,
+    UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE, UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE, WASM_ARRAY_TYPE,
+    WASM_CUSTOM_MAP_TYPE, WASM_STRUCT_TYPE,
+};
+use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
+use crate::src::objects::js_array::JSArray;
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSObject, JSPrimitiveWrapper, JSReceiver};
+use crate::src::objects::js_raw_json::JSRawJson;
+use crate::src::objects::keys::{KeyAccumulator, get_keys_conversion, key_collection_mode};
+use crate::src::objects::literal_objects::PrototypeSharedClosureInfo;
+use crate::src::objects::lookup::LookupIterator;
+use crate::src::objects::map::Map;
+use crate::src::objects::object_predicates::{IsNumber, IsSmi_Tagged_Object};
+use crate::src::objects::objects::{IsCallable, IsCallable_Tagged_HeapObject, IsCustomElementsReceiverMap, Object};
+use crate::src::objects::oddball::{IsBoolean, Oddball};
+use crate::src::objects::oddball_predicates::{IsExceptionHole, IsTheHole, IsTrue, IsUndefined};
+use crate::src::objects::ordered_hash_table::OrderedHashSet;
+use crate::src::objects::property_array::PropertyArray;
+use crate::src::objects::property_details::{
+    ENUMERABLE_STRINGS, NONE, PropertyDetails, property_cell_type, property_location,
+};
+use crate::src::objects::prototype::PrototypeIterator;
+use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::slots::MemsetTagged;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string::{
+    ExternalOneByteString, ExternalTwoByteString, SeqOneByteString, SeqTwoByteString, String_, String__Encoding,
+    ThinString,
+};
+use crate::src::objects::tagged::{
+    Tagged_ConsString, Tagged_DescriptorArray, Tagged_ExternalOneByteString, Tagged_ExternalTwoByteString,
+    Tagged_FixedArray, Tagged_FixedArrayBase, Tagged_FixedDoubleArray, Tagged_HeapObject, Tagged_JSAny, Tagged_JSArray,
+    Tagged_JSObject, Tagged_JSPrimitiveWrapper, Tagged_JSReceiver, Tagged_Map, Tagged_MaybeObject, Tagged_Object,
+    Tagged_PrototypeSharedClosureInfo, Tagged_SeqOneByteString, Tagged_SeqTwoByteString, Tagged_SlicedString,
+    Tagged_Smi, Tagged_String_, Tagged_ThinString, Tagged_a5ac,
+};
+use crate::src::objects::tagged_field::TaggedField_JSAny;
+use crate::src::roots::roots::ReadOnlyRoots;
+use crate::src::sandbox::isolate::IsolateForSandbox;
+use crate::src::strings::string_builder::IncrementalStringBuilder;
+use crate::src::utils::allocation::{DeleteArray_u16, NewArray_u16};
+use crate::src::utils::memcopy::{
+    CopyChars_u16_u16, CopyChars_u16_u8, CopyChars_u8_u8, internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9,
+};
+use crate::src::zone::accounting_allocator::AccountingAllocator;
+use crate::src::zone::zone::Zone;
+use crate::src::zone::zone_list::{ZoneList_Vector_u16, ZoneList_Vector_u8};
+use crate::third_party::highway::src::hwy::ops::generic_ops::{
+    Eq_Vec128_u16_8, Eq_Vec128_u8_16, Lt_Vec128_u16_8, Lt_Vec128_u8_16,
+};
+use crate::third_party::highway::src::hwy::ops::shared::{Simd_u16_8_0, Simd_u8_16_0};
+use crate::third_party::highway::src::hwy::ops::x86_128::{
+    AllFalse_Simd_u16_8_0, AllFalse_Simd_u8_16_0, And_u16_8, FindKnownFirstTrue_Simd_u16_8_0,
+    FindKnownFirstTrue_Simd_u8_16_0, LoadU_Simd_u16_8_0, LoadU_Simd_u8_16_0, Or_u16_8_Mask128_u16_8,
+    Or_u8_16_Mask128_u8_16, Set_Simd_u16_8_0, Set_Simd_u8_16_0,
+};
+
+pub static kJsonStringifierZoneName: rt::Const<[i8; 22]> = rt::Const::new(rt::chars(b"json-stringifier-zone"));
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonStringifier {
+    pub isolate_: *mut Isolate,
+    pub encoding_: String__Encoding,
+    pub property_list_: Handle_FixedArray,
+    pub replacer_function_: Handle_JSReceiver,
+    pub one_byte_ptr_: *mut u8,
+    pub gap_: *mut u16,
+    pub two_byte_ptr_: *mut u16,
+    pub part_ptr_: *mut rt::c_void,
+    pub indent_: i32,
+    pub part_length_: usize,
+    pub current_index_: usize,
+    pub stack_nesting_level_: i32,
+    pub overflowed_: bool,
+    pub need_stack_: bool,
+    pub stack_: vector_pair_Handle_Object_Handle_Object,
+    pub key_cache_: JsonStringifier_SimplePropertyKeyCache,
+    pub one_byte_array_: [u8; 2048],
+}
+
+impl rt::Destroy for JsonStringifier {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JsonStringifier) { JsonStringifier::dtor(this) }
+}
+
+impl JsonStringifier {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        if (*this).one_byte_ptr_ != &raw mut (*this).one_byte_array_ as *mut u8 {
+            if !(*this).one_byte_ptr_.is_null() {
+                rt::operator_delete((*this).one_byte_ptr_ as *mut rt::c_void);
+            }
+        }
+        if !(*this).two_byte_ptr_.is_null() {
+            if !(*this).two_byte_ptr_.is_null() {
+                rt::operator_delete((*this).two_byte_ptr_ as *mut rt::c_void);
+            }
+        }
+        DeleteArray_u16((*this).gap_);
+        JsonStringifier_SimplePropertyKeyCache::dtor(&raw mut (*this).key_cache_);
+        vector_pair_Handle_Object_Handle_Object::dtor(&raw mut (*this).stack_);
+    }
+}
+
+pub type JsonStringifier_Result_ = u32;
+impl JsonStringifier {
+    pub const UNCHANGED: JsonStringifier_Result_ = 0;
+    pub const SUCCESS: JsonStringifier_Result_ = 1;
+    pub const EXCEPTION: JsonStringifier_Result_ = 2;
+    pub const NEED_STACK: JsonStringifier_Result_ = 3;
+
+    #[inline(always)]
+    pub unsafe fn SerializeObject(this: *mut Self, obj: Handle_JSAny) -> JsonStringifier_Result_ {
+        Self::Serialize__0(
+            this,
+            obj,
+            false,
+            Handle_Object::new_InternalizedString(FactoryBase_Factory::empty_string(
+                Self::factory(this) as *mut FactoryBase_Factory
+            )),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeElement(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        object: Handle_JSAny,
+        i: i32,
+    ) -> JsonStringifier_Result_ {
+        Self::Serialize__0(
+            this,
+            object,
+            false,
+            Handle_Object::new_Tagged_Object_Isolate_ptr(
+                Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(i).base),
+                isolate,
+            ),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeProperty(
+        this: *mut Self,
+        object: Handle_JSAny,
+        deferred_comma: bool,
+        deferred_key: Handle_String_,
+    ) -> JsonStringifier_Result_ {
+        Self::Serialize__1(this, object, deferred_comma, Handle_Object::new_String_(deferred_key))
+    }
+
+    #[inline(always)]
+    pub unsafe fn Append_i8_u8(this: *mut Self, c: i8) {
+        if size_of::<u8>() == 1 {
+            *(*this).one_byte_ptr_.add({
+                let v_1 = (*this).current_index_;
+                (*this).current_index_ = v_1.wrapping_add(1);
+                v_1
+            }) = c as u8;
+        } else {
+            // Make sure to use unsigned extension even when SrcChar == char.
+            *(*this).two_byte_ptr_.add({
+                let v_2 = (*this).current_index_;
+                (*this).current_index_ = v_2.wrapping_add(1);
+                v_2
+            }) = c as u8 as u16;
+        }
+        if (*this).current_index_ == (*this).part_length_ {
+            Self::Extend(this);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn Append_i8_u16(this: *mut Self, c: i8) {
+        if size_of::<u16>() == 1 {
+            *(*this).one_byte_ptr_.add({
+                let v_1 = (*this).current_index_;
+                (*this).current_index_ = v_1.wrapping_add(1);
+                v_1
+            }) = c as u8;
+        } else {
+            // Make sure to use unsigned extension even when SrcChar == char.
+            *(*this).two_byte_ptr_.add({
+                let v_2 = (*this).current_index_;
+                (*this).current_index_ = v_2.wrapping_add(1);
+                v_2
+            }) = c as u8 as u16;
+        }
+        if (*this).current_index_ == (*this).part_length_ {
+            Self::Extend(this);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn Append_u8_u8(this: *mut Self, c: u8) {
+        if size_of::<u8>() == 1 {
+            *(*this).one_byte_ptr_.add({
+                let v_1 = (*this).current_index_;
+                (*this).current_index_ = v_1.wrapping_add(1);
+                v_1
+            }) = c;
+        } else {
+            // Make sure to use unsigned extension even when SrcChar == char.
+            *(*this).two_byte_ptr_.add({
+                let v_2 = (*this).current_index_;
+                (*this).current_index_ = v_2.wrapping_add(1);
+                v_2
+            }) = c as u16;
+        }
+        if (*this).current_index_ == (*this).part_length_ {
+            Self::Extend(this);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn Append_u8_u16(this: *mut Self, c: u8) {
+        if size_of::<u16>() == 1 {
+            *(*this).one_byte_ptr_.add({
+                let v_1 = (*this).current_index_;
+                (*this).current_index_ = v_1.wrapping_add(1);
+                v_1
+            }) = c;
+        } else {
+            // Make sure to use unsigned extension even when SrcChar == char.
+            *(*this).two_byte_ptr_.add({
+                let v_2 = (*this).current_index_;
+                (*this).current_index_ = v_2.wrapping_add(1);
+                v_2
+            }) = c as u16;
+        }
+        if (*this).current_index_ == (*this).part_length_ {
+            Self::Extend(this);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn Append_u16_u8(this: *mut Self, c: u16) {
+        if size_of::<u8>() == 1 {
+            *(*this).one_byte_ptr_.add({
+                let v_1 = (*this).current_index_;
+                (*this).current_index_ = v_1.wrapping_add(1);
+                v_1
+            }) = c as u8;
+        } else {
+            // Make sure to use unsigned extension even when SrcChar == char.
+            *(*this).two_byte_ptr_.add({
+                let v_2 = (*this).current_index_;
+                (*this).current_index_ = v_2.wrapping_add(1);
+                v_2
+            }) = c;
+        }
+        if (*this).current_index_ == (*this).part_length_ {
+            Self::Extend(this);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn Append_u16_u16(this: *mut Self, c: u16) {
+        if size_of::<u16>() == 1 {
+            *(*this).one_byte_ptr_.add({
+                let v_1 = (*this).current_index_;
+                (*this).current_index_ = v_1.wrapping_add(1);
+                v_1
+            }) = c as u8;
+        } else {
+            // Make sure to use unsigned extension even when SrcChar == char.
+            *(*this).two_byte_ptr_.add({
+                let v_2 = (*this).current_index_;
+                (*this).current_index_ = v_2.wrapping_add(1);
+                v_2
+            }) = c;
+        }
+        if (*this).current_index_ == (*this).part_length_ {
+            Self::Extend(this);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCharacter(this: *mut Self, c: u8) {
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            Self::Append_u8_u8(this, c);
+        } else {
+            Self::Append_u8_u16(this, c);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_3(this: *mut Self, literal: *const [i8; 3]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 3 - 1;
+        if length == 1 {
+            Self::AppendCharacter(this, (*literal)[0] as u8);
+            return;
+        }
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 3) {
+            let chars = literal as *const u8;
+            CopyChars_u8_u8((*this).one_byte_ptr_.add((*this).current_index_), chars, length);
+            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
+            if (*this).current_index_ == (*this).part_length_ {
+                Self::Extend(this);
+            }
+            return;
+        }
+        Self::AppendCString_i8(this, literal as *const i8);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_5(this: *mut Self, literal: *const [i8; 5]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 5 - 1;
+        if length == 1 {
+            Self::AppendCharacter(this, (*literal)[0] as u8);
+            return;
+        }
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 5) {
+            let chars = literal as *const u8;
+            CopyChars_u8_u8((*this).one_byte_ptr_.add((*this).current_index_), chars, length);
+            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
+            if (*this).current_index_ == (*this).part_length_ {
+                Self::Extend(this);
+            }
+            return;
+        }
+        Self::AppendCString_i8(this, literal as *const i8);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_6(this: *mut Self, literal: *const [i8; 6]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 6 - 1;
+        if length == 1 {
+            Self::AppendCharacter(this, (*literal)[0] as u8);
+            return;
+        }
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 && Self::CurrentPartCanFit(this, 6) {
+            let chars = literal as *const u8;
+            CopyChars_u8_u8((*this).one_byte_ptr_.add((*this).current_index_), chars, length);
+            (*this).current_index_ = (*this).current_index_.wrapping_add(length);
+            if (*this).current_index_ == (*this).part_length_ {
+                Self::Extend(this);
+            }
+            return;
+        }
+        Self::AppendCString_i8(this, literal as *const i8);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCString_i8(this: *mut Self, mut s: *const i8) {
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            while *s != 0 {
+                Self::Append_i8_u8(this, *s);
+                s = s.add(1);
+            }
+        } else {
+            while *s != 0 {
+                Self::Append_i8_u16(this, *s);
+                s = s.add(1);
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCString_u16(this: *mut Self, mut s: *const u16) {
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            while *s != 0 {
+                Self::Append_u16_u8(this, *s);
+                s = s.add(1);
+            }
+        } else {
+            while *s != 0 {
+                Self::Append_u16_u16(this, *s);
+                s = s.add(1);
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendString_i8(this: *mut Self, s: string_view) {
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            for c in rt::values(s.__Cr_begin_const_61e5c().__i_, s.__Cr_end_const_25be7().__i_) {
+                Self::Append_i8_u8(this, c);
+            }
+        } else {
+            for c in rt::values(s.__Cr_begin_const_61e5c().__i_, s.__Cr_end_const_25be7().__i_) {
+                Self::Append_i8_u16(this, c);
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn CurrentPartCanFit(this: *mut Self, length: usize) -> bool {
+        (*this).part_length_.wrapping_sub((*this).current_index_) > length
+    }
+
+    #[inline(always)]
+    pub unsafe fn EscapedLengthIfCurrentPartFits(this: *mut Self, length: usize) -> bool {
+        if length > Self::kMaxPartLength {
+            return false;
+        }
+        // This shift will not overflow because length is already less than the
+        // maximum part length.
+        Self::CurrentPartCanFit(this, length << 3)
+    }
+
+    #[inline]
+    pub unsafe fn AppendStringByCopy(
+        this: *mut Self,
+        string: Tagged_String_,
+        length: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) {
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            if String_::IsOneByteRepresentationUnderneath(string) {
+                CopyChars_u8_u8(
+                    (*this).one_byte_ptr_.add((*this).current_index_),
+                    String_::GetCharVector_u8(string.op_arrow(), no_gc).begin(),
+                    length,
+                );
+            } else {
+                Self::ChangeEncoding(this);
+                CopyChars_u16_u16(
+                    (*this).two_byte_ptr_.add((*this).current_index_),
+                    String_::GetCharVector_u16(string.op_arrow(), no_gc).begin(),
+                    length,
+                );
+            }
+        } else if String_::IsOneByteRepresentationUnderneath(string) {
+            internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(
+                (*this).two_byte_ptr_.add((*this).current_index_),
+                String_::GetCharVector_u8(string.op_arrow(), no_gc).begin(),
+                length,
+            );
+        } else {
+            CopyChars_u16_u16(
+                (*this).two_byte_ptr_.add((*this).current_index_),
+                String_::GetCharVector_u16(string.op_arrow(), no_gc).begin(),
+                length,
+            );
+        }
+        (*this).current_index_ = (*this).current_index_.wrapping_add(length);
+    }
+
+    #[inline(never)]
+    pub unsafe fn AppendString(this: *mut Self, string_handle: Handle_String_) {
+        let no_gc = DisallowGarbageCollection::new();
+        let string: Tagged_String_ = string_handle.op_deref();
+        let representation_ok: bool = (*this).encoding_ as i32 == String_::TWO_BYTE_ENCODING as i32
+            || (String_::IsFlat(string.op_arrow()) && String_::IsOneByteRepresentationUnderneath(string));
+        if representation_ok {
+            let length = String_::length(string.op_arrow()) as usize;
+            while !Self::CurrentPartCanFit(this, length.wrapping_add(1)) {
+                Self::Extend(this);
+                if (*this).overflowed_ {
+                    return;
+                }
+            }
+            Self::AppendStringByCopy(this, string, length, &raw const no_gc);
+            return;
+        }
+        Self::SerializeString_1(this, string_handle);
+    }
+
+    #[inline]
+    pub unsafe fn AppendSubstringByCopy_u8(this: *mut Self, src: *const u8, count: usize) {
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            if size_of::<u8>() == 1 {
+                CopyChars_u8_u8((*this).one_byte_ptr_.add((*this).current_index_), src, count);
+            } else {
+                Self::ChangeEncoding(this);
+                internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(
+                    (*this).two_byte_ptr_.add((*this).current_index_),
+                    src,
+                    count,
+                );
+            }
+        } else {
+            internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(
+                (*this).two_byte_ptr_.add((*this).current_index_),
+                src,
+                count,
+            );
+        }
+        (*this).current_index_ = (*this).current_index_.wrapping_add(count);
+    }
+
+    #[inline]
+    pub unsafe fn AppendSubstringByCopy_u16(this: *mut Self, src: *const u16, count: usize) {
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            if size_of::<u16>() == 1 {
+                CopyChars_u16_u8((*this).one_byte_ptr_.add((*this).current_index_), src, count);
+            } else {
+                Self::ChangeEncoding(this);
+                CopyChars_u16_u16((*this).two_byte_ptr_.add((*this).current_index_), src, count);
+            }
+        } else {
+            CopyChars_u16_u16((*this).two_byte_ptr_.add((*this).current_index_), src, count);
+        }
+        (*this).current_index_ = (*this).current_index_.wrapping_add(count);
+    }
+
+    #[inline(never)]
+    pub unsafe fn AppendSubstring_u8(this: *mut Self, src: *const u8, from: usize, to: usize) {
+        if from == to {
+            return;
+        }
+        let count: usize = to.wrapping_sub(from);
+        while !Self::CurrentPartCanFit(this, count.wrapping_add(1)) {
+            Self::Extend(this);
+            if (*this).overflowed_ {
+                return;
+            }
+        }
+        Self::AppendSubstringByCopy_u8(this, src.add(from), count);
+    }
+
+    #[inline(never)]
+    pub unsafe fn AppendSubstring_u16(this: *mut Self, src: *const u16, from: usize, to: usize) {
+        if from == to {
+            return;
+        }
+        let count: usize = to.wrapping_sub(from);
+        while !Self::CurrentPartCanFit(this, count.wrapping_add(1)) {
+            Self::Extend(this);
+            if (*this).overflowed_ {
+                return;
+            }
+        }
+        Self::AppendSubstringByCopy_u16(this, src.add(from), count);
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeHeapNumber(this: *mut Self, object: DirectHandle_HeapNumber) -> JsonStringifier_Result_ {
+        Self::SerializeDouble(this, HeapNumber::value(object.op_arrow().op_arrow().op_arrow()))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonStringifier_NoExtendBuilder_u8 {
+    pub current_index_: *mut usize,
+    pub start_: *mut u8,
+    pub cursor_: *mut u8,
+}
+
+impl rt::Destroy for JsonStringifier_NoExtendBuilder_u8 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JsonStringifier_NoExtendBuilder_u8) { JsonStringifier_NoExtendBuilder_u8::dtor(this) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonStringifier_NoExtendBuilder_u16 {
+    pub current_index_: *mut usize,
+    pub start_: *mut u16,
+    pub cursor_: *mut u16,
+}
+
+impl rt::Destroy for JsonStringifier_NoExtendBuilder_u16 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut JsonStringifier_NoExtendBuilder_u16) {
+        JsonStringifier_NoExtendBuilder_u16::dtor(this)
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u8 {
+    #[inline]
+    pub unsafe fn new(start: *mut u8, current_index: *mut usize) -> Self {
+        Self { current_index_: current_index, start_: start, cursor_: start }
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u16 {
+    #[inline]
+    pub unsafe fn new(start: *mut u16, current_index: *mut usize) -> Self {
+        Self { current_index_: current_index, start_: start, cursor_: start }
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u8 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        *(*this).current_index_ =
+            (*(*this).current_index_).wrapping_add(rt::ptr_diff((*this).cursor_, (*this).start_) as usize);
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u16 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        *(*this).current_index_ =
+            (*(*this).current_index_).wrapping_add(rt::ptr_diff((*this).cursor_, (*this).start_) as usize);
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u8 {
+    #[inline(always)]
+    pub unsafe fn Append(this: *mut Self, c: u8) {
+        let v_1 = (*this).cursor_;
+        (*this).cursor_ = v_1.add(1);
+        *v_1 = c;
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u16 {
+    #[inline(always)]
+    pub unsafe fn Append(this: *mut Self, c: u16) {
+        let v_1 = (*this).cursor_;
+        (*this).cursor_ = v_1.add(1);
+        *v_1 = c;
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCString(this: *mut Self, s: *const i8) {
+        let mut u = s as *const u8;
+        while *u != 0 {
+            Self::Append(this, *u);
+            u = u.add(1);
+        }
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCString(this: *mut Self, s: *const i8) {
+        let mut u = s as *const u8;
+        while *u != 0 {
+            Self::Append(this, *u as u16);
+            u = u.add(1);
+        }
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendString(this: *mut Self, str_: string_view) {
+        Self::AppendChars(
+            this,
+            Vector_const_u8::new_u8_ptr(str_.__Cr_data_const_6cc5d() as *const u8, str_.length()),
+            str_.length(),
+        );
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendString(this: *mut Self, str_: string_view) {
+        Self::AppendChars(
+            this,
+            Vector_const_u8::new_u8_ptr(str_.__Cr_data_const_6cc5d() as *const u8, str_.length()),
+            str_.length(),
+        );
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendChars(this: *mut Self, chars: Vector_const_u8, length: usize) {
+        CopyChars_u8_u8((*this).cursor_, chars.begin(), chars.size());
+        (*this).cursor_ = (*this).cursor_.add(length);
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendChars(this: *mut Self, chars: Vector_const_u8, length: usize) {
+        internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9((*this).cursor_, chars.begin(), chars.size());
+        (*this).cursor_ = (*this).cursor_.add(length);
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendSubstring_u8(this: *mut Self, src: *const u8, from: usize, to: usize) {
+        if from == to {
+            return;
+        }
+        let count: usize = to.wrapping_sub(from);
+        CopyChars_u8_u8((*this).cursor_, src.add(from), count);
+        (*this).cursor_ = (*this).cursor_.add(count);
+    }
+}
+
+impl JsonStringifier_NoExtendBuilder_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendSubstring_u8(this: *mut Self, src: *const u8, from: usize, to: usize) {
+        if from == to {
+            return;
+        }
+        let count: usize = to.wrapping_sub(from);
+        internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9((*this).cursor_, src.add(from), count);
+        (*this).cursor_ = (*this).cursor_.add(count);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendSubstring_u16(this: *mut Self, src: *const u16, from: usize, to: usize) {
+        if from == to {
+            return;
+        }
+        let count: usize = to.wrapping_sub(from);
+        CopyChars_u16_u16((*this).cursor_, src.add(from), count);
+        (*this).cursor_ = (*this).cursor_.add(count);
+    }
+}
+
+// A cache of recently seen property keys which were simple. Simple means:
+//
+// - Internalized, sequential, one-byte string
+// - Contains no characters which need escaping
+//
+// This can be helpful because it's common for JSON to have lists of similar
+// objects. Since property keys are internalized, we will see identical key
+// pointers again and again, and we can use a fast path to copy those keys to
+// the output. However, strings can be externalized any time JS runs, so the
+// caller is responsible for checking whether a string is still the expected
+// type. This cache is cleared on GC, since the GC could move those strings.
+// Using Handles for the cache has been tried, but is too expensive to set up
+// when JSON.stringify is called for tiny inputs.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonStringifier_SimplePropertyKeyCache {
+    pub isolate_: *mut Isolate,
+    pub keys_: [u32; 64],
+}
+
+impl JsonStringifier_SimplePropertyKeyCache {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate_ = isolate;
+        Self::Clear(this);
+        LocalHeap::AddGCEpilogueCallback(
+            Isolate::main_thread_local_heap(isolate),
+            Some(Self::UpdatePointersCallback),
+            this as *mut rt::c_void,
+            GCCallbacksInSafepoint::kAll,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        LocalHeap::RemoveGCEpilogueCallback(
+            Isolate::main_thread_local_heap((*this).isolate_),
+            Some(Self::UpdatePointersCallback),
+            this as *mut rt::c_void,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn TryInsert(this: *mut Self, string: Tagged_String_) {
+        let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+        if HeapObject::map(&raw const (*string.op_arrow()).base.base.base)
+            .base
+            .base
+            .op_eq_1_usize(roots.internalized_one_byte_string_map().base.base.base)
+        {
+            *(&raw mut (*this).keys_ as *mut u32).add(Self::GetIndex(this, string)) = Self::MaybeCompress(this, string);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn Contains(this: *mut Self, string: Tagged_String_) -> bool {
+        *(&raw mut (*this).keys_ as *mut u32).add(Self::GetIndex(this, string)) == Self::MaybeCompress(this, string)
+    }
+
+    #[inline]
+    pub unsafe fn GetIndex(this: *mut Self, string: Tagged_String_) -> usize {
+        // Short strings are 16 bytes long in pointer-compression builds, so the
+        // lower four bits of the pointer may not provide much entropy.
+        (string.base.base.ptr() >> 4) & Self::kIndexMask
+    }
+
+    #[inline]
+    pub unsafe fn MaybeCompress(this: *mut Self, string: Tagged_String_) -> u32 {
+        V8HeapCompressionScheme::CompressObject(string.base.base.ptr())
+    }
+
+    #[inline]
+    pub unsafe fn Clear(this: *mut Self) {
+        MemsetTagged(&raw mut (*this).keys_ as *mut u32, Tagged_MaybeObject::new_Smi(Smi::zero()), Self::kSize);
+    }
+
+    #[inline]
+    pub unsafe fn UpdatePointersCallback(cache: *mut rt::c_void) { Self::Clear(cache as *mut Self); }
+
+    pub const kSizeBits: usize = 6;
+
+    pub const kSize: usize = (1i32 << Self::kSizeBits) as usize;
+
+    pub const kIndexMask: usize = Self::kSize - 1;
+}
+
+impl JsonStringifier {
+    #[inline(always)]
+    pub unsafe fn Indent(this: *mut Self) { (*this).indent_ = (*this).indent_.wrapping_add(1); }
+
+    #[inline(always)]
+    pub unsafe fn Unindent(this: *mut Self) { (*this).indent_ = (*this).indent_.wrapping_sub(1); }
+
+    // The prefix and postfix count do NOT include the starting and
+    // closing lines of the error message.
+    pub const kCircularErrorMessagePrefixCount: i32 = 2;
+
+    pub const kCircularErrorMessagePostfixCount: i32 = 1;
+
+    pub const kInitialPartLength: usize = 2048;
+
+    pub const kMaxPartLength: usize = 16 * 1024;
+
+    pub const kPartLengthGrowthFactor: usize = 2;
+
+    #[inline]
+    pub unsafe fn factory(this: *mut Self) -> *mut Factory { Isolate::factory((*this).isolate_) }
+}
+
+pub const kJsonEscapeTableEntrySize: i32 = 8;
+
+// Translation table to escape Latin1 characters.
+// Table entries start at a multiple of 8 and are null-terminated.
+pub static JsonEscapeTable: rt::Const<*const i8> = rt::Const::new(b"\\u0000\0 \\u0001\0 \\u0002\0 \\u0003\0 \\u0004\0 \\u0005\0 \\u0006\0 \\u0007\0 \\b\0     \\t\0     \\n\0     \\u000b\0 \\f\0     \\r\0     \\u000e\0 \\u000f\0 \\u0010\0 \\u0011\0 \\u0012\0 \\u0013\0 \\u0014\0 \\u0015\0 \\u0016\0 \\u0017\0 \\u0018\0 \\u0019\0 \\u001a\0 \\u001b\0 \\u001c\0 \\u001d\0 \\u001e\0 \\u001f\0  \0      !\0      \\\"\0     #\0      $\0      %\0      &\0      '\0      (\0      )\0      *\0      +\0      ,\0      -\0      .\0      /\0      0\0      1\0      2\0      3\0      4\0      5\0      6\0      7\0      8\0      9\0      :\0      ;\0      <\0      =\0      >\0      ?\0      @\0      A\0      B\0      C\0      D\0      E\0      F\0      G\0      H\0      I\0      J\0      K\0      L\0      M\0      N\0      O\0      P\0      Q\0      R\0      S\0      T\0      U\0      V\0      W\0      X\0      Y\0      Z\0      [\0      \\\\\0     ]\0      ^\0      _\0      \0".as_ptr() as *const i8);
+
+// LINT.IfChange(StringDoesNotContainEscapeCharacters)
+pub static JsonDoNotEscapeFlagTable: rt::Const<[bool; 256]> = rt::Const::new([
+    false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+    true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, true,
+]);
+
+#[inline]
+pub unsafe fn DoNotEscape_u8(c: u8) -> bool {
+    // https://tc39.es/ecma262/#table-json-single-character-escapes
+    *(JsonDoNotEscapeFlagTable.p() as *const bool).offset(c as isize)
+}
+
+#[inline]
+pub unsafe fn DoNotEscape_u16(c: u16) -> bool {
+    // https://tc39.es/ecma262/#table-json-single-character-escapes
+    (c >= 0x20 && c <= 0x21) || (c >= 0x23 && c != 0x5C && (c < 0xD800 || c > 0xDFFF))
+}
+
+// Checks if characters need escaping in a packed input.
+#[inline]
+pub unsafe fn NeedsEscape_u8_u32(input: u32) -> bool {
+    let mask_0x01: u32 = u32::MAX / u8::MAX as u32;
+    let mask_0x20: u32 = 538976288;
+    let mask_0x22: u32 = 572662306;
+    let mask_0x5c: u32 = 1549556828;
+    let mask_msb: u32 = 2155905152;
+    // Escape control characters (< 0x20).
+    let has_lt_0x20: u32 = input.wrapping_sub(mask_0x20);
+    // Escape double quotation mark (0x22).
+    let has_0x22: u32 = (input ^ mask_0x22).wrapping_sub(mask_0x01);
+    // Escape backslash (0x5C).
+    let has_0x5c: u32 = (input ^ mask_0x5c).wrapping_sub(mask_0x01);
+    // Chars with MSB set don't match ASCII escape characters.
+    let result_mask: u32 = !input & mask_msb;
+    let result: u32 = (has_lt_0x20 | has_0x22 | has_0x5c) & result_mask;
+    result != 0
+}
+
+#[inline]
+pub unsafe fn NeedsEscape_u16_usize(input: usize) -> bool {
+    let mask_0x01: usize = usize::MAX / u16::MAX as usize;
+    let mask_0x20: usize = 9007336695791648;
+    let mask_0x22: usize = 9570295239278626;
+    let mask_0x5c: usize = 25896093000400988;
+    let mask_msb: usize = 9223512776490647552;
+    // Escape control characters (< 0x20).
+    let has_lt_0x20: usize = input.wrapping_sub(mask_0x20);
+    // Escape double quotation mark (0x22).
+    let has_0x22: usize = (input ^ mask_0x22).wrapping_sub(mask_0x01);
+    // Escape backslash (0x5C).
+    let has_0x5c: usize = (input ^ mask_0x5c).wrapping_sub(mask_0x01);
+    // Chars with MSB set don't match ASCII escape characters.
+    let result_mask: usize = !input & mask_msb;
+    let mut result: usize = (has_lt_0x20 | has_0x22 | has_0x5c) & result_mask;
+    // Escape UTF-16 surrogates (0xD800 <= c <= 0xDFFF).
+    let mask_0xd800: usize = 15564677810327967744;
+    let mask_0xf800: usize = 17870556004450629632;
+    let has_surrogate: usize = ((input & mask_0xf800) ^ mask_0xd800).wrapping_sub(mask_0x01) & input & mask_msb;
+    result |= has_surrogate;
+    result != 0
+}
+
+pub unsafe fn DoNotEscape_u8_u8_ptr(chars: *const u8, length: usize, no_gc: DisallowGarbageCollection) -> bool {
+    let mut no_escape: bool = true;
+    let mut i: usize = 0;
+    while i.wrapping_add(DoNotEscape_u8_stride - 1) < length {
+        let packed = ReadUnalignedValue_u32(chars.add(i) as usize);
+        if NeedsEscape_u8_u32(packed) {
+            break;
+        }
+        i = i.wrapping_add(DoNotEscape_u8_stride);
+    }
+    while i < length {
+        no_escape = no_escape && DoNotEscape_u8(*chars.add(i));
+        i = i.wrapping_add(1);
+    }
+    no_escape
+}
+
+pub const DoNotEscape_u8_stride: usize = size_of::<u32>();
+
+pub unsafe fn IsFastKey(key: Tagged_String_, no_gc: *const DisallowGarbageCollection) -> bool {
+    let mut length = String_::length(key.op_arrow());
+    let kExtraLength: i32 = 4;
+    if length.wrapping_add(kExtraLength as u32) > String_::kMaxLength {
+        return false;
+    }
+    String_::DispatchToSpecificType_Overload_Lambda_Lambda_Lambda(
+        key.op_arrow(),
+        &mut Overload_Lambda_Lambda_Lambda::new(
+            IsFastKey_Lambda_582 { no_gc, length: &raw mut length },
+            IsFastKey_Lambda_586 { length: &raw mut length, no_gc },
+            IsFastKey_Lambda_590 { _empty: 0 },
+        ),
+    )
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IsFastKey_Lambda_582 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub length: *mut u32,
+}
+
+impl IsFastKey_Lambda_582 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_SeqOneByteString) -> bool {
+        let chars = SeqOneByteString::GetChars(str_.op_arrow(), *(*this).no_gc) as *const u8;
+        DoNotEscape_u8_u8_ptr(chars, *(*this).length as usize, *(*this).no_gc)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IsFastKey_Lambda_586 {
+    pub length: *mut u32,
+    pub no_gc: *const DisallowGarbageCollection,
+}
+
+impl IsFastKey_Lambda_586 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ExternalOneByteString) -> bool {
+        let chars = ExternalOneByteString::GetChars(str_.op_arrow());
+        DoNotEscape_u8_u8_ptr(chars, *(*this).length as usize, *(*this).no_gc)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IsFastKey_Lambda_590 {
+    pub _empty: u8,
+}
+
+impl IsFastKey_Lambda_590 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_String_) -> bool { false }
+}
+
+pub unsafe fn CanFastSerializeJSArray(isolate: *mut Isolate, object: Tagged_JSArray) -> bool {
+    // If the no elements protector is intact, Array.prototype and
+    // Object.prototype are guaranteed to not have elements in any native context.
+    if !Protectors::IsNoElementsIntact(isolate) {
+        return false;
+    }
+    let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base);
+    let native_context = Map::native_context(HeapObject::map(map.op_arrow() as *const HeapObject).op_arrow());
+    let proto = Map::prototype(map.op_arrow()).base;
+    Context::GetNoCell(native_context.op_arrow() as *mut Context, Context::INITIAL_ARRAY_PROTOTYPE_INDEX as i32)
+        .base
+        .op_eq_1_usize(proto.base)
+}
+
+#[inline(always)]
+pub unsafe fn CanFastSerializeJSObject(raw_object: Tagged_JSObject, isolate: *mut Isolate) -> bool {
+    if IsCustomElementsReceiverMap(HeapObject::map(&raw const (*raw_object.op_arrow()).base.base)) {
+        return false;
+    }
+    if !JSReceiver::HasFastProperties(raw_object.op_arrow() as *const JSReceiver) {
+        return false;
+    }
+    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
+    let elements = JSObject::elements(raw_object.op_arrow());
+    elements.base.base.op_eq_1_usize(roots.empty_fixed_array().base.base.base)
+        || elements.base.base.op_eq_1_usize(roots.empty_slow_element_dictionary().base.base.base)
+}
+
+impl JsonStringifier {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate_ = isolate;
+        (*this).encoding_ = String_::ONE_BYTE_ENCODING;
+        (*this).property_list_ = Handle_FixedArray::new();
+        (*this).replacer_function_ = Handle_JSReceiver::new();
+        (*this).gap_ = std::ptr::null_mut::<u16>();
+        (*this).two_byte_ptr_ = std::ptr::null_mut::<u16>();
+        (*this).indent_ = 0;
+        (*this).part_length_ = Self::kInitialPartLength;
+        (*this).current_index_ = 0;
+        (*this).stack_nesting_level_ = 0;
+        (*this).overflowed_ = false;
+        (*this).need_stack_ = false;
+        (*this).stack_ = vector_pair_Handle_Object_Handle_Object::new();
+        JsonStringifier_SimplePropertyKeyCache::ctor(&raw mut (*this).key_cache_, isolate);
+        (*this).one_byte_ptr_ = &raw mut (*this).one_byte_array_ as *mut u8;
+        (*this).part_ptr_ = (*this).one_byte_ptr_ as *mut rt::c_void;
+    }
+
+    pub unsafe fn Stringify(
+        this: *mut Self,
+        object: Handle_JSAny,
+        replacer: Handle_JSAny,
+        gap: Handle_Object,
+    ) -> MaybeDirectHandle_Object {
+        if !Self::InitializeReplacer(this, replacer) {
+            rt::check!(Isolate::has_exception((*this).isolate_), V8_Fatal, c"isolate_->has_exception()");
+            return MaybeDirectHandle_Object::new();
+        }
+        if !IsUndefined(gap.op_deref()) && !Self::InitializeGap(this, gap) {
+            rt::check!(Isolate::has_exception((*this).isolate_), V8_Fatal, c"isolate_->has_exception()");
+            return MaybeDirectHandle_Object::new();
+        }
+        let mut result = Self::SerializeObject(this, object);
+        if result as i32 == Self::NEED_STACK as i32 {
+            (*this).indent_ = 0;
+            (*this).current_index_ = 0;
+            result = Self::SerializeObject(this, object);
+        }
+        if result as i32 == Self::UNCHANGED as i32 {
+            return MaybeDirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+                Self::factory(this) as *mut FactoryBase_Factory
+            ));
+        }
+        if result as i32 == Self::SUCCESS as i32 {
+            if (*this).overflowed_ || (*this).current_index_ > String_::kMaxLength as usize {
+                let isolate__ = (*this).isolate_;
+                Isolate::Throw(
+                    isolate__,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).op_deref(),
+                    std::ptr::null_mut::<MessageLocation>(),
+                    false,
+                );
+                return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
+            }
+            if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+                return MaybeDirectHandle_Object::new_String_(
+                    FactoryBase_Factory::NewStringFromOneByte(
+                        Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
+                        OneByteVector_usize((*this).one_byte_ptr_ as *const i8, (*this).current_index_),
+                        allocation_type::kYoung,
+                    )
+                    .ToHandleChecked(),
+                );
+            } else {
+                return MaybeDirectHandle_Object::new_String__MaybeHandle_String_(Factory::NewStringFromTwoByte(
+                    Isolate::factory((*this).isolate_),
+                    Vector_const_u16::new_u16_ptr((*this).two_byte_ptr_, (*this).current_index_),
+                    allocation_type::kYoung,
+                ));
+            }
+        }
+        rt::check!(Isolate::has_exception((*this).isolate_), V8_Fatal, c"isolate_->has_exception()");
+        MaybeDirectHandle_Object::new()
+    }
+
+    pub unsafe fn InitializeReplacer(this: *mut Self, replacer: Handle_JSAny) -> bool {
+        let is_array = Object::IsArray(DirectHandle_Object::new_JSAny(replacer));
+        if is_array.IsNothing() {
+            return false;
+        }
+        if Maybe_bool::FromJust_const(&raw const is_array) {
+            let mut handle_scope = HandleScope::new((*this).isolate_);
+            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let mut set = Factory::NewOrderedHashSet(Self::factory(this));
+            let mut length_obj = DirectHandle_Object::new();
+            if !Object::GetLengthFromArrayLike(
+                (*this).isolate_,
+                DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_JSAny_Handle(
+                    replacer,
+                    SourceLocation::CurrentIfDebug(),
+                )),
+            )
+            .To_Object(&raw mut length_obj)
+            {
+                return false;
+            }
+            let mut length: u32 = 0;
+            if !Object::ToUint32(length_obj.op_deref(), &raw mut length) {
+                length = kMaxUInt32;
+            }
+            let mut i: u32 = 0;
+            while i < length {
+                'next: {
+                    let mut element = Handle_Object::new();
+                    let mut key = Handle_String_::new();
+                    if !Object::GetElement((*this).isolate_, DirectHandle_JSAny::new_JSAny(replacer), i)
+                        .To_Object(&raw mut element)
+                    {
+                        return false;
+                    }
+                    if IsNumber(element.op_deref()) || IsString(element.op_deref()) {
+                        if !Object::ToString_Object_Handle((*this).isolate_, element).To_String_(&raw mut key) {
+                            return false;
+                        }
+                    } else if IsJSPrimitiveWrapper(element.op_deref()) {
+                        let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                            JSPrimitiveWrapper::value(
+                                Cast_JSPrimitiveWrapper_Object_Handle(element, SourceLocation::CurrentIfDebug())
+                                    .op_arrow()
+                                    .op_arrow(),
+                            )
+                            .base,
+                            (*this).isolate_,
+                        );
+                        if IsNumber(value.op_deref()) || IsString(value.op_deref()) {
+                            if !Object::ToString_Object_Handle((*this).isolate_, element).To_String_(&raw mut key) {
+                                return false;
+                            }
+                        }
+                    }
+                    if key.base.is_null() {
+                        break 'next;
+                    }
+                    // Object keys are internalized, so do it here.
+                    key = Factory::InternalizeString_String_(Self::factory(this), key);
+                    let set_candidate =
+                        OrderedHashSet::Add_Handle((*this).isolate_, set, DirectHandle_Object::new_String_(key));
+                    if !set_candidate.ToHandle_OrderedHashSet(&raw mut set) {
+                        rt::check!(Isolate::has_exception((*this).isolate_), V8_Fatal, c"isolate_->has_exception()");
+                        return false;
+                    }
+                }
+                i = i.wrapping_add(1);
+            }
+            (*this).property_list_ =
+                OrderedHashSet::ConvertToKeysArray((*this).isolate_, set, get_keys_conversion::kKeepNumbers);
+            (*this).property_list_ =
+                HandleScope::CloseAndEscape_FixedArray_Handle(&raw mut handle_scope, (*this).property_list_);
+        } else if IsCallable(replacer.op_deref().base) {
+            (*this).replacer_function_ = Cast_JSReceiver_JSAny_Handle(replacer, SourceLocation::CurrentIfDebug());
+        }
+        true
+    }
+
+    pub unsafe fn InitializeGap(this: *mut Self, mut gap: Handle_Object) -> bool {
+        let _scope = rt::scoped(HandleScope::new((*this).isolate_));
+        if IsJSPrimitiveWrapper(gap.op_deref()) {
+            let value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+                JSPrimitiveWrapper::value(
+                    Cast_JSPrimitiveWrapper_Object_Handle(gap, SourceLocation::CurrentIfDebug()).op_arrow().op_arrow(),
+                )
+                .base,
+                (*this).isolate_,
+            );
+            if IsString(value.op_deref()) {
+                if !Object::ToString_Object_Handle((*this).isolate_, gap).To_Object(&raw mut gap) {
+                    return false;
+                }
+            } else if IsNumber(value.op_deref()) {
+                if !Object::ToNumber_Object_Handle((*this).isolate_, gap).To_Object(&raw mut gap) {
+                    return false;
+                }
+            }
+        }
+        if IsString(gap.op_deref()) {
+            let gap_string = Cast_String__Object_Handle(gap, SourceLocation::CurrentIfDebug());
+            if String_::length(gap_string.op_arrow().op_arrow()) > 0 {
+                let gap_length: u32 = String_::length(gap_string.op_arrow().op_arrow()).min(10);
+                (*this).gap_ = NewArray_u16(gap_length.wrapping_add(1) as usize);
+                String_::WriteToFlat_u16(gap_string.op_deref(), (*this).gap_, 0, gap_length);
+                for i in 0..gap_length {
+                    if *(*this).gap_.offset(i as isize) as i32 > String_::kMaxOneByteCharCode {
+                        Self::ChangeEncoding(this);
+                        break;
+                    }
+                }
+                *(*this).gap_.offset(gap_length as isize) = 0;
+            }
+        } else if IsNumber(gap.op_deref()) {
+            let value: f64 = rt::min(Object::NumberValue_Tagged_Object(gap.op_deref()), 10.0f64);
+            if value > 0.0 {
+                let gap_length = DoubleToUint32(value);
+                (*this).gap_ = NewArray_u16(gap_length.wrapping_add(1) as usize);
+                for i in 0..gap_length {
+                    *(*this).gap_.offset(i as isize) = b' ' as u16;
+                }
+                *(*this).gap_.offset(gap_length as isize) = 0;
+            }
+        }
+        true
+    }
+
+    pub unsafe fn ApplyToJsonFunction(
+        this: *mut Self,
+        mut object: Handle_JSAny,
+        mut key: DirectHandle_Object,
+    ) -> MaybeHandle_JSAny {
+        let mut scope = HandleScope::new((*this).isolate_);
+        let _scope = rt::guard(&raw mut scope);
+        // Retrieve toJSON function. The LookupIterator automatically handles
+        // the ToObject() equivalent ("GetRoot") if {object} is a BigInt.
+        let mut fun = DirectHandle_Object::new();
+        let mut it = rt::room!(LookupIterator);
+        LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_2b775(
+            &raw mut it,
+            (*this).isolate_,
+            DirectHandle_JSAny::new_JSAny(object),
+            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::toJSON_string(
+                Self::factory(this) as *mut FactoryBase_Factory
+            )),
+            LookupIterator::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR,
+        );
+        if !Object::GetProperty(&raw mut it, false).To_Object_DirectHandle_Object_ptr(&raw mut fun) {
+            return MaybeHandle_JSAny::new_NullMaybeType(kNullMaybe);
+        }
+        if !IsCallable(fun.op_deref()) {
+            return MaybeHandle_JSAny::new_JSAny(object);
+        }
+        // Call toJSON function.
+        if IsSmi_Tagged_Object(key.op_deref()) {
+            key = DirectHandle_Object::new_String_(FactoryBase_Factory::SmiToString(
+                Self::factory(this) as *mut FactoryBase_Factory,
+                Cast_Smi_Object_Tagged(key.op_deref(), SourceLocation::CurrentIfDebug()),
+                number_cache_mode::kBoth,
+            ));
+        }
+        let mut args: [DirectHandle_Object; 1] = [key];
+        if !Cast_JSAny_Object_MaybeHandle(
+            Execution::Call(
+                (*this).isolate_,
+                fun,
+                DirectHandle_Object::new_JSAny(object),
+                base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_7ce69(&raw mut args)
+                    .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+            ),
+            SourceLocation::CurrentIfDebug(),
+        )
+        .To_JSAny(&raw mut object)
+        {
+            return MaybeHandle_JSAny::new_NullMaybeType(kNullMaybe);
+        }
+        MaybeHandle_JSAny::new_JSAny(HandleScope::CloseAndEscape_JSAny_Handle(&raw mut scope, object))
+    }
+
+    pub unsafe fn ApplyReplacerFunction(
+        this: *mut Self,
+        mut value: Handle_JSAny,
+        mut key: DirectHandle_Object,
+        initial_holder: DirectHandle_Object,
+    ) -> MaybeHandle_JSAny {
+        let mut scope = HandleScope::new((*this).isolate_);
+        let _scope = rt::guard(&raw mut scope);
+        if IsSmi_Tagged_Object(key.op_deref()) {
+            key = DirectHandle_Object::new_String_(FactoryBase_Factory::SmiToString(
+                Self::factory(this) as *mut FactoryBase_Factory,
+                Cast_Smi_Object_Tagged(key.op_deref(), SourceLocation::CurrentIfDebug()),
+                number_cache_mode::kBoth,
+            ));
+        }
+        let mut args: [DirectHandle_Object; 2] = [key, DirectHandle_Object::new_JSAny(value)];
+        let holder = Self::CurrentHolder(this, DirectHandle_Object::new_JSAny(value), initial_holder);
+        if !Cast_JSAny_Object_MaybeHandle(
+            Execution::Call(
+                (*this).isolate_,
+                DirectHandle_Object::new_JSReceiver((*this).replacer_function_),
+                DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(holder),
+                base_VectorOf_DirectHandle_Object_array_ref_DirectHandle_Object_array_ref_256_16f7b(&raw mut args)
+                    .to_Vector_const_DirectHandle_Object_DirectHandle_Object(),
+            ),
+            SourceLocation::CurrentIfDebug(),
+        )
+        .To_JSAny(&raw mut value)
+        {
+            return MaybeHandle_JSAny::new_NullMaybeType(kNullMaybe);
+        }
+        MaybeHandle_JSAny::new_JSAny(HandleScope::CloseAndEscape_JSAny_Handle(&raw mut scope, value))
+    }
+
+    pub unsafe fn CurrentHolder(
+        this: *mut Self,
+        value: DirectHandle_Object,
+        initial_holder: DirectHandle_Object,
+    ) -> DirectHandle_JSReceiver {
+        if vector_pair_Handle_Object_Handle_Object::empty(&raw const (*this).stack_) {
+            let holder = DirectHandle_JSObject::new_JSObject(Factory::NewJSObject(
+                Self::factory(this),
+                DirectHandle_JSFunction::new_JSFunction(Isolate::object_function((*this).isolate_)),
+                allocation_type::kYoung,
+                new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
+            ));
+            JSObject::AddProperty_DirectHandle_Name(
+                (*this).isolate_,
+                holder,
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::empty_string(
+                    Self::factory(this) as *mut FactoryBase_Factory
+                )),
+                initial_holder,
+                NONE,
+            );
+            DirectHandle_JSReceiver::new_JSObject_DirectHandle_JSObject(holder)
+        } else {
+            DirectHandle_JSReceiver::new_Tagged_JSReceiver(
+                Cast_JSReceiver_Object_Tagged(
+                    (*vector_pair_Handle_Object_Handle_Object::back(&raw mut (*this).stack_)).second.op_deref(),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                (*this).isolate_,
+            )
+        }
+    }
+
+    pub unsafe fn StackPush(
+        this: *mut Self,
+        mut object: Handle_Object,
+        mut key: Handle_Object,
+    ) -> JsonStringifier_Result_ {
+        if !(*this).need_stack_ {
+            (*this).stack_nesting_level_ = (*this).stack_nesting_level_.wrapping_add(1);
+            if (*this).stack_nesting_level_ > 10 {
+                (*this).need_stack_ = true;
+                return Self::NEED_STACK;
+            }
+            return Self::SUCCESS;
+        }
+        let check = StackLimitCheck::new((*this).isolate_);
+        if check.HasOverflowed() {
+            Isolate::StackOverflow((*this).isolate_);
+            return Self::EXCEPTION;
+        }
+        let raw_obj: Tagged_Object = object.op_deref();
+        let size = vector_pair_Handle_Object_Handle_Object::size(&raw const (*this).stack_);
+        for i in 0..size {
+            if (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, i))
+                .second
+                .op_deref()
+                .base
+                .op_eq_1_usize(raw_obj.base)
+            {
+                let circle_description =
+                    Self::ConstructCircularStructureErrorMessage(this, DirectHandle_Object::new_Object(key), i);
+                let error = DirectHandle_Object::new_JSObject(Factory::NewTypeError_Handle_String_(
+                    Self::factory(this),
+                    message_template::kCircularStructure,
+                    circle_description,
+                ));
+                Isolate::Throw((*this).isolate_, error.op_deref(), std::ptr::null_mut::<MessageLocation>(), false);
+                return Self::EXCEPTION;
+            }
+        }
+        vector_pair_Handle_Object_Handle_Object::emplace_back_2d28(
+            &raw mut (*this).stack_,
+            &raw mut key,
+            &raw mut object,
+        );
+        Self::SUCCESS
+    }
+
+    pub unsafe fn StackPop(this: *mut Self) {
+        if !(*this).need_stack_ {
+            (*this).stack_nesting_level_ = (*this).stack_nesting_level_.wrapping_sub(1);
+            return;
+        }
+        vector_pair_Handle_Object_Handle_Object::pop_back(&raw mut (*this).stack_);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CircularStructureMessageBuilder {
+    pub builder_: IncrementalStringBuilder,
+}
+
+impl CircularStructureMessageBuilder {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
+        IncrementalStringBuilder::ctor(&raw mut (*this).builder_, isolate);
+    }
+
+    #[inline]
+    pub unsafe fn AppendStartLine(this: *mut Self, start_object: DirectHandle_Object) {
+        IncrementalStringBuilder::AppendCString_i8(
+            &raw mut (*this).builder_,
+            *CircularStructureMessageBuilder_kStartPrefix.p(),
+        );
+        IncrementalStringBuilder::AppendCStringLiteral_37(
+            &raw mut (*this).builder_,
+            c"starting at object with constructor ".as_ptr() as *const [i8; 37],
+        );
+        Self::AppendConstructorName(this, start_object);
+    }
+
+    #[inline]
+    pub unsafe fn AppendNormalLine(this: *mut Self, key: DirectHandle_Object, object: DirectHandle_Object) {
+        IncrementalStringBuilder::AppendCString_i8(
+            &raw mut (*this).builder_,
+            *CircularStructureMessageBuilder_kLinePrefix.p(),
+        );
+        Self::AppendKey(this, key);
+        IncrementalStringBuilder::AppendCStringLiteral_29(
+            &raw mut (*this).builder_,
+            c" -> object with constructor ".as_ptr() as *const [i8; 29],
+        );
+        Self::AppendConstructorName(this, object);
+    }
+
+    #[inline]
+    pub unsafe fn AppendClosingLine(this: *mut Self, closing_key: DirectHandle_Object) {
+        IncrementalStringBuilder::AppendCString_i8(
+            &raw mut (*this).builder_,
+            *CircularStructureMessageBuilder_kEndPrefix.p(),
+        );
+        Self::AppendKey(this, closing_key);
+        IncrementalStringBuilder::AppendCStringLiteral_19(
+            &raw mut (*this).builder_,
+            c" closes the circle".as_ptr() as *const [i8; 19],
+        );
+    }
+
+    #[inline]
+    pub unsafe fn AppendEllipsis(this: *mut Self) {
+        IncrementalStringBuilder::AppendCString_i8(
+            &raw mut (*this).builder_,
+            *CircularStructureMessageBuilder_kLinePrefix.p(),
+        );
+        IncrementalStringBuilder::AppendCStringLiteral_4(&raw mut (*this).builder_, c"...".as_ptr() as *const [i8; 4]);
+    }
+
+    #[inline]
+    pub unsafe fn Finish(this: *mut Self) -> MaybeDirectHandle_String_ {
+        IncrementalStringBuilder::Finish(&raw mut (*this).builder_, kThrowOnError)
+    }
+
+    #[inline]
+    pub unsafe fn AppendConstructorName(this: *mut Self, object: DirectHandle_Object) {
+        IncrementalStringBuilder::AppendCharacter(&raw mut (*this).builder_, 39);
+        let constructor_name = JSReceiver::GetConstructorName(
+            IncrementalStringBuilder::isolate(&raw mut (*this).builder_),
+            Cast_JSReceiver_Object_DirectHandle(object, SourceLocation::CurrentIfDebug()),
+        );
+        IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut (*this).builder_, constructor_name);
+        IncrementalStringBuilder::AppendCharacter(&raw mut (*this).builder_, 39);
+    }
+
+    // A key can either be a string, the empty string or a Smi.
+    #[inline]
+    pub unsafe fn AppendKey(this: *mut Self, key: DirectHandle_Object) {
+        if IsSmi_Tagged_Object(key.op_deref()) {
+            IncrementalStringBuilder::AppendCStringLiteral_7(
+                &raw mut (*this).builder_,
+                c"index ".as_ptr() as *const [i8; 7],
+            );
+            Self::AppendSmi(this, Cast_Smi_Object_Tagged(key.op_deref(), SourceLocation::CurrentIfDebug()));
+            return;
+        }
+        rt::check!(IsString(key.op_deref()), V8_Fatal, c"IsString(*key)");
+        let key_as_string = Cast_String__Object_DirectHandle(key, SourceLocation::CurrentIfDebug());
+        if String_::length(key_as_string.op_arrow().op_arrow().op_arrow()) == 0 {
+            IncrementalStringBuilder::AppendCStringLiteral_12(
+                &raw mut (*this).builder_,
+                c"<anonymous>".as_ptr() as *const [i8; 12],
+            );
+        } else {
+            IncrementalStringBuilder::AppendCStringLiteral_11(
+                &raw mut (*this).builder_,
+                c"property '".as_ptr() as *const [i8; 11],
+            );
+            IncrementalStringBuilder::AppendString_DirectHandle_String_(&raw mut (*this).builder_, key_as_string);
+            IncrementalStringBuilder::AppendCharacter(&raw mut (*this).builder_, 39);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn AppendSmi(this: *mut Self, smi: Tagged_Smi) {
+        // sizeof(string) includes \0.
+        rt::large!(chars, [i8; 11]);
+        let buffer =
+            Vector_i8::new_i8_ptr(chars as *mut i8, CircularStructureMessageBuilder_AppendSmi_kBufferSize as usize);
+        IncrementalStringBuilder::AppendString(&raw mut (*this).builder_, IntToStringView(smi.value(), buffer));
+    }
+}
+
+// sizeof(string) includes \0.
+pub const CircularStructureMessageBuilder_AppendSmi_kBufferSize: u32 = (size_of::<[i8; 12]>() - 1) as u32;
+
+pub static CircularStructureMessageBuilder_kStartPrefix: rt::Const<*const i8> = rt::Const::new(c"\n    --> ".as_ptr());
+
+pub static CircularStructureMessageBuilder_kEndPrefix: rt::Const<*const i8> = rt::Const::new(c"\n    --- ".as_ptr());
+
+pub static CircularStructureMessageBuilder_kLinePrefix: rt::Const<*const i8> = rt::Const::new(c"\n    |     ".as_ptr());
+
+impl JsonStringifier {
+    pub unsafe fn ConstructCircularStructureErrorMessage(
+        this: *mut Self,
+        last_key: DirectHandle_Object,
+        start_index: usize,
+    ) -> Handle_String_ {
+        let mut builder = rt::room!(CircularStructureMessageBuilder);
+        CircularStructureMessageBuilder::ctor(&raw mut builder, (*this).isolate_);
+        // We track the index to be printed next for better readability.
+        let mut index = start_index;
+        let stack_size = vector_pair_Handle_Object_Handle_Object::size(&raw const (*this).stack_);
+        let v_1 = index;
+        index = v_1.wrapping_add(1);
+        CircularStructureMessageBuilder::AppendStartLine(
+            &raw mut builder,
+            DirectHandle_Object::new_Object(
+                (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, v_1)).second,
+            ),
+        );
+        // Append a maximum of kCircularErrorMessagePrefixCount normal lines.
+        let prefix_end: usize = stack_size.min(index.wrapping_add(Self::kCircularErrorMessagePrefixCount as usize));
+        while index < prefix_end {
+            CircularStructureMessageBuilder::AppendNormalLine(
+                &raw mut builder,
+                DirectHandle_Object::new_Object(
+                    (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, index)).first,
+                ),
+                DirectHandle_Object::new_Object(
+                    (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, index)).second,
+                ),
+            );
+            index = index.wrapping_add(1);
+        }
+        // If the circle consists of too many objects, we skip them and just
+        // print an ellipsis.
+        if stack_size > index.wrapping_add(Self::kCircularErrorMessagePostfixCount as usize) {
+            CircularStructureMessageBuilder::AppendEllipsis(&raw mut builder);
+        }
+        // Since we calculate the postfix lines from the back of the stack,
+        // we have to ensure that lines are not printed twice.
+        index = index.max(stack_size.wrapping_sub(Self::kCircularErrorMessagePostfixCount as usize));
+        while index < stack_size {
+            CircularStructureMessageBuilder::AppendNormalLine(
+                &raw mut builder,
+                DirectHandle_Object::new_Object(
+                    (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, index)).first,
+                ),
+                DirectHandle_Object::new_Object(
+                    (*vector_pair_Handle_Object_Handle_Object::op_index(&raw mut (*this).stack_, index)).second,
+                ),
+            );
+            index = index.wrapping_add(1);
+        }
+        CircularStructureMessageBuilder::AppendClosingLine(&raw mut builder, last_key);
+        let mut result = Handle_String_::new();
+        if !indirect_handle_String_(CircularStructureMessageBuilder::Finish(&raw mut builder), (*this).isolate_)
+            .To_String_(&raw mut result)
+        {
+            return Handle_String_::new_InternalizedString(FactoryBase_Factory::empty_string(
+                Self::factory(this) as *mut FactoryBase_Factory
+            ));
+        }
+        result
+    }
+}
+
+pub unsafe fn MayHaveInterestingProperties(isolate: *mut Isolate, object: Tagged_JSReceiver) -> bool {
+    {
+        let mut iter = rt::room!(PrototypeIterator);
+        PrototypeIterator::ctor(&raw mut iter, isolate, object, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
+        while !PrototypeIterator::IsAtEnd(&raw const iter) {
+            if Map::may_have_interesting_properties(
+                HeapObject::map(PrototypeIterator::GetCurrent_JSPrototype(&raw const iter).base.op_arrow()).op_arrow(),
+            ) {
+                return true;
+            }
+            PrototypeIterator::Advance(&raw mut iter);
+        }
+    }
+    false
+}
+
+impl JsonStringifier {
+    pub unsafe fn Serialize__0(
+        this: *mut Self,
+        mut object: Handle_JSAny,
+        comma: bool,
+        key: Handle_Object,
+    ) -> JsonStringifier_Result_ {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+            && IsExceptionHole(StackGuard::HandleInterrupts(
+                Isolate::stack_guard((*this).isolate_),
+                stack_guard_interrupt_level::kAnyEffect,
+            ))
+        {
+            return Self::EXCEPTION;
+        }
+        let initial_value = DirectHandle_JSAny::new_JSAny(object);
+        if !IsSmi_Tagged_Object(object.op_deref().base) {
+            let instance_type = Map::instance_type(
+                HeapObject::map(
+                    Cast_HeapObject_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                )
+                .op_arrow(),
+            );
+            if (IsJSReceiver_InstanceType(instance_type)
+                && MayHaveInterestingProperties(
+                    (*this).isolate_,
+                    Cast_JSReceiver_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()),
+                ))
+                || IsBigInt_InstanceType(instance_type)
+            {
+                if !(*this).need_stack_ && (*this).stack_nesting_level_ > 0 {
+                    (*this).need_stack_ = true;
+                    return Self::NEED_STACK;
+                }
+                (*this).need_stack_ = true;
+                if !Self::ApplyToJsonFunction(this, object, DirectHandle_Object::new_Object(key))
+                    .To_JSAny(&raw mut object)
+                {
+                    return Self::EXCEPTION;
+                }
+            }
+        }
+        if !(*this).replacer_function_.base.is_null() {
+            (*this).need_stack_ = true;
+            if !Self::ApplyReplacerFunction(
+                this,
+                object,
+                DirectHandle_Object::new_Object(key),
+                DirectHandle_Object::new_JSAny_DirectHandle_JSAny(initial_value),
+            )
+            .To_JSAny(&raw mut object)
+            {
+                return Self::EXCEPTION;
+            }
+        }
+        if IsSmi_Tagged_Object(object.op_deref().base) {
+            return Self::SerializeSmi(
+                this,
+                Cast_Smi_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()),
+            );
+        }
+        let instance_type = Map::instance_type(
+            HeapObject::map(
+                Cast_HeapObject_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+            )
+            .op_arrow(),
+        );
+        match instance_type {
+            HEAP_NUMBER_TYPE => Self::SerializeHeapNumber(
+                this,
+                DirectHandle_HeapNumber::new_HeapNumber(Cast_HeapNumber_JSAny_Handle(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )),
+            ),
+            BIGINT_TYPE => {
+                Isolate::Throw(
+                    (*this).isolate_,
+                    Tagged_Object::new_TaggedImpl_1_usize(
+                        Factory::NewTypeError(Self::factory(this), message_template::kBigIntSerializeJSON)
+                            .op_deref()
+                            .base
+                            .base,
+                    ),
+                    std::ptr::null_mut::<MessageLocation>(),
+                    false,
+                );
+                Self::EXCEPTION
+            }
+            ODDBALL_TYPE => {
+                match Oddball::kind(Cast_Oddball_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
+                0 /* kFalse */ => {
+                    Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+                    Self::SUCCESS
+                }
+                1 /* kTrue */ => {
+                    Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+                    Self::SUCCESS
+                }
+                3 /* kNull */ => {
+                    Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                    Self::SUCCESS
+                }
+                _ => Self::UNCHANGED,
+            }
+            }
+            JS_ARRAY_TYPE => {
+                Self::SerializeJSArray(this, Cast_JSArray_JSAny_Handle(object, SourceLocation::CurrentIfDebug()), key)
+            }
+            JS_PRIMITIVE_WRAPPER_TYPE => {
+                if !(*this).need_stack_ {
+                    (*this).need_stack_ = true;
+                    return Self::NEED_STACK;
+                }
+                Self::SerializeJSPrimitiveWrapper(
+                    this,
+                    Cast_JSPrimitiveWrapper_JSAny_Handle(object, SourceLocation::CurrentIfDebug()),
+                    key,
+                )
+            }
+            SYMBOL_TYPE => Self::UNCHANGED,
+            JS_RAW_JSON_TYPE => {
+                let raw_json_obj = DirectHandle_JSRawJson::new_JSRawJson(Cast_JSRawJson_JSAny_Handle(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                ));
+                let mut raw_json = Handle_String_::new();
+                if JSRawJson::HasInitialLayout(raw_json_obj.op_arrow().op_arrow().op_arrow(), (*this).isolate_) {
+                    // Fast path: the object returned by JSON.rawJSON has its initial map
+                    // intact.
+                    raw_json = Cast_String__Object_Handle(
+                        handle_Object(
+                            JSObject::InObjectPropertyAtOffset(
+                                raw_json_obj.op_arrow().op_arrow().op_arrow() as *mut JSObject,
+                                size_of::<JSRawJson>() as i32,
+                            ),
+                            (*this).isolate_,
+                        ),
+                        SourceLocation::CurrentIfDebug(),
+                    );
+                } else {
+                    // Slow path: perform a property get for "rawJSON". Because raw JSON
+                    // objects are created frozen, it is still guaranteed that there will
+                    // be a property named "rawJSON" that is a String. Their initial maps
+                    // only change due to VM-internal operations like being optimized for
+                    // being used as a prototype.
+                    raw_json = Cast_String__Object_Handle(
+                        JSReceiver::GetProperty_DirectHandle_Name(
+                            (*this).isolate_,
+                            DirectHandle_JSReceiver::new_JSRawJson(raw_json_obj),
+                            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::raw_json_string(
+                                Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
+                            )),
+                        )
+                        .ToHandleChecked(),
+                        SourceLocation::CurrentIfDebug(),
+                    );
+                }
+                Self::AppendString(this, raw_json);
+                Self::SUCCESS
+            }
+            HOLE_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
+            WASM_STRUCT_TYPE | WASM_CUSTOM_MAP_TYPE | WASM_ARRAY_TYPE => Self::UNCHANGED,
+            _ => {
+                if IsString_InstanceType(instance_type) {
+                    Self::SerializeString_0(this, Cast_String__JSAny_Handle(object, SourceLocation::CurrentIfDebug()));
+                    Self::SUCCESS
+                } else {
+                    rt::check!(IsJSReceiver(object.op_deref().base), V8_Fatal, c"IsJSReceiver(*object)");
+                    if IsCallable_Tagged_HeapObject(Cast_HeapObject_JSAny_Tagged(
+                        object.op_deref(),
+                        SourceLocation::CurrentIfDebug(),
+                    )) {
+                        return Self::UNCHANGED;
+                    }
+                    // Go to slow path for global proxy and objects requiring access checks.
+                    if IsJSProxy_InstanceType(instance_type) {
+                        return Self::SerializeJSProxy(
+                            this,
+                            Cast_JSProxy_JSAny_Handle(object, SourceLocation::CurrentIfDebug()),
+                            key,
+                        );
+                    }
+                    Self::SerializeJSObject(
+                        this,
+                        Cast_JSObject_JSAny_Handle(object, SourceLocation::CurrentIfDebug()),
+                        key,
+                    )
+                }
+            }
+        }
+    }
+
+    pub unsafe fn Serialize__1(
+        this: *mut Self,
+        mut object: Handle_JSAny,
+        comma: bool,
+        key: Handle_Object,
+    ) -> JsonStringifier_Result_ {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+            && IsExceptionHole(StackGuard::HandleInterrupts(
+                Isolate::stack_guard((*this).isolate_),
+                stack_guard_interrupt_level::kAnyEffect,
+            ))
+        {
+            return Self::EXCEPTION;
+        }
+        let initial_value = DirectHandle_JSAny::new_JSAny(object);
+        if !IsSmi_Tagged_Object(object.op_deref().base) {
+            let instance_type = Map::instance_type(
+                HeapObject::map(
+                    Cast_HeapObject_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+                )
+                .op_arrow(),
+            );
+            if (IsJSReceiver_InstanceType(instance_type)
+                && MayHaveInterestingProperties(
+                    (*this).isolate_,
+                    Cast_JSReceiver_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()),
+                ))
+                || IsBigInt_InstanceType(instance_type)
+            {
+                if !(*this).need_stack_ && (*this).stack_nesting_level_ > 0 {
+                    (*this).need_stack_ = true;
+                    return Self::NEED_STACK;
+                }
+                (*this).need_stack_ = true;
+                if !Self::ApplyToJsonFunction(this, object, DirectHandle_Object::new_Object(key))
+                    .To_JSAny(&raw mut object)
+                {
+                    return Self::EXCEPTION;
+                }
+            }
+        }
+        if !(*this).replacer_function_.base.is_null() {
+            (*this).need_stack_ = true;
+            if !Self::ApplyReplacerFunction(
+                this,
+                object,
+                DirectHandle_Object::new_Object(key),
+                DirectHandle_Object::new_JSAny_DirectHandle_JSAny(initial_value),
+            )
+            .To_JSAny(&raw mut object)
+            {
+                return Self::EXCEPTION;
+            }
+        }
+        if IsSmi_Tagged_Object(object.op_deref().base) {
+            Self::SerializeDeferredKey(this, comma, key);
+            return Self::SerializeSmi(
+                this,
+                Cast_Smi_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()),
+            );
+        }
+        let instance_type = Map::instance_type(
+            HeapObject::map(
+                Cast_HeapObject_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+            )
+            .op_arrow(),
+        );
+        match instance_type {
+            HEAP_NUMBER_TYPE => {
+                Self::SerializeDeferredKey(this, comma, key);
+                Self::SerializeHeapNumber(
+                    this,
+                    DirectHandle_HeapNumber::new_HeapNumber(Cast_HeapNumber_JSAny_Handle(
+                        object,
+                        SourceLocation::CurrentIfDebug(),
+                    )),
+                )
+            }
+            BIGINT_TYPE => {
+                Isolate::Throw(
+                    (*this).isolate_,
+                    Tagged_Object::new_TaggedImpl_1_usize(
+                        Factory::NewTypeError(Self::factory(this), message_template::kBigIntSerializeJSON)
+                            .op_deref()
+                            .base
+                            .base,
+                    ),
+                    std::ptr::null_mut::<MessageLocation>(),
+                    false,
+                );
+                Self::EXCEPTION
+            }
+            ODDBALL_TYPE => {
+                match Oddball::kind(Cast_Oddball_JSAny_Tagged(object.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
+                0 /* kFalse */ => {
+                    Self::SerializeDeferredKey(this, comma, key);
+                    Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+                    Self::SUCCESS
+                }
+                1 /* kTrue */ => {
+                    Self::SerializeDeferredKey(this, comma, key);
+                    Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+                    Self::SUCCESS
+                }
+                3 /* kNull */ => {
+                    Self::SerializeDeferredKey(this, comma, key);
+                    Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                    Self::SUCCESS
+                }
+                _ => Self::UNCHANGED,
+            }
+            }
+            JS_ARRAY_TYPE => {
+                Self::SerializeDeferredKey(this, comma, key);
+                Self::SerializeJSArray(this, Cast_JSArray_JSAny_Handle(object, SourceLocation::CurrentIfDebug()), key)
+            }
+            JS_PRIMITIVE_WRAPPER_TYPE => {
+                if !(*this).need_stack_ {
+                    (*this).need_stack_ = true;
+                    return Self::NEED_STACK;
+                }
+                Self::SerializeDeferredKey(this, comma, key);
+                Self::SerializeJSPrimitiveWrapper(
+                    this,
+                    Cast_JSPrimitiveWrapper_JSAny_Handle(object, SourceLocation::CurrentIfDebug()),
+                    key,
+                )
+            }
+            SYMBOL_TYPE => Self::UNCHANGED,
+            JS_RAW_JSON_TYPE => {
+                Self::SerializeDeferredKey(this, comma, key);
+                let raw_json_obj = DirectHandle_JSRawJson::new_JSRawJson(Cast_JSRawJson_JSAny_Handle(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                ));
+                let mut raw_json = Handle_String_::new();
+                if JSRawJson::HasInitialLayout(raw_json_obj.op_arrow().op_arrow().op_arrow(), (*this).isolate_) {
+                    // Fast path: the object returned by JSON.rawJSON has its initial map
+                    // intact.
+                    raw_json = Cast_String__Object_Handle(
+                        handle_Object(
+                            JSObject::InObjectPropertyAtOffset(
+                                raw_json_obj.op_arrow().op_arrow().op_arrow() as *mut JSObject,
+                                size_of::<JSRawJson>() as i32,
+                            ),
+                            (*this).isolate_,
+                        ),
+                        SourceLocation::CurrentIfDebug(),
+                    );
+                } else {
+                    // Slow path: perform a property get for "rawJSON". Because raw JSON
+                    // objects are created frozen, it is still guaranteed that there will
+                    // be a property named "rawJSON" that is a String. Their initial maps
+                    // only change due to VM-internal operations like being optimized for
+                    // being used as a prototype.
+                    raw_json = Cast_String__Object_Handle(
+                        JSReceiver::GetProperty_DirectHandle_Name(
+                            (*this).isolate_,
+                            DirectHandle_JSReceiver::new_JSRawJson(raw_json_obj),
+                            DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::raw_json_string(
+                                Isolate::factory((*this).isolate_) as *mut FactoryBase_Factory,
+                            )),
+                        )
+                        .ToHandleChecked(),
+                        SourceLocation::CurrentIfDebug(),
+                    );
+                }
+                Self::AppendString(this, raw_json);
+                Self::SUCCESS
+            }
+            HOLE_TYPE => rt::fatal!(V8_Fatal, c"unreachable code"),
+            WASM_STRUCT_TYPE | WASM_CUSTOM_MAP_TYPE | WASM_ARRAY_TYPE => Self::UNCHANGED,
+            _ => {
+                if IsString_InstanceType(instance_type) {
+                    Self::SerializeDeferredKey(this, comma, key);
+                    Self::SerializeString_0(this, Cast_String__JSAny_Handle(object, SourceLocation::CurrentIfDebug()));
+                    Self::SUCCESS
+                } else {
+                    rt::check!(IsJSReceiver(object.op_deref().base), V8_Fatal, c"IsJSReceiver(*object)");
+                    if IsCallable_Tagged_HeapObject(Cast_HeapObject_JSAny_Tagged(
+                        object.op_deref(),
+                        SourceLocation::CurrentIfDebug(),
+                    )) {
+                        return Self::UNCHANGED;
+                    }
+                    // Go to slow path for global proxy and objects requiring access checks.
+                    Self::SerializeDeferredKey(this, comma, key);
+                    if IsJSProxy_InstanceType(instance_type) {
+                        return Self::SerializeJSProxy(
+                            this,
+                            Cast_JSProxy_JSAny_Handle(object, SourceLocation::CurrentIfDebug()),
+                            key,
+                        );
+                    }
+                    Self::SerializeJSObject(
+                        this,
+                        Cast_JSObject_JSAny_Handle(object, SourceLocation::CurrentIfDebug()),
+                        key,
+                    )
+                }
+            }
+        }
+    }
+
+    pub unsafe fn SerializeJSPrimitiveWrapper(
+        this: *mut Self,
+        object: Handle_JSPrimitiveWrapper,
+        key: Handle_Object,
+    ) -> JsonStringifier_Result_ {
+        let raw = JSPrimitiveWrapper::value(object.op_arrow().op_arrow()).base;
+        if IsString(raw) {
+            let mut value = Handle_Object::new();
+            if !Object::ToString_JSPrimitiveWrapper_Handle((*this).isolate_, object).To_Object(&raw mut value) {
+                return Self::EXCEPTION;
+            }
+            Self::SerializeString_0(this, Cast_String__Object_Handle(value, SourceLocation::CurrentIfDebug()));
+        } else if IsNumber(raw) {
+            let mut value = DirectHandle_Object::new();
+            if !Object::ToNumber_JSPrimitiveWrapper_Handle((*this).isolate_, object)
+                .To_Object_DirectHandle_Object_ptr(&raw mut value)
+            {
+                return Self::EXCEPTION;
+            }
+            if IsSmi_Tagged_Object(value.op_deref()) {
+                return Self::SerializeSmi(
+                    this,
+                    Cast_Smi_Object_Tagged(value.op_deref(), SourceLocation::CurrentIfDebug()),
+                );
+            }
+            Self::SerializeHeapNumber(
+                this,
+                Cast_HeapNumber_Object_DirectHandle(value, SourceLocation::CurrentIfDebug()),
+            );
+        } else if IsBigInt(raw) {
+            Isolate::Throw(
+                (*this).isolate_,
+                Tagged_Object::new_TaggedImpl_1_usize(
+                    Factory::NewTypeError(Self::factory(this), message_template::kBigIntSerializeJSON)
+                        .op_deref()
+                        .base
+                        .base,
+                ),
+                std::ptr::null_mut::<MessageLocation>(),
+                false,
+            );
+            return Self::EXCEPTION;
+        } else if IsBoolean(raw) {
+            if IsTrue(raw) {
+                Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+            } else {
+                Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+            }
+        } else {
+            // ES6 24.3.2.1 step 10.c, serialize as an ordinary JSObject.
+            return Self::SerializeJSObject(this, Handle_JSObject::new_JSPrimitiveWrapper(object), key);
+        }
+        Self::SUCCESS
+    }
+
+    pub unsafe fn SerializeSmi(this: *mut Self, object: Tagged_Smi) -> JsonStringifier_Result_ {
+        // sizeof(string) includes \0.
+        rt::large!(chars, [i8; 11]);
+        let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, JsonStringifier_SerializeSmi_kBufferSize as usize);
+        Self::AppendString_i8(this, IntToStringView(object.value(), buffer));
+        Self::SUCCESS
+    }
+}
+
+// sizeof(string) includes \0.
+pub const JsonStringifier_SerializeSmi_kBufferSize: u32 = (size_of::<[i8; 12]>() - 1) as u32;
+
+impl JsonStringifier {
+    pub unsafe fn SerializeDouble(this: *mut Self, number: f64) -> JsonStringifier_Result_ {
+        if isinf_f64(number) || isnan_f64(number) {
+            Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return Self::SUCCESS;
+        }
+        rt::large!(chars, [i8; 100]);
+        let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, JsonStringifier_SerializeDouble_kBufferSize as usize);
+        let str_ = DoubleToStringView(number, buffer);
+        Self::AppendString_i8(this, str_);
+        Self::SUCCESS
+    }
+}
+
+pub const JsonStringifier_SerializeDouble_kBufferSize: u32 = 100;
+
+impl JsonStringifier {
+    #[inline(always)]
+    pub unsafe fn SerializeJSArray(
+        this: *mut Self,
+        object: Handle_JSArray,
+        key: Handle_Object,
+    ) -> JsonStringifier_Result_ {
+        let mut length: u32 = 0;
+        rt::check!(
+            Object::ToArrayLength(JSArray::length(object.op_arrow().op_arrow()).base, &raw mut length),
+            V8_Fatal,
+            c"Object::ToArrayLength(object->length(), &length)"
+        );
+        if length == 0 {
+            Self::AppendCStringLiteral_3(this, c"[]".as_ptr() as *const [i8; 3]);
+            return Self::SUCCESS;
+        }
+        let stack_push = Self::StackPush(this, Handle_Object::new_JSArray(object), key);
+        if stack_push as i32 != Self::SUCCESS as i32 {
+            return stack_push;
+        }
+        Self::AppendCharacter(this, b'[');
+        Self::Indent(this);
+        let mut slow_path_index: u32 = 0;
+        let mut result: JsonStringifier_Result_ = Self::UNCHANGED;
+        if (*this).replacer_function_.base.is_null() {
+            match JSObject::GetElementsKind(object.op_arrow().op_arrow() as *const JSObject) as i32 {
+                0 /* PACKED_SMI_ELEMENTS */ => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_0(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                }
+                1 /* HOLEY_SMI_ELEMENTS */ => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_1(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                }
+                2 /* PACKED_ELEMENTS */ => {
+                    result = Self::SerializeFixedArrayWithPossibleTransitions_2(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                }
+                3 /* HOLEY_ELEMENTS */ => {
+                    result = Self::SerializeFixedArrayWithPossibleTransitions_3(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                }
+                4 /* PACKED_DOUBLE_ELEMENTS */ => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_4(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                }
+                5 /* HOLEY_DOUBLE_ELEMENTS */ => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_5(this, DirectHandle_JSArray::new_JSArray(object), length, &raw mut slow_path_index);
+                }
+                _ => {}
+            }
+        }
+        if result as i32 == Self::UNCHANGED as i32 {
+            // Slow path for non-fast elements and fall-back in edge cases.
+            result = Self::SerializeArrayLikeSlow(
+                this,
+                DirectHandle_JSReceiver::new_JSArray(object),
+                slow_path_index,
+                length,
+            );
+        }
+        if result as i32 != Self::SUCCESS as i32 {
+            return result;
+        }
+        Self::Unindent(this);
+        Self::NewLine(this);
+        Self::AppendCharacter(this, b']');
+        Self::StackPop(this);
+        Self::SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_5(
+        this: *mut Self,
+        array: DirectHandle_JSArray,
+        length: u32,
+        slow_path_index: *mut u32,
+    ) -> JsonStringifier_Result_ {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let kInterruptLength: u32 = 4000;
+        let mut limit: u32 = length.min(kInterruptLength);
+        let is_holey: bool = true;
+        let bailout_on_hole: bool =
+            if is_holey { !CanFastSerializeJSArray((*this).isolate_, array.op_deref()) } else { true };
+        let mut i: u32 = 0;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_5_FixedDoubleArray(
+                    this,
+                    Cast_FixedDoubleArray_e8c4(
+                        JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    i,
+                    array.op_deref(),
+                    bailout_on_hole,
+                );
+                if result as i32 != Self::SUCCESS as i32 {
+                    *slow_path_index = i;
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                return Self::SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(kInterruptLength));
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kAnyEffect,
+                ))
+            {
+                return Self::EXCEPTION;
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_1(
+        this: *mut Self,
+        array: DirectHandle_JSArray,
+        length: u32,
+        slow_path_index: *mut u32,
+    ) -> JsonStringifier_Result_ {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let kInterruptLength: u32 = 4000;
+        let mut limit: u32 = length.min(kInterruptLength);
+        let is_holey: bool = true;
+        let bailout_on_hole: bool =
+            if is_holey { !CanFastSerializeJSArray((*this).isolate_, array.op_deref()) } else { true };
+        let mut i: u32 = 0;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(
+                        JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    i,
+                    array.op_deref(),
+                    bailout_on_hole,
+                );
+                if result as i32 != Self::SUCCESS as i32 {
+                    *slow_path_index = i;
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                return Self::SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(kInterruptLength));
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kAnyEffect,
+                ))
+            {
+                return Self::EXCEPTION;
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_4(
+        this: *mut Self,
+        array: DirectHandle_JSArray,
+        length: u32,
+        slow_path_index: *mut u32,
+    ) -> JsonStringifier_Result_ {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let kInterruptLength: u32 = 4000;
+        let mut limit: u32 = length.min(kInterruptLength);
+        let is_holey: bool = false;
+        let bailout_on_hole: bool =
+            if is_holey { !CanFastSerializeJSArray((*this).isolate_, array.op_deref()) } else { true };
+        let mut i: u32 = 0;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_4_FixedDoubleArray(
+                    this,
+                    Cast_FixedDoubleArray_e8c4(
+                        JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    i,
+                    array.op_deref(),
+                    bailout_on_hole,
+                );
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                return Self::SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(kInterruptLength));
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kAnyEffect,
+                ))
+            {
+                return Self::EXCEPTION;
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_0(
+        this: *mut Self,
+        array: DirectHandle_JSArray,
+        length: u32,
+        slow_path_index: *mut u32,
+    ) -> JsonStringifier_Result_ {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let kInterruptLength: u32 = 4000;
+        let mut limit: u32 = length.min(kInterruptLength);
+        let is_holey: bool = false;
+        let bailout_on_hole: bool =
+            if is_holey { !CanFastSerializeJSArray((*this).isolate_, array.op_deref()) } else { true };
+        let mut i: u32 = 0;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_0_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(
+                        JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                        SourceLocation::CurrentIfDebug(),
+                    ),
+                    i,
+                    array.op_deref(),
+                    bailout_on_hole,
+                );
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                return Self::SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(kInterruptLength));
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kAnyEffect,
+                ))
+            {
+                return Self::EXCEPTION;
+            }
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayWithPossibleTransitions_3(
+        this: *mut Self,
+        array: DirectHandle_JSArray,
+        length: u32,
+        slow_path_index: *mut u32,
+    ) -> JsonStringifier_Result_ {
+        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
+        let old_length = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            JSArray::length(array.op_arrow().op_arrow().op_arrow()).base,
+            (*this).isolate_,
+        );
+        let is_holey: bool = true;
+        let mut should_check_treat_hole_as_undefined: bool = true;
+        for i in 0..length {
+            if JSArray::length(array.op_arrow().op_arrow().op_arrow())
+                .base
+                .base
+                .op_ne_1_usize(old_length.op_deref().base)
+                || 3 != JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject)
+            {
+                // Array was modified during SerializeElement.
+                *slow_path_index = i;
+                return Self::UNCHANGED;
+            }
+            let current_element = TaggedArrayBase_FixedArray_Object::get(
+                Cast_FixedArray_FixedArrayBase_Tagged(
+                    JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                i,
+            );
+            if is_holey && IsTheHole(current_element) {
+                if should_check_treat_hole_as_undefined {
+                    if !CanFastSerializeJSArray((*this).isolate_, array.op_deref()) {
+                        *slow_path_index = i;
+                        return Self::UNCHANGED;
+                    }
+                    should_check_treat_hole_as_undefined = false;
+                }
+                Self::Separator(this, i == 0);
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+            } else {
+                Self::Separator(this, i == 0);
+                let result = Self::SerializeElement(
+                    this,
+                    (*this).isolate_,
+                    handle_JSAny(
+                        Cast_JSAny_Object_Tagged(current_element, SourceLocation::CurrentIfDebug()),
+                        (*this).isolate_,
+                    ),
+                    i as i32,
+                );
+                if result as i32 == Self::UNCHANGED as i32 {
+                    Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                } else if result as i32 != Self::SUCCESS as i32 {
+                    return result;
+                }
+                should_check_treat_hole_as_undefined = true;
+            }
+        }
+        Self::SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayWithPossibleTransitions_2(
+        this: *mut Self,
+        array: DirectHandle_JSArray,
+        length: u32,
+        slow_path_index: *mut u32,
+    ) -> JsonStringifier_Result_ {
+        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
+        let old_length = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            JSArray::length(array.op_arrow().op_arrow().op_arrow()).base,
+            (*this).isolate_,
+        );
+        let is_holey: bool = false;
+        let mut should_check_treat_hole_as_undefined: bool = true;
+        for i in 0..length {
+            if JSArray::length(array.op_arrow().op_arrow().op_arrow())
+                .base
+                .base
+                .op_ne_1_usize(old_length.op_deref().base)
+                || 2 != JSObject::GetElementsKind(array.op_arrow().op_arrow().op_arrow() as *const JSObject)
+            {
+                // Array was modified during SerializeElement.
+                *slow_path_index = i;
+                return Self::UNCHANGED;
+            }
+            let current_element = TaggedArrayBase_FixedArray_Object::get(
+                Cast_FixedArray_FixedArrayBase_Tagged(
+                    JSObject::elements(array.op_arrow().op_arrow().op_arrow() as *const JSObject),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                i,
+            );
+            if is_holey && IsTheHole(current_element) {
+                if should_check_treat_hole_as_undefined {
+                    if !CanFastSerializeJSArray((*this).isolate_, array.op_deref()) {
+                        *slow_path_index = i;
+                        return Self::UNCHANGED;
+                    }
+                    should_check_treat_hole_as_undefined = false;
+                }
+                Self::Separator(this, i == 0);
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+            } else {
+                Self::Separator(this, i == 0);
+                let result = Self::SerializeElement(
+                    this,
+                    (*this).isolate_,
+                    handle_JSAny(
+                        Cast_JSAny_Object_Tagged(current_element, SourceLocation::CurrentIfDebug()),
+                        (*this).isolate_,
+                    ),
+                    i as i32,
+                );
+                if result as i32 == Self::UNCHANGED as i32 {
+                    Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                } else if result as i32 != Self::SUCCESS as i32 {
+                    return result;
+                }
+            }
+        }
+        Self::SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_5_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        array: Tagged_JSArray,
+        bailout_on_hole: bool,
+    ) -> JsonStringifier_Result_ {
+        if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
+            if bailout_on_hole {
+                return Self::UNCHANGED;
+            }
+            Self::Separator(this, i == 0);
+            Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return Self::SUCCESS;
+        }
+        Self::Separator(this, i == 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        Self::SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        array: Tagged_JSArray,
+        bailout_on_hole: bool,
+    ) -> JsonStringifier_Result_ {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if bailout_on_hole {
+                return Self::UNCHANGED;
+            }
+            Self::Separator(this, i == 0);
+            Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return Self::SUCCESS;
+        }
+        Self::Separator(this, i == 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        Self::SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_4_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        array: Tagged_JSArray,
+        bailout_on_hole: bool,
+    ) -> JsonStringifier_Result_ {
+        Self::Separator(this, i == 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        Self::SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        array: Tagged_JSArray,
+        bailout_on_hole: bool,
+    ) -> JsonStringifier_Result_ {
+        Self::Separator(this, i == 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        Self::SUCCESS
+    }
+
+    pub unsafe fn SerializeArrayLikeSlow(
+        this: *mut Self,
+        object: DirectHandle_JSReceiver,
+        start: u32,
+        length: u32,
+    ) -> JsonStringifier_Result_ {
+        if !(*this).need_stack_ {
+            (*this).need_stack_ = true;
+            return Self::NEED_STACK;
+        }
+        // We need to write out at least two characters per array element.
+        if length > JsonStringifier_SerializeArrayLikeSlow_kMaxSerializableArrayLength {
+            Isolate::Throw(
+                (*this).isolate_,
+                Factory::NewInvalidStringLengthError(Isolate::factory((*this).isolate_)).op_deref(),
+                std::ptr::null_mut::<MessageLocation>(),
+                false,
+            );
+            return Self::EXCEPTION;
+        }
+        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
+        for i in start..length {
+            Self::Separator(this, i == 0);
+            let mut element = Handle_Object::new();
+            if !JSReceiver::GetElement((*this).isolate_, object, i).To_Object(&raw mut element) {
+                return Self::EXCEPTION;
+            }
+            let result = Self::SerializeElement(
+                this,
+                (*this).isolate_,
+                Cast_JSAny_Object_Handle(element, SourceLocation::CurrentIfDebug()),
+                i as i32,
+            );
+            if result as i32 == Self::SUCCESS as i32 {
+                continue;
+            }
+            if result as i32 == Self::UNCHANGED as i32 {
+                // Detect overflow sooner for large sparse arrays.
+                if (*this).overflowed_ {
+                    Isolate::Throw(
+                        (*this).isolate_,
+                        Factory::NewInvalidStringLengthError(Isolate::factory((*this).isolate_)).op_deref(),
+                        std::ptr::null_mut::<MessageLocation>(),
+                        false,
+                    );
+                    return Self::EXCEPTION;
+                }
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+            } else {
+                return result;
+            }
+        }
+        Self::SUCCESS
+    }
+}
+
+// We need to write out at least two characters per array element.
+pub const JsonStringifier_SerializeArrayLikeSlow_kMaxSerializableArrayLength: u32 = String_::kMaxLength / 2;
+
+impl JsonStringifier {
+    #[inline(always)]
+    pub unsafe fn SerializeJSObject(
+        this: *mut Self,
+        object: Handle_JSObject,
+        key: Handle_Object,
+    ) -> JsonStringifier_Result_ {
+        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate_));
+        if !(*this).property_list_.base.is_null() || !CanFastSerializeJSObject(object.op_deref(), (*this).isolate_) {
+            if !(*this).need_stack_ {
+                (*this).need_stack_ = true;
+                return Self::NEED_STACK;
+            }
+            let stack_push = Self::StackPush(this, Handle_Object::new_JSObject(object), key);
+            if stack_push as i32 != Self::SUCCESS as i32 {
+                return stack_push;
+            }
+            let result = Self::SerializeJSReceiverSlow(this, DirectHandle_JSReceiver::new_JSObject(object));
+            if result as i32 != Self::SUCCESS as i32 {
+                return result;
+            }
+            Self::StackPop(this);
+            return Self::SUCCESS;
+        }
+        let map = DirectHandle_Map::new_Tagged_Map_Isolate_ptr(
+            HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base),
+            (*this).isolate_,
+        );
+        if Map::NumberOfOwnDescriptors(map.op_arrow().op_arrow().op_arrow()) == 0 {
+            Self::AppendCStringLiteral_3(this, c"{}".as_ptr() as *const [i8; 3]);
+            return Self::SUCCESS;
+        }
+        let stack_push = Self::StackPush(this, Handle_Object::new_JSObject(object), key);
+        if stack_push as i32 != Self::SUCCESS as i32 {
+            return stack_push;
+        }
+        Self::AppendCharacter(this, b'{');
+        Self::Indent(this);
+        let mut comma: bool = false;
+        let mut range_1 = Map::IterateOwnDescriptors(map.op_arrow().op_arrow().op_arrow());
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
+        let end_1 = InternalIndex_Range::end(&raw mut range_1);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let i = InternalIndex::op_deref(&raw mut begin_1);
+                let mut key_name = Handle_String_::new();
+                let mut details = PropertyDetails::Empty(property_cell_type::kNoCell);
+                let descriptors = Map::instance_descriptors(map.op_arrow().op_arrow().op_arrow());
+                let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
+                // TODO(rossberg): Should this throw?
+                if !IsString_Tagged_HeapObject(name.base) {
+                    break 'next;
+                }
+                key_name =
+                    handle_String_(Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug()), (*this).isolate_);
+                details = DescriptorArray::GetDetails(descriptors.op_arrow(), i);
+                if details.IsDontEnum() {
+                    break 'next;
+                }
+                let mut property = Handle_JSAny::new();
+                if details.location() == property_location::kField
+                    && map
+                        .op_deref()
+                        .base
+                        .base
+                        .op_eq_1_usize(HeapObject::map(&raw const (*object.op_arrow().op_arrow()).base.base).base.base)
+                {
+                    let field_index = FieldIndex::ForDetails(map.op_deref(), details);
+                    if (*this).replacer_function_.base.is_null() {
+                        // If there's no replacer function, read the raw property to avoid
+                        // reboxing doubles in mutable boxes.
+                        property = handle_JSAny(
+                            JSObject::RawFastPropertyAt(object.op_arrow().op_arrow(), field_index),
+                            (*this).isolate_,
+                        );
+                    } else {
+                        // Rebox the value if there is a replacer function since it could change
+                        // the value in the box.
+                        property = JSObject::FastPropertyAt(
+                            (*this).isolate_,
+                            DirectHandle_JSObject::new_JSObject(object),
+                            details.representation(),
+                            field_index,
+                        );
+                    }
+                } else {
+                    if !(*this).need_stack_ {
+                        (*this).need_stack_ = true;
+                        return Self::NEED_STACK;
+                    }
+                    if !Cast_JSAny_Object_MaybeHandle(
+                        Object::GetPropertyOrElement_DirectHandle_Name(
+                            (*this).isolate_,
+                            DirectHandle_JSAny::new_JSObject(object),
+                            DirectHandle_Name::new_String_(key_name),
+                        ),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .To_JSAny(&raw mut property)
+                    {
+                        return Self::EXCEPTION;
+                    }
+                }
+                // Handle Lazy Closures
+                let mut shared = Handle_SharedFunctionInfo::new();
+                if TryCast_SharedFunctionInfo_JSAny_Handle(property, &raw mut shared) {
+                    let mut closure_infos = Tagged_PrototypeSharedClosureInfo::new();
+                    if Map::TryGetPrototypeSharedClosureInfo(
+                        map.op_arrow().op_arrow().op_arrow(),
+                        &raw mut closure_infos,
+                    ) {
+                        let feedback_cell = DirectHandle_FeedbackCell::new_Tagged_FeedbackCell(
+                            TaggedArrayBase_ebc1::get(
+                                PrototypeSharedClosureInfo::closure_feedback_cell_array(closure_infos.op_arrow())
+                                    .op_arrow() as *const TaggedArrayBase_ebc1,
+                                SharedFunctionInfo::feedback_slot(shared.op_arrow().op_arrow()) as u32,
+                            ),
+                            (*this).isolate_,
+                        );
+                        {
+                            let mut t_1 = rt::room!(Factory_JSFunctionBuilder);
+                            Factory_JSFunctionBuilder::ctor(
+                                &raw mut t_1,
+                                (*this).isolate_,
+                                DirectHandle_SharedFunctionInfo::new_SharedFunctionInfo(shared),
+                                DirectHandle_Context::new_Context(handle_Context(
+                                    PrototypeSharedClosureInfo::context(closure_infos.op_arrow()),
+                                    (*this).isolate_,
+                                )),
+                            );
+                            property = Handle_JSAny::new_JSFunction(Factory_JSFunctionBuilder::Build(
+                                Factory_JSFunctionBuilder::set_allocation_type(
+                                    Factory_JSFunctionBuilder::set_feedback_cell(&raw mut t_1, feedback_cell),
+                                    allocation_type::kYoung,
+                                ),
+                            ));
+                        }
+                    } else {
+                        rt::fatal!(V8_Fatal, c"unreachable code");
+                    }
+                }
+                let result = Self::SerializeProperty(this, property, comma, key_name);
+                if !comma && result as i32 == Self::SUCCESS as i32 {
+                    comma = true;
+                }
+                if result as i32 == Self::EXCEPTION as i32 || result as i32 == Self::NEED_STACK as i32 {
+                    return result;
+                }
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::Unindent(this);
+        if comma {
+            Self::NewLine(this);
+        }
+        Self::AppendCharacter(this, b'}');
+        Self::StackPop(this);
+        Self::SUCCESS
+    }
+
+    pub unsafe fn SerializeJSReceiverSlow(this: *mut Self, object: DirectHandle_JSReceiver) -> JsonStringifier_Result_ {
+        let mut contents = DirectHandle_FixedArray::new_FixedArray((*this).property_list_);
+        if contents.is_null() {
+            if !KeyAccumulator::GetKeys_Isolate_ptr(
+                (*this).isolate_,
+                object,
+                key_collection_mode::kOwnOnly,
+                ENUMERABLE_STRINGS,
+                get_keys_conversion::kConvertToString,
+                false,
+                false,
+            )
+            .To_FixedArray_DirectHandle_FixedArray_ptr(&raw mut contents)
+            {
+                return Self::EXCEPTION;
+            }
+        }
+        Self::AppendCharacter(this, b'{');
+        Self::Indent(this);
+        let mut comma: bool = false;
+        let contents_len = *SafeHeapObjectSize::base_value_a903e(&mut FixedArrayBase::ulength(
+            &raw const (*contents.op_arrow().op_arrow().op_arrow()).base.base,
+        ));
+        for i in 0..contents_len {
+            let key = Handle_String_::new_Tagged_String__Isolate_ptr(
+                Cast_String__Object_Tagged(
+                    TaggedArrayBase_FixedArray_Object::get(
+                        contents.op_arrow().op_arrow().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        i,
+                    ),
+                    SourceLocation::CurrentIfDebug(),
+                ),
+                (*this).isolate_,
+            );
+            let mut property = Handle_Object::new();
+            if !Object::GetPropertyOrElement_DirectHandle_Name(
+                (*this).isolate_,
+                DirectHandle_JSAny::new_JSReceiver_DirectHandle_JSReceiver(object),
+                DirectHandle_Name::new_String_(key),
+            )
+            .To_Object(&raw mut property)
+            {
+                return Self::EXCEPTION;
+            }
+            let result = Self::SerializeProperty(
+                this,
+                Cast_JSAny_Object_Handle(property, SourceLocation::CurrentIfDebug()),
+                comma,
+                key,
+            );
+            if !comma && result as i32 == Self::SUCCESS as i32 {
+                comma = true;
+            }
+            if result as i32 == Self::EXCEPTION as i32 || result as i32 == Self::NEED_STACK as i32 {
+                return result;
+            }
+        }
+        Self::Unindent(this);
+        if comma {
+            Self::NewLine(this);
+        }
+        Self::AppendCharacter(this, b'}');
+        Self::SUCCESS
+    }
+
+    pub unsafe fn SerializeJSProxy(
+        this: *mut Self,
+        object: Handle_JSProxy,
+        key: Handle_Object,
+    ) -> JsonStringifier_Result_ {
+        let _scope = rt::scoped(HandleScope::new((*this).isolate_));
+        let stack_push = Self::StackPush(this, Handle_Object::new_JSProxy(object), key);
+        if stack_push as i32 != Self::SUCCESS as i32 {
+            return stack_push;
+        }
+        let is_array = Object::IsArray(DirectHandle_Object::new_JSProxy(object));
+        if is_array.IsNothing() {
+            return Self::EXCEPTION;
+        }
+        if Maybe_bool::FromJust_const(&raw const is_array) {
+            let mut length_object = DirectHandle_Object::new();
+            if !Object::GetLengthFromArrayLike(
+                (*this).isolate_,
+                DirectHandle_JSReceiver::new_JSReceiver(Cast_JSReceiver_JSProxy_Handle(
+                    object,
+                    SourceLocation::CurrentIfDebug(),
+                )),
+            )
+            .To_Object(&raw mut length_object)
+            {
+                return Self::EXCEPTION;
+            }
+            let mut length: u32 = 0;
+            if !Object::ToUint32(length_object.op_deref(), &raw mut length) {
+                // Technically, we need to be able to handle lengths outside the
+                // uint32_t range. However, we would run into string size overflow
+                // if we tried to stringify such an array.
+                Isolate::Throw(
+                    (*this).isolate_,
+                    Factory::NewInvalidStringLengthError(Isolate::factory((*this).isolate_)).op_deref(),
+                    std::ptr::null_mut::<MessageLocation>(),
+                    false,
+                );
+                return Self::EXCEPTION;
+            }
+            Self::AppendCharacter(this, b'[');
+            Self::Indent(this);
+            let result = Self::SerializeArrayLikeSlow(this, DirectHandle_JSReceiver::new_JSProxy(object), 0, length);
+            if result as i32 != Self::SUCCESS as i32 {
+                return result;
+            }
+            Self::Unindent(this);
+            if length > 0 {
+                Self::NewLine(this);
+            }
+            Self::AppendCharacter(this, b']');
+        } else {
+            let result = Self::SerializeJSReceiverSlow(this, DirectHandle_JSReceiver::new_JSProxy(object));
+            if result as i32 != Self::SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::StackPop(this);
+        Self::SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeStringUnchecked__u8_u8_0(
+        src: Vector_const_u8,
+        dest: *mut JsonStringifier_NoExtendBuilder_u8,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        let mut uncopied_src_index: usize = 0;
+        let mut i: usize = 0;
+        while i < src.size() {
+            let c = *src.op_index(i);
+            if !DoNotEscape_u8(c) {
+                if size_of::<u8>() != 1 && IsInRange_u8_u8(c, 0, 255) {
+                    // The current character is a surrogate.
+                    required_escaping = true;
+                    JsonStringifier_NoExtendBuilder_u8::AppendSubstring_u8(dest, src.data(), uncopied_src_index, i);
+                    rt::large!(double_to_radix_chars, [i8; 2200]);
+                    let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
+                    if c as i32 <= 0xDBFF {
+                        // The current character is a leading surrogate.
+                        if i.wrapping_add(1) < src.size() {
+                            // There is a next character.
+                            let next = *src.op_index(i.wrapping_add(1));
+                            if IsInRange_u8_u8(next, 0, 255) {
+                                // The next character is a trailing surrogate, meaning this is a
+                                // surrogate pair.
+                                JsonStringifier_NoExtendBuilder_u8::Append(dest, c);
+                                JsonStringifier_NoExtendBuilder_u8::Append(dest, next);
+                                i = i.wrapping_add(1);
+                            } else {
+                                // The next character is not a trailing surrogate. Thus, the
+                                // current character is a lone leading surrogate.
+                                JsonStringifier_NoExtendBuilder_u8::AppendCString(dest, c"\\u".as_ptr());
+                                let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                JsonStringifier_NoExtendBuilder_u8::AppendString(dest, hex);
+                            }
+                        } else {
+                            // There is no next character. Thus, the current character is a lone
+                            // leading surrogate.
+                            JsonStringifier_NoExtendBuilder_u8::AppendCString(dest, c"\\u".as_ptr());
+                            let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                            JsonStringifier_NoExtendBuilder_u8::AppendString(dest, hex);
+                        }
+                    } else {
+                        // The current character is a lone trailing surrogate. (If it had been
+                        // preceded by a leading surrogate, we would've ended up in the other
+                        // branch earlier on, and the current character would've been handled
+                        // as part of the surrogate pair already.)
+                        JsonStringifier_NoExtendBuilder_u8::AppendCString(dest, c"\\u".as_ptr());
+                        let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                        JsonStringifier_NoExtendBuilder_u8::AppendString(dest, hex);
+                    }
+                    uncopied_src_index = i.wrapping_add(1);
+                } else {
+                    required_escaping = true;
+                    JsonStringifier_NoExtendBuilder_u8::AppendSubstring_u8(dest, src.data(), uncopied_src_index, i);
+                    JsonStringifier_NoExtendBuilder_u8::AppendCString(
+                        dest,
+                        (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                    );
+                    uncopied_src_index = i.wrapping_add(1);
+                }
+            }
+            i = i.wrapping_add(1);
+        }
+        JsonStringifier_NoExtendBuilder_u8::AppendSubstring_u8(dest, src.data(), uncopied_src_index, src.size());
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeStringUnchecked__u8_u8_1(
+        src: Vector_const_u8,
+        dest: *mut JsonStringifier_NoExtendBuilder_u8,
+    ) -> bool {
+        let required_escaping: bool = false;
+        let uncopied_src_index: usize = 0;
+        let mut i: usize = 0;
+        while i < src.size() {
+            let c = *src.op_index(i);
+            i = i.wrapping_add(1);
+        }
+        JsonStringifier_NoExtendBuilder_u8::AppendSubstring_u8(dest, src.data(), uncopied_src_index, src.size());
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeStringUnchecked__u8_u16_0(
+        src: Vector_const_u8,
+        dest: *mut JsonStringifier_NoExtendBuilder_u16,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        let mut uncopied_src_index: usize = 0;
+        let mut i: usize = 0;
+        while i < src.size() {
+            let c = *src.op_index(i);
+            if !DoNotEscape_u8(c) {
+                if size_of::<u8>() != 1 && IsInRange_u8_u8(c, 0, 255) {
+                    // The current character is a surrogate.
+                    required_escaping = true;
+                    JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u8(dest, src.data(), uncopied_src_index, i);
+                    rt::large!(double_to_radix_chars, [i8; 2200]);
+                    let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
+                    if c as i32 <= 0xDBFF {
+                        // The current character is a leading surrogate.
+                        if i.wrapping_add(1) < src.size() {
+                            // There is a next character.
+                            let next = *src.op_index(i.wrapping_add(1));
+                            if IsInRange_u8_u8(next, 0, 255) {
+                                // The next character is a trailing surrogate, meaning this is a
+                                // surrogate pair.
+                                JsonStringifier_NoExtendBuilder_u16::Append(dest, c as u16);
+                                JsonStringifier_NoExtendBuilder_u16::Append(dest, next as u16);
+                                i = i.wrapping_add(1);
+                            } else {
+                                // The next character is not a trailing surrogate. Thus, the
+                                // current character is a lone leading surrogate.
+                                JsonStringifier_NoExtendBuilder_u16::AppendCString(dest, c"\\u".as_ptr());
+                                let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                JsonStringifier_NoExtendBuilder_u16::AppendString(dest, hex);
+                            }
+                        } else {
+                            // There is no next character. Thus, the current character is a lone
+                            // leading surrogate.
+                            JsonStringifier_NoExtendBuilder_u16::AppendCString(dest, c"\\u".as_ptr());
+                            let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                            JsonStringifier_NoExtendBuilder_u16::AppendString(dest, hex);
+                        }
+                    } else {
+                        // The current character is a lone trailing surrogate. (If it had been
+                        // preceded by a leading surrogate, we would've ended up in the other
+                        // branch earlier on, and the current character would've been handled
+                        // as part of the surrogate pair already.)
+                        JsonStringifier_NoExtendBuilder_u16::AppendCString(dest, c"\\u".as_ptr());
+                        let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                        JsonStringifier_NoExtendBuilder_u16::AppendString(dest, hex);
+                    }
+                    uncopied_src_index = i.wrapping_add(1);
+                } else {
+                    required_escaping = true;
+                    JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u8(dest, src.data(), uncopied_src_index, i);
+                    JsonStringifier_NoExtendBuilder_u16::AppendCString(
+                        dest,
+                        (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                    );
+                    uncopied_src_index = i.wrapping_add(1);
+                }
+            }
+            i = i.wrapping_add(1);
+        }
+        JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u8(dest, src.data(), uncopied_src_index, src.size());
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeStringUnchecked__u8_u16_1(
+        src: Vector_const_u8,
+        dest: *mut JsonStringifier_NoExtendBuilder_u16,
+    ) -> bool {
+        let required_escaping: bool = false;
+        let uncopied_src_index: usize = 0;
+        let mut i: usize = 0;
+        while i < src.size() {
+            let c = *src.op_index(i);
+            i = i.wrapping_add(1);
+        }
+        JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u8(dest, src.data(), uncopied_src_index, src.size());
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeStringUnchecked__u16_u16_0(
+        src: Vector_const_u16,
+        dest: *mut JsonStringifier_NoExtendBuilder_u16,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        let mut uncopied_src_index: usize = 0;
+        let mut i: usize = 0;
+        while i < src.size() {
+            let c = *src.op_index(i);
+            if !DoNotEscape_u16(c) {
+                if size_of::<u16>() != 1 && IsInRange_u16_u16(c, 0xD800, 0xDFFF) {
+                    // The current character is a surrogate.
+                    required_escaping = true;
+                    JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u16(dest, src.data(), uncopied_src_index, i);
+                    rt::large!(double_to_radix_chars, [i8; 2200]);
+                    let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
+                    if c <= 0xDBFF {
+                        // The current character is a leading surrogate.
+                        if i.wrapping_add(1) < src.size() {
+                            // There is a next character.
+                            let next = *src.op_index(i.wrapping_add(1));
+                            if IsInRange_u16_u16(next, 0xDC00, 0xDFFF) {
+                                // The next character is a trailing surrogate, meaning this is a
+                                // surrogate pair.
+                                JsonStringifier_NoExtendBuilder_u16::Append(dest, c);
+                                JsonStringifier_NoExtendBuilder_u16::Append(dest, next);
+                                i = i.wrapping_add(1);
+                            } else {
+                                // The next character is not a trailing surrogate. Thus, the
+                                // current character is a lone leading surrogate.
+                                JsonStringifier_NoExtendBuilder_u16::AppendCString(dest, c"\\u".as_ptr());
+                                let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                JsonStringifier_NoExtendBuilder_u16::AppendString(dest, hex);
+                            }
+                        } else {
+                            // There is no next character. Thus, the current character is a lone
+                            // leading surrogate.
+                            JsonStringifier_NoExtendBuilder_u16::AppendCString(dest, c"\\u".as_ptr());
+                            let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                            JsonStringifier_NoExtendBuilder_u16::AppendString(dest, hex);
+                        }
+                    } else {
+                        // The current character is a lone trailing surrogate. (If it had been
+                        // preceded by a leading surrogate, we would've ended up in the other
+                        // branch earlier on, and the current character would've been handled
+                        // as part of the surrogate pair already.)
+                        JsonStringifier_NoExtendBuilder_u16::AppendCString(dest, c"\\u".as_ptr());
+                        let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                        JsonStringifier_NoExtendBuilder_u16::AppendString(dest, hex);
+                    }
+                    uncopied_src_index = i.wrapping_add(1);
+                } else {
+                    required_escaping = true;
+                    JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u16(dest, src.data(), uncopied_src_index, i);
+                    JsonStringifier_NoExtendBuilder_u16::AppendCString(
+                        dest,
+                        (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                    );
+                    uncopied_src_index = i.wrapping_add(1);
+                }
+            }
+            i = i.wrapping_add(1);
+        }
+        JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u16(dest, src.data(), uncopied_src_index, src.size());
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeStringUnchecked__u16_u16_1(
+        src: Vector_const_u16,
+        dest: *mut JsonStringifier_NoExtendBuilder_u16,
+    ) -> bool {
+        let required_escaping: bool = false;
+        let uncopied_src_index: usize = 0;
+        let mut i: usize = 0;
+        while i < src.size() {
+            let c = *src.op_index(i);
+            i = i.wrapping_add(1);
+        }
+        JsonStringifier_NoExtendBuilder_u16::AppendSubstring_u16(dest, src.data(), uncopied_src_index, src.size());
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString__u8_u8_0(
+        this: *mut Self,
+        string: Tagged_String_,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        Self::Append_u8_u8(this, b'"');
+        // We might be able to fit the whole escaped string in the current string
+        // part, or we might need to allocate.
+        let vector = String_::GetCharVector_u8(string.op_arrow(), no_gc);
+        if Self::EscapedLengthIfCurrentPartFits(this, vector.size()) {
+            let mut no_extend = JsonStringifier_NoExtendBuilder_u8::new(
+                ((*this).part_ptr_ as *mut u8).add((*this).current_index_),
+                &raw mut (*this).current_index_,
+            );
+            let _no_extend = rt::guard(&raw mut no_extend);
+            required_escaping = Self::SerializeStringUnchecked__u8_u8_0(vector, &raw mut no_extend);
+        } else {
+            let mut uncopied_src_index: usize = 0;
+            let mut i: usize = 0;
+            while i < vector.size() {
+                let c = *vector.at(i);
+                if !DoNotEscape_u8(c) {
+                    if size_of::<u8>() != 1 && IsInRange_u8_u8(c, 0, 255) {
+                        // The current character is a surrogate.
+                        required_escaping = true;
+                        Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, i);
+                        rt::large!(double_to_radix_chars, [i8; 2200]);
+                        let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
+                        if c as i32 <= 0xDBFF {
+                            // The current character is a leading surrogate.
+                            if i.wrapping_add(1) < vector.size() {
+                                // There is a next character.
+                                let next = *vector.at(i.wrapping_add(1));
+                                if IsInRange_u8_u8(next, 0, 255) {
+                                    // The next character is a trailing surrogate, meaning this is a
+                                    // surrogate pair.
+                                    Self::Append_u8_u8(this, c);
+                                    Self::Append_u8_u8(this, next);
+                                    i = i.wrapping_add(1);
+                                } else {
+                                    // The next character is not a trailing surrogate. Thus, the
+                                    // current character is a lone leading surrogate.
+                                    Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                    let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                    Self::AppendString_i8(this, hex);
+                                }
+                            } else {
+                                // There is no next character. Thus, the current character is a
+                                // lone leading surrogate.
+                                Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                Self::AppendString_i8(this, hex);
+                            }
+                        } else {
+                            // The current character is a lone trailing surrogate. (If it had
+                            // been preceded by a leading surrogate, we would've ended up in the
+                            // other branch earlier on, and the current character would've been
+                            // handled as part of the surrogate pair already.)
+                            Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                            let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                            Self::AppendString_i8(this, hex);
+                        }
+                        uncopied_src_index = i.wrapping_add(1);
+                    } else {
+                        required_escaping = true;
+                        Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, i);
+                        Self::AppendCString_i8(
+                            this,
+                            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                        );
+                        uncopied_src_index = i.wrapping_add(1);
+                    }
+                }
+                i = i.wrapping_add(1);
+            }
+            Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, vector.size());
+        }
+        Self::Append_u8_u8(this, b'"');
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString__u8_u8_1(
+        this: *mut Self,
+        string: Tagged_String_,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        // We might be able to fit the whole escaped string in the current string
+        // part, or we might need to allocate.
+        let vector = String_::GetCharVector_u8(string.op_arrow(), no_gc);
+        if Self::EscapedLengthIfCurrentPartFits(this, vector.size()) {
+            let mut no_extend = JsonStringifier_NoExtendBuilder_u8::new(
+                ((*this).part_ptr_ as *mut u8).add((*this).current_index_),
+                &raw mut (*this).current_index_,
+            );
+            let _no_extend = rt::guard(&raw mut no_extend);
+            required_escaping = Self::SerializeStringUnchecked__u8_u8_1(vector, &raw mut no_extend);
+        } else {
+            let uncopied_src_index: usize = 0;
+            let mut i: usize = 0;
+            while i < vector.size() {
+                let c = *vector.at(i);
+                i = i.wrapping_add(1);
+            }
+            Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, vector.size());
+        }
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString__u8_u16_0(
+        this: *mut Self,
+        string: Tagged_String_,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        Self::Append_u8_u16(this, b'"');
+        // We might be able to fit the whole escaped string in the current string
+        // part, or we might need to allocate.
+        let vector = String_::GetCharVector_u8(string.op_arrow(), no_gc);
+        if Self::EscapedLengthIfCurrentPartFits(this, vector.size()) {
+            let mut no_extend = JsonStringifier_NoExtendBuilder_u16::new(
+                ((*this).part_ptr_ as *mut u16).add((*this).current_index_),
+                &raw mut (*this).current_index_,
+            );
+            let _no_extend = rt::guard(&raw mut no_extend);
+            required_escaping = Self::SerializeStringUnchecked__u8_u16_0(vector, &raw mut no_extend);
+        } else {
+            let mut uncopied_src_index: usize = 0;
+            let mut i: usize = 0;
+            while i < vector.size() {
+                let c = *vector.at(i);
+                if !DoNotEscape_u8(c) {
+                    if size_of::<u8>() != 1 && IsInRange_u8_u8(c, 0, 255) {
+                        // The current character is a surrogate.
+                        required_escaping = true;
+                        Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, i);
+                        rt::large!(double_to_radix_chars, [i8; 2200]);
+                        let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
+                        if c as i32 <= 0xDBFF {
+                            // The current character is a leading surrogate.
+                            if i.wrapping_add(1) < vector.size() {
+                                // There is a next character.
+                                let next = *vector.at(i.wrapping_add(1));
+                                if IsInRange_u8_u8(next, 0, 255) {
+                                    // The next character is a trailing surrogate, meaning this is a
+                                    // surrogate pair.
+                                    Self::Append_u8_u16(this, c);
+                                    Self::Append_u8_u16(this, next);
+                                    i = i.wrapping_add(1);
+                                } else {
+                                    // The next character is not a trailing surrogate. Thus, the
+                                    // current character is a lone leading surrogate.
+                                    Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                    let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                    Self::AppendString_i8(this, hex);
+                                }
+                            } else {
+                                // There is no next character. Thus, the current character is a
+                                // lone leading surrogate.
+                                Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                Self::AppendString_i8(this, hex);
+                            }
+                        } else {
+                            // The current character is a lone trailing surrogate. (If it had
+                            // been preceded by a leading surrogate, we would've ended up in the
+                            // other branch earlier on, and the current character would've been
+                            // handled as part of the surrogate pair already.)
+                            Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                            let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                            Self::AppendString_i8(this, hex);
+                        }
+                        uncopied_src_index = i.wrapping_add(1);
+                    } else {
+                        required_escaping = true;
+                        Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, i);
+                        Self::AppendCString_i8(
+                            this,
+                            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                        );
+                        uncopied_src_index = i.wrapping_add(1);
+                    }
+                }
+                i = i.wrapping_add(1);
+            }
+            Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, vector.size());
+        }
+        Self::Append_u8_u16(this, b'"');
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString__u8_u16_1(
+        this: *mut Self,
+        string: Tagged_String_,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        // We might be able to fit the whole escaped string in the current string
+        // part, or we might need to allocate.
+        let vector = String_::GetCharVector_u8(string.op_arrow(), no_gc);
+        if Self::EscapedLengthIfCurrentPartFits(this, vector.size()) {
+            let mut no_extend = JsonStringifier_NoExtendBuilder_u16::new(
+                ((*this).part_ptr_ as *mut u16).add((*this).current_index_),
+                &raw mut (*this).current_index_,
+            );
+            let _no_extend = rt::guard(&raw mut no_extend);
+            required_escaping = Self::SerializeStringUnchecked__u8_u16_1(vector, &raw mut no_extend);
+        } else {
+            let uncopied_src_index: usize = 0;
+            let mut i: usize = 0;
+            while i < vector.size() {
+                let c = *vector.at(i);
+                i = i.wrapping_add(1);
+            }
+            Self::AppendSubstring_u8(this, vector.data(), uncopied_src_index, vector.size());
+        }
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString__u16_u16_0(
+        this: *mut Self,
+        string: Tagged_String_,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        Self::Append_u8_u16(this, b'"');
+        // We might be able to fit the whole escaped string in the current string
+        // part, or we might need to allocate.
+        let vector = String_::GetCharVector_u16(string.op_arrow(), no_gc);
+        if Self::EscapedLengthIfCurrentPartFits(this, vector.size()) {
+            let mut no_extend = JsonStringifier_NoExtendBuilder_u16::new(
+                ((*this).part_ptr_ as *mut u16).add((*this).current_index_),
+                &raw mut (*this).current_index_,
+            );
+            let _no_extend = rt::guard(&raw mut no_extend);
+            required_escaping = Self::SerializeStringUnchecked__u16_u16_0(vector, &raw mut no_extend);
+        } else {
+            let mut uncopied_src_index: usize = 0;
+            let mut i: usize = 0;
+            while i < vector.size() {
+                let c = *vector.at(i);
+                if !DoNotEscape_u16(c) {
+                    if size_of::<u16>() != 1 && IsInRange_u16_u16(c, 0xD800, 0xDFFF) {
+                        // The current character is a surrogate.
+                        required_escaping = true;
+                        Self::AppendSubstring_u16(this, vector.data(), uncopied_src_index, i);
+                        rt::large!(double_to_radix_chars, [i8; 2200]);
+                        let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
+                        if c <= 0xDBFF {
+                            // The current character is a leading surrogate.
+                            if i.wrapping_add(1) < vector.size() {
+                                // There is a next character.
+                                let next = *vector.at(i.wrapping_add(1));
+                                if IsInRange_u16_u16(next, 0xDC00, 0xDFFF) {
+                                    // The next character is a trailing surrogate, meaning this is a
+                                    // surrogate pair.
+                                    Self::Append_u16_u16(this, c);
+                                    Self::Append_u16_u16(this, next);
+                                    i = i.wrapping_add(1);
+                                } else {
+                                    // The next character is not a trailing surrogate. Thus, the
+                                    // current character is a lone leading surrogate.
+                                    Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                    let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                    Self::AppendString_i8(this, hex);
+                                }
+                            } else {
+                                // There is no next character. Thus, the current character is a
+                                // lone leading surrogate.
+                                Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                                let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                                Self::AppendString_i8(this, hex);
+                            }
+                        } else {
+                            // The current character is a lone trailing surrogate. (If it had
+                            // been preceded by a leading surrogate, we would've ended up in the
+                            // other branch earlier on, and the current character would've been
+                            // handled as part of the surrogate pair already.)
+                            Self::AppendCStringLiteral_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+                            let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+                            Self::AppendString_i8(this, hex);
+                        }
+                        uncopied_src_index = i.wrapping_add(1);
+                    } else {
+                        required_escaping = true;
+                        Self::AppendSubstring_u16(this, vector.data(), uncopied_src_index, i);
+                        Self::AppendCString_i8(
+                            this,
+                            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+                        );
+                        uncopied_src_index = i.wrapping_add(1);
+                    }
+                }
+                i = i.wrapping_add(1);
+            }
+            Self::AppendSubstring_u16(this, vector.data(), uncopied_src_index, vector.size());
+        }
+        Self::Append_u8_u16(this, b'"');
+        required_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString__u16_u16_1(
+        this: *mut Self,
+        string: Tagged_String_,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut required_escaping: bool = false;
+        // We might be able to fit the whole escaped string in the current string
+        // part, or we might need to allocate.
+        let vector = String_::GetCharVector_u16(string.op_arrow(), no_gc);
+        if Self::EscapedLengthIfCurrentPartFits(this, vector.size()) {
+            let mut no_extend = JsonStringifier_NoExtendBuilder_u16::new(
+                ((*this).part_ptr_ as *mut u16).add((*this).current_index_),
+                &raw mut (*this).current_index_,
+            );
+            let _no_extend = rt::guard(&raw mut no_extend);
+            required_escaping = Self::SerializeStringUnchecked__u16_u16_1(vector, &raw mut no_extend);
+        } else {
+            let uncopied_src_index: usize = 0;
+            let mut i: usize = 0;
+            while i < vector.size() {
+                let c = *vector.at(i);
+                i = i.wrapping_add(1);
+            }
+            Self::AppendSubstring_u16(this, vector.data(), uncopied_src_index, vector.size());
+        }
+        required_escaping
+    }
+
+    pub unsafe fn TrySerializeSimplePropertyKey_u8(
+        this: *mut Self,
+        key: Tagged_String_,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+        if HeapObject::map(&raw const (*key.op_arrow()).base.base.base)
+            .base
+            .base
+            .op_ne_1_usize(roots.internalized_one_byte_string_map().base.base.base)
+        {
+            return false;
+        }
+        if !JsonStringifier_SimplePropertyKeyCache::Contains(&raw mut (*this).key_cache_, key) {
+            return false;
+        }
+        let length = String_::length(key.op_arrow()) as usize;
+        let mut copy_length = length;
+        // CopyChars has fast paths for small integer lengths, and is generally a
+        // little faster if we round the length up to the nearest 4. This is still
+        // within the bounds of the object on the heap, because object alignment is
+        // never less than 4 for any build configuration.
+        let kRounding: i32 = 4;
+        copy_length = RoundUp_usize(length, kRounding as isize);
+        // Add three for the quote marks and colon, to determine how much output space
+        // is needed. We might actually require a little less output space than this,
+        // depending on how much rounding happened above, but it's more important to
+        // compute the requirement quickly than to be precise.
+        let required_length: usize = copy_length.wrapping_add(3);
+        if !Self::CurrentPartCanFit(this, required_length) {
+            return false;
+        }
+        let mut no_extend = JsonStringifier_NoExtendBuilder_u8::new(
+            ((*this).part_ptr_ as *mut u8).add((*this).current_index_),
+            &raw mut (*this).current_index_,
+        );
+        let _no_extend = rt::guard(&raw mut no_extend);
+        JsonStringifier_NoExtendBuilder_u8::Append(&raw mut no_extend, b'"');
+        let chars = Vector_const_u8::new_u8_ptr(
+            SeqOneByteString::GetChars(
+                Cast_SeqOneByteString_String__Tagged(key, SourceLocation::CurrentIfDebug()).op_arrow(),
+                *no_gc,
+            ),
+            copy_length,
+        );
+        JsonStringifier_NoExtendBuilder_u8::AppendChars(&raw mut no_extend, chars, length);
+        JsonStringifier_NoExtendBuilder_u8::Append(&raw mut no_extend, b'"');
+        JsonStringifier_NoExtendBuilder_u8::Append(&raw mut no_extend, b':');
+        true
+    }
+
+    pub unsafe fn TrySerializeSimplePropertyKey_u16(
+        this: *mut Self,
+        key: Tagged_String_,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+        if HeapObject::map(&raw const (*key.op_arrow()).base.base.base)
+            .base
+            .base
+            .op_ne_1_usize(roots.internalized_one_byte_string_map().base.base.base)
+        {
+            return false;
+        }
+        if !JsonStringifier_SimplePropertyKeyCache::Contains(&raw mut (*this).key_cache_, key) {
+            return false;
+        }
+        let length = String_::length(key.op_arrow()) as usize;
+        let copy_length = length;
+        // Add three for the quote marks and colon, to determine how much output space
+        // is needed. We might actually require a little less output space than this,
+        // depending on how much rounding happened above, but it's more important to
+        // compute the requirement quickly than to be precise.
+        let required_length: usize = copy_length.wrapping_add(3);
+        if !Self::CurrentPartCanFit(this, required_length) {
+            return false;
+        }
+        let mut no_extend = JsonStringifier_NoExtendBuilder_u16::new(
+            ((*this).part_ptr_ as *mut u16).add((*this).current_index_),
+            &raw mut (*this).current_index_,
+        );
+        let _no_extend = rt::guard(&raw mut no_extend);
+        JsonStringifier_NoExtendBuilder_u16::Append(&raw mut no_extend, b'"' as u16);
+        let chars = Vector_const_u8::new_u8_ptr(
+            SeqOneByteString::GetChars(
+                Cast_SeqOneByteString_String__Tagged(key, SourceLocation::CurrentIfDebug()).op_arrow(),
+                *no_gc,
+            ),
+            copy_length,
+        );
+        JsonStringifier_NoExtendBuilder_u16::AppendChars(&raw mut no_extend, chars, length);
+        JsonStringifier_NoExtendBuilder_u16::Append(&raw mut no_extend, b'"' as u16);
+        JsonStringifier_NoExtendBuilder_u16::Append(&raw mut no_extend, b':' as u16);
+        true
+    }
+
+    #[inline(always)]
+    pub unsafe fn NewLine(this: *mut Self) {
+        if (*this).gap_.is_null() {
+            return;
+        }
+        Self::NewLineOutline(this);
+    }
+
+    #[inline(never)]
+    pub unsafe fn NewLineOutline(this: *mut Self) {
+        Self::AppendCharacter(this, b'\n');
+        let mut i: i32 = 0;
+        while i < (*this).indent_ {
+            Self::AppendCString_u16(this, (*this).gap_);
+            i = i.wrapping_add(1);
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn Separator(this: *mut Self, first: bool) {
+        if !first {
+            Self::AppendCharacter(this, b',');
+        }
+        Self::NewLine(this);
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeDeferredKey(this: *mut Self, deferred_comma: bool, deferred_key: Handle_Object) {
+        Self::Separator(this, !deferred_comma);
+        let string_key = Cast_String__Object_Handle(deferred_key, SourceLocation::CurrentIfDebug());
+        let no_gc = DisallowGarbageCollection::new();
+        let wrote_simple: bool = if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            Self::TrySerializeSimplePropertyKey_u8(this, string_key.op_deref(), &raw const no_gc)
+        } else {
+            Self::TrySerializeSimplePropertyKey_u16(this, string_key.op_deref(), &raw const no_gc)
+        };
+        if !wrote_simple {
+            let required_escaping = Self::SerializeString_0(this, string_key);
+            if !required_escaping {
+                JsonStringifier_SimplePropertyKeyCache::TryInsert(&raw mut (*this).key_cache_, string_key.op_deref());
+            }
+            Self::AppendCharacter(this, b':');
+        }
+        if !(*this).gap_.is_null() {
+            Self::AppendCharacter(this, b' ');
+        }
+    }
+
+    pub unsafe fn SerializeString_0(this: *mut Self, mut object: Handle_String_) -> bool {
+        object = String_::Flatten_String__Handle((*this).isolate_, object, allocation_type::kYoung);
+        let no_gc = DisallowGarbageCollection::new();
+        let string: Tagged_String_ = object.op_deref();
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            if String_::IsOneByteRepresentationUnderneath(string) {
+                return Self::SerializeString__u8_u8_0(this, string, &raw const no_gc);
+            } else {
+                Self::ChangeEncoding(this);
+            }
+        }
+        if String_::IsOneByteRepresentationUnderneath(string) {
+            Self::SerializeString__u8_u16_0(this, string, &raw const no_gc)
+        } else {
+            Self::SerializeString__u16_u16_0(this, string, &raw const no_gc)
+        }
+    }
+
+    pub unsafe fn SerializeString_1(this: *mut Self, mut object: Handle_String_) -> bool {
+        object = String_::Flatten_String__Handle((*this).isolate_, object, allocation_type::kYoung);
+        let no_gc = DisallowGarbageCollection::new();
+        let string: Tagged_String_ = object.op_deref();
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            if String_::IsOneByteRepresentationUnderneath(string) {
+                return Self::SerializeString__u8_u8_1(this, string, &raw const no_gc);
+            } else {
+                Self::ChangeEncoding(this);
+            }
+        }
+        if String_::IsOneByteRepresentationUnderneath(string) {
+            Self::SerializeString__u8_u16_1(this, string, &raw const no_gc)
+        } else {
+            Self::SerializeString__u16_u16_1(this, string, &raw const no_gc)
+        }
+    }
+
+    #[inline(never)]
+    pub unsafe fn Extend(this: *mut Self) {
+        if (*this).part_length_ >= String_::kMaxLength as usize {
+            // Set the flag and carry on. Delay throwing the exception till the end.
+            (*this).current_index_ = 0;
+            (*this).overflowed_ = true;
+            return;
+        }
+        (*this).part_length_ = (*this).part_length_.wrapping_mul(Self::kPartLengthGrowthFactor);
+        if (*this).encoding_ as i32 == String_::ONE_BYTE_ENCODING as i32 {
+            let tmp_ptr = rt::operator_new(rt::array_size::<u8>((*this).part_length_, 0)) as *mut u8;
+            rt::memcpy(tmp_ptr as *mut rt::c_void, (*this).one_byte_ptr_ as *const rt::c_void, (*this).current_index_);
+            if (*this).one_byte_ptr_ != &raw mut (*this).one_byte_array_ as *mut u8 {
+                if !(*this).one_byte_ptr_.is_null() {
+                    rt::operator_delete((*this).one_byte_ptr_ as *mut rt::c_void);
+                }
+            }
+            (*this).one_byte_ptr_ = tmp_ptr;
+            (*this).part_ptr_ = (*this).one_byte_ptr_ as *mut rt::c_void;
+        } else {
+            let tmp_ptr = rt::operator_new(rt::array_size::<u16>((*this).part_length_, 0)) as *mut u16;
+            let mut i: u32 = 0;
+            while (i as usize) < (*this).current_index_ {
+                *tmp_ptr.offset(i as isize) = *(*this).two_byte_ptr_.offset(i as isize);
+                i = i.wrapping_add(1);
+            }
+            if !(*this).two_byte_ptr_.is_null() {
+                rt::operator_delete((*this).two_byte_ptr_ as *mut rt::c_void);
+            }
+            (*this).two_byte_ptr_ = tmp_ptr;
+            (*this).part_ptr_ = (*this).two_byte_ptr_ as *mut rt::c_void;
+        }
+    }
+
+    #[inline(never)]
+    pub unsafe fn ChangeEncoding(this: *mut Self) {
+        (*this).encoding_ = String_::TWO_BYTE_ENCODING;
+        (*this).two_byte_ptr_ = rt::operator_new(rt::array_size::<u16>((*this).part_length_, 0)) as *mut u16;
+        let mut i: u32 = 0;
+        while (i as usize) < (*this).current_index_ {
+            *(*this).two_byte_ptr_.offset(i as isize) = *(*this).one_byte_ptr_.offset(i as isize) as u16;
+            i = i.wrapping_add(1);
+        }
+        (*this).part_ptr_ = (*this).two_byte_ptr_ as *mut rt::c_void;
+        if (*this).one_byte_ptr_ != &raw mut (*this).one_byte_array_ as *mut u8 {
+            if !(*this).one_byte_ptr_.is_null() {
+                rt::operator_delete((*this).one_byte_ptr_ as *mut rt::c_void);
+            }
+        }
+        (*this).one_byte_ptr_ = std::ptr::null_mut::<u8>();
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OutBuffer_u8 {
+    pub allocator_: *mut AccountingAllocator,
+    pub stack_buffer_: [u8; 256],
+    pub stack_buffer_size_: usize,
+    pub cur_: *mut u8,
+    pub segment_end_: *mut u8,
+    pub zone_: optional_Zone,
+    pub segments_: optional_ZoneList_Vector_u8,
+}
+
+impl OutBuffer_u8 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { optional_Zone::dtor(&raw mut (*this).zone_); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OutBuffer_u16 {
+    pub allocator_: *mut AccountingAllocator,
+    pub stack_buffer_: [u16; 256],
+    pub stack_buffer_size_: usize,
+    pub cur_: *mut u16,
+    pub segment_end_: *mut u16,
+    pub zone_: optional_Zone,
+    pub segments_: optional_ZoneList_Vector_u16,
+}
+
+impl OutBuffer_u16 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { optional_Zone::dtor(&raw mut (*this).zone_); }
+}
+
+impl OutBuffer_u8 {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, allocator: *mut AccountingAllocator) {
+        (*this).allocator_ = allocator;
+        (*this).zone_ = optional_Zone::new();
+        (*this).segments_ = optional_ZoneList_Vector_u8::new();
+        (*this).cur_ = &raw mut (*this).stack_buffer_ as *mut u8;
+        (*this).segment_end_ = (*this).cur_.add(Self::kStackBufferSize);
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, allocator: *mut AccountingAllocator) {
+        (*this).allocator_ = allocator;
+        (*this).zone_ = optional_Zone::new();
+        (*this).segments_ = optional_ZoneList_Vector_u16::new();
+        (*this).cur_ = &raw mut (*this).stack_buffer_ as *mut u16;
+        (*this).segment_end_ = (*this).cur_.add(Self::kStackBufferSize);
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCharacter_i8(this: *mut Self, c: i8) {
+        let v_1 = (*this).cur_;
+        (*this).cur_ = v_1.add(1);
+        *v_1 = c as u8;
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCharacter_i8(this: *mut Self, c: i8) {
+        let v_1 = (*this).cur_;
+        (*this).cur_ = v_1.add(1);
+        *v_1 = c as u16;
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCharacter_u16(this: *mut Self, c: u16) {
+        let v_1 = (*this).cur_;
+        (*this).cur_ = v_1.add(1);
+        *v_1 = c;
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline]
+    pub unsafe fn Append_u8(this: *mut Self, chars: *const u8, length: usize) {
+        CopyChars_u8_u8((*this).cur_, chars, length);
+        (*this).cur_ = (*this).cur_.add(length);
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline]
+    pub unsafe fn Append_u8(this: *mut Self, chars: *const u8, length: usize) {
+        internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9((*this).cur_, chars, length);
+        (*this).cur_ = (*this).cur_.add(length);
+    }
+
+    #[inline]
+    pub unsafe fn Append_u16(this: *mut Self, chars: *const u16, length: usize) {
+        CopyChars_u16_u16((*this).cur_, chars, length);
+        (*this).cur_ = (*this).cur_.add(length);
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline]
+    pub unsafe fn EnsureCapacity(this: *mut Self, size: usize) -> bool {
+        if size <= Self::SegmentFreeChars(this) {
+            return true;
+        }
+        if size > String_::kMaxLength as usize {
+            return false;
+        }
+        Self::Extend(this, size);
+        true
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline]
+    pub unsafe fn EnsureCapacity(this: *mut Self, size: usize) -> bool {
+        if size <= Self::SegmentFreeChars(this) {
+            return true;
+        }
+        if size > String_::kMaxLength as usize {
+            return false;
+        }
+        Self::Extend(this, size);
+        true
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize {
+        if Self::ZoneUsed(this) {
+            let mut length = (*this).stack_buffer_size_;
+            for i in
+                0..ZoneList_Vector_u8::length(optional_ZoneList_Vector_u8::op_arrow_const(&raw const (*this).segments_))
+                    .wrapping_sub(1)
+            {
+                length = length.wrapping_add(
+                    (*ZoneList_Vector_u8::at(
+                        optional_ZoneList_Vector_u8::op_arrow_const(&raw const (*this).segments_),
+                        i,
+                    ))
+                    .size(),
+                );
+            }
+            length = length.wrapping_add(Self::CurSegmentLength(this));
+            length
+        } else {
+            Self::StackBufferLength(this)
+        }
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> usize {
+        if Self::ZoneUsed(this) {
+            let mut length = (*this).stack_buffer_size_;
+            for i in 0..ZoneList_Vector_u16::length(optional_ZoneList_Vector_u16::op_arrow_const(
+                &raw const (*this).segments_,
+            ))
+            .wrapping_sub(1)
+            {
+                length = length.wrapping_add(
+                    (*ZoneList_Vector_u16::at(
+                        optional_ZoneList_Vector_u16::op_arrow_const(&raw const (*this).segments_),
+                        i,
+                    ))
+                    .size(),
+                );
+            }
+            length = length.wrapping_add(Self::CurSegmentLength(this));
+            length
+        } else {
+            Self::StackBufferLength(this)
+        }
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline]
+    pub unsafe fn CopyTo_u8(this: *mut Self, mut dst: *mut u8) {
+        if Self::ZoneUsed(this) {
+            // Copy stack segment.
+            CopyChars_u8_u8(dst, &raw mut (*this).stack_buffer_ as *const u8, (*this).stack_buffer_size_);
+            dst = dst.add((*this).stack_buffer_size_);
+            let mut i: i32 = 0;
+            while i < ZoneList_Vector_u8::length(optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_))
+                .wrapping_sub(1)
+            {
+                let segment =
+                    *ZoneList_Vector_u8::op_index(optional_ZoneList_Vector_u8::value(&raw mut (*this).segments_), i);
+                let segment_length: usize = segment.size();
+                CopyChars_u8_u8(dst, segment.begin(), segment_length);
+                dst = dst.add(segment_length);
+                i = i.wrapping_add(1);
+            }
+            // Copy last (partially filled) segment.
+            let segment = *ZoneList_Vector_u8::last(optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_));
+            CopyChars_u8_u8(dst, segment.begin(), Self::CurSegmentLength(this));
+        } else {
+            // Copy (partially filled) stack segment.
+            CopyChars_u8_u8(dst, &raw mut (*this).stack_buffer_ as *const u8, Self::StackBufferLength(this));
+        }
+    }
+
+    #[inline]
+    pub unsafe fn CopyTo_u16(this: *mut Self, mut dst: *mut u16) {
+        if Self::ZoneUsed(this) {
+            // Copy stack segment.
+            internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(
+                dst,
+                &raw mut (*this).stack_buffer_ as *const u8,
+                (*this).stack_buffer_size_,
+            );
+            dst = dst.add((*this).stack_buffer_size_);
+            let mut i: i32 = 0;
+            while i < ZoneList_Vector_u8::length(optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_))
+                .wrapping_sub(1)
+            {
+                let segment =
+                    *ZoneList_Vector_u8::op_index(optional_ZoneList_Vector_u8::value(&raw mut (*this).segments_), i);
+                let segment_length: usize = segment.size();
+                internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(dst, segment.begin(), segment_length);
+                dst = dst.add(segment_length);
+                i = i.wrapping_add(1);
+            }
+            // Copy last (partially filled) segment.
+            let segment = *ZoneList_Vector_u8::last(optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_));
+            internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(dst, segment.begin(), Self::CurSegmentLength(this));
+        } else {
+            // Copy (partially filled) stack segment.
+            internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(
+                dst,
+                &raw mut (*this).stack_buffer_ as *const u8,
+                Self::StackBufferLength(this),
+            );
+        }
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline]
+    pub unsafe fn CopyTo_u16(this: *mut Self, mut dst: *mut u16) {
+        if Self::ZoneUsed(this) {
+            // Copy stack segment.
+            CopyChars_u16_u16(dst, &raw mut (*this).stack_buffer_ as *const u16, (*this).stack_buffer_size_);
+            dst = dst.add((*this).stack_buffer_size_);
+            let mut i: i32 = 0;
+            while i < ZoneList_Vector_u16::length(optional_ZoneList_Vector_u16::op_arrow(&raw mut (*this).segments_))
+                .wrapping_sub(1)
+            {
+                let segment =
+                    *ZoneList_Vector_u16::op_index(optional_ZoneList_Vector_u16::value(&raw mut (*this).segments_), i);
+                let segment_length: usize = segment.size();
+                CopyChars_u16_u16(dst, segment.begin(), segment_length);
+                dst = dst.add(segment_length);
+                i = i.wrapping_add(1);
+            }
+            // Copy last (partially filled) segment.
+            let segment =
+                *ZoneList_Vector_u16::last(optional_ZoneList_Vector_u16::op_arrow(&raw mut (*this).segments_));
+            CopyChars_u16_u16(dst, segment.begin(), Self::CurSegmentLength(this));
+        } else {
+            // Copy (partially filled) stack segment.
+            CopyChars_u16_u16(dst, &raw mut (*this).stack_buffer_ as *const u16, Self::StackBufferLength(this));
+        }
+    }
+}
+
+impl OutBuffer_u8 {
+    pub const kInitialSegmentSizeHighestBit: u8 = 11;
+}
+
+impl OutBuffer_u16 {
+    pub const kInitialSegmentSizeHighestBit: u8 = 11;
+}
+
+impl OutBuffer_u8 {
+    pub const kMaxSegmentSizeHighestBit: u8 = 15;
+}
+
+impl OutBuffer_u16 {
+    pub const kMaxSegmentSizeHighestBit: u8 = 15;
+}
+
+impl OutBuffer_u8 {
+    pub const kStackBufferSize: usize = 256;
+}
+
+impl OutBuffer_u16 {
+    pub const kStackBufferSize: usize = 256;
+}
+
+impl OutBuffer_u8 {
+    #[inline(never)]
+    pub unsafe fn Extend(this: *mut Self, min_size: usize) {
+        if Self::ZoneUsed(this) {
+            Vector_u8::Truncate(
+                ZoneList_Vector_u8::last(optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_)),
+                Self::CurSegmentLength(this),
+            );
+        } else {
+            (*this).stack_buffer_size_ = Self::StackBufferLength(this);
+            optional_Zone::emplace_a297(
+                &raw mut (*this).zone_,
+                &raw mut (*this).allocator_,
+                kJsonStringifierZoneName.p(),
+            );
+            optional_ZoneList_Vector_u8::emplace_i32_Zone_ptr_0(
+                &raw mut (*this).segments_,
+                &mut 1,
+                &mut optional_Zone::value(&raw mut (*this).zone_),
+            );
+        }
+        let new_segment_size: usize = min_size.max(Self::SegmentCapacity(
+            this,
+            ZoneList_Vector_u8::length(optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_)) as usize,
+        ));
+        ZoneList_Vector_u8::Add(
+            optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_),
+            &Zone::AllocateVector_u8_u8_array(optional_Zone::op_arrow(&raw mut (*this).zone_), new_segment_size),
+            optional_Zone::value(&raw mut (*this).zone_),
+        );
+        (*this).cur_ =
+            (*ZoneList_Vector_u8::last(optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_))).begin();
+        (*this).segment_end_ =
+            (*ZoneList_Vector_u8::last(optional_ZoneList_Vector_u8::op_arrow(&raw mut (*this).segments_))).end();
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline(never)]
+    pub unsafe fn Extend(this: *mut Self, min_size: usize) {
+        if Self::ZoneUsed(this) {
+            Vector_u16::Truncate(
+                ZoneList_Vector_u16::last(optional_ZoneList_Vector_u16::op_arrow(&raw mut (*this).segments_)),
+                Self::CurSegmentLength(this),
+            );
+        } else {
+            (*this).stack_buffer_size_ = Self::StackBufferLength(this);
+            optional_Zone::emplace_a297(
+                &raw mut (*this).zone_,
+                &raw mut (*this).allocator_,
+                kJsonStringifierZoneName.p(),
+            );
+            optional_ZoneList_Vector_u16::emplace_i32_Zone_ptr_0(
+                &raw mut (*this).segments_,
+                &mut 1,
+                &mut optional_Zone::value(&raw mut (*this).zone_),
+            );
+        }
+        let new_segment_size: usize = min_size.max(Self::SegmentCapacity(
+            this,
+            ZoneList_Vector_u16::length(optional_ZoneList_Vector_u16::op_arrow(&raw mut (*this).segments_)) as usize,
+        ));
+        ZoneList_Vector_u16::Add(
+            optional_ZoneList_Vector_u16::op_arrow(&raw mut (*this).segments_),
+            &Zone::AllocateVector_u16_u16_array(optional_Zone::op_arrow(&raw mut (*this).zone_), new_segment_size),
+            optional_Zone::value(&raw mut (*this).zone_),
+        );
+        (*this).cur_ =
+            (*ZoneList_Vector_u16::last(optional_ZoneList_Vector_u16::op_arrow(&raw mut (*this).segments_))).begin();
+        (*this).segment_end_ =
+            (*ZoneList_Vector_u16::last(optional_ZoneList_Vector_u16::op_arrow(&raw mut (*this).segments_))).end();
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline(always)]
+    pub unsafe fn SegmentFreeChars(this: *const Self) -> usize {
+        rt::ptr_diff((*this).segment_end_, (*this).cur_) as usize
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline(always)]
+    pub unsafe fn SegmentFreeChars(this: *const Self) -> usize {
+        rt::ptr_diff((*this).segment_end_, (*this).cur_) as usize
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline(always)]
+    pub unsafe fn StackBufferLength(this: *const Self) -> usize {
+        rt::ptr_diff((*this).cur_, &raw const (*this).stack_buffer_ as *const u8) as usize
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline(always)]
+    pub unsafe fn StackBufferLength(this: *const Self) -> usize {
+        rt::ptr_diff((*this).cur_, &raw const (*this).stack_buffer_ as *const u16) as usize
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline(always)]
+    pub unsafe fn CurSegmentLength(this: *const Self) -> usize {
+        rt::ptr_diff(
+            (*this).cur_,
+            (*ZoneList_Vector_u8::last(optional_ZoneList_Vector_u8::op_arrow_const(&raw const (*this).segments_)))
+                .begin(),
+        ) as usize
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline(always)]
+    pub unsafe fn CurSegmentLength(this: *const Self) -> usize {
+        rt::ptr_diff(
+            (*this).cur_,
+            (*ZoneList_Vector_u16::last(optional_ZoneList_Vector_u16::op_arrow_const(&raw const (*this).segments_)))
+                .begin(),
+        ) as usize
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline(always)]
+    pub unsafe fn SegmentCapacity(this: *mut Self, segment: usize) -> usize {
+        1u32.wrapping_shl(
+            segment
+                .wrapping_add(Self::kInitialSegmentSizeHighestBit as usize)
+                .min(Self::kMaxSegmentSizeHighestBit as usize) as u32,
+        ) as usize
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline(always)]
+    pub unsafe fn SegmentCapacity(this: *mut Self, segment: usize) -> usize {
+        1u32.wrapping_shl(
+            segment
+                .wrapping_add(Self::kInitialSegmentSizeHighestBit as usize)
+                .min(Self::kMaxSegmentSizeHighestBit as usize) as u32,
+        ) as usize
+    }
+}
+
+impl OutBuffer_u8 {
+    #[inline(always)]
+    pub unsafe fn ZoneUsed(this: *const Self) -> bool {
+        __optional_storage_base_Zone::has_value(&raw const (*this).zone_.base.base.base.base.base)
+    }
+}
+
+impl OutBuffer_u16 {
+    #[inline(always)]
+    pub unsafe fn ZoneUsed(this: *const Self) -> bool {
+        __optional_storage_base_Zone::has_value(&raw const (*this).zone_.base.base.base.base.base)
+    }
+}
+
+pub type FastJsonStringifierResult = u32;
+pub const SUCCESS: FastJsonStringifierResult = 0;
+pub const JS_OBJECT: FastJsonStringifierResult = 1;
+pub const JS_ARRAY: FastJsonStringifierResult = 2;
+pub const UNDEFINED: FastJsonStringifierResult = 3;
+pub const CHANGE_ENCODING: FastJsonStringifierResult = 4;
+pub const SLOW_PATH: FastJsonStringifierResult = 5;
+pub const EXCEPTION: FastJsonStringifierResult = 6;
+
+pub type FastJsonStringifierObjectKeyResult = u8;
+pub mod fast_json_stringifier_object_key_result {
+    pub const kSuccess: u8 = 0;
+    pub const kChangeEncoding: u8 = 1;
+    pub const kSlowKey: u8 = 2;
+    pub const kSlowPath: u8 = 3;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContinuationRecord {
+    pub type_: ContinuationRecord_Type,
+    pub object_: Tagged_a5ac,
+    pub bytes: [u64; 2],
+}
+
+impl ContinuationRecord {
+    #[inline(always)]
+    pub unsafe fn js_array_(&self) -> *mut ContinuationRecord_Union_Struct_2186 {
+        (&raw const *self as *mut u8).add(16) as *mut ContinuationRecord_Union_Struct_2186
+    }
+
+    #[inline(always)]
+    pub unsafe fn js_object_(&self) -> *mut ContinuationRecord_Union_Struct_2190 {
+        (&raw const *self as *mut u8).add(16) as *mut ContinuationRecord_Union_Struct_2190
+    }
+
+    #[inline(always)]
+    pub unsafe fn object_key_(&self) -> *mut ContinuationRecord_Union_Struct_2197 {
+        (&raw const *self as *mut u8).add(16) as *mut ContinuationRecord_Union_Struct_2197
+    }
+}
+
+pub type ContinuationRecord_Type = u32;
+impl ContinuationRecord {
+    pub const kObject: ContinuationRecord_Type = 0;
+    pub const kArray: ContinuationRecord_Type = 1;
+    pub const kObjectResume_FastIterable: ContinuationRecord_Type = 2;
+    pub const kObjectResume_SlowIterable: ContinuationRecord_Type = 3;
+    pub const kObjectResume_Uninitialized: ContinuationRecord_Type = 4;
+    pub const kArrayResume: ContinuationRecord_Type = 5;
+    pub const kArrayResume_Holey: ContinuationRecord_Type = 6;
+    pub const kArrayResume_WithInterrupts: ContinuationRecord_Type = 7;
+    pub const kArrayResume_Holey_WithInterrupts: ContinuationRecord_Type = 8;
+    pub const kSimpleObject: ContinuationRecord_Type = 9;
+    pub const kObjectKey: ContinuationRecord_Type = 10;
+
+    #[inline]
+    pub unsafe fn ForSimpleObject(obj: Tagged_JSAny) -> Self {
+        Self::new_u32(Self::kSimpleObject, Tagged_a5ac::new_JSAny(obj), 0, 0)
+    }
+
+    #[inline]
+    pub unsafe fn ForJSAny(obj: Tagged_JSAny, result: FastJsonStringifierResult) -> Self {
+        Self::new_u32(Self::ContinuationTypeFromResult(result), Tagged_a5ac::new_JSAny(obj), 0, 0)
+    }
+
+    #[inline]
+    pub unsafe fn ForJSArray(obj: Tagged_JSAny) -> Self {
+        Self::new_u32(Self::kArray, Tagged_a5ac::new_JSAny(obj), 0, 0)
+    }
+
+    #[inline]
+    pub unsafe fn ForJSArrayResume_3_0(obj: Tagged_FixedArrayBase, index: u32, length: u32) -> Self {
+        Self::new_u32(Self::kArrayResume_Holey, Tagged_a5ac::new_FixedArrayBase(obj), index, length)
+    }
+
+    #[inline]
+    pub unsafe fn ForJSArrayResume_3_1(obj: Tagged_FixedArrayBase, index: u32, length: u32) -> Self {
+        Self::new_u32(Self::kArrayResume_Holey_WithInterrupts, Tagged_a5ac::new_FixedArrayBase(obj), index, length)
+    }
+
+    #[inline]
+    pub unsafe fn ForJSArrayResume_2_0(obj: Tagged_FixedArrayBase, index: u32, length: u32) -> Self {
+        Self::new_u32(Self::kArrayResume, Tagged_a5ac::new_FixedArrayBase(obj), index, length)
+    }
+
+    #[inline]
+    pub unsafe fn ForJSArrayResume_2_1(obj: Tagged_FixedArrayBase, index: u32, length: u32) -> Self {
+        Self::new_u32(Self::kArrayResume_WithInterrupts, Tagged_a5ac::new_FixedArrayBase(obj), index, length)
+    }
+
+    #[inline]
+    pub unsafe fn ForJSObject(obj: Tagged_JSAny) -> Self {
+        Self::new_u16(Self::kObject, Tagged_a5ac::new_JSAny(obj), 0, 0, 0, 0, Tagged_DescriptorArray::new())
+    }
+
+    #[inline]
+    pub unsafe fn ForJSObjectResume_0(
+        obj: Tagged_JSAny,
+        descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+    ) -> Self {
+        let mut type_: ContinuationRecord_Type = 0;
+        match 0 as DescriptorArray_FastIterableState {
+            descriptor_array_fast_iterable_state::kJsonFast => {
+                type_ = Self::kObjectResume_FastIterable;
+            }
+            descriptor_array_fast_iterable_state::kJsonSlow => {
+                type_ = Self::kObjectResume_SlowIterable;
+            }
+            descriptor_array_fast_iterable_state::kUnknown => {
+                type_ = Self::kObjectResume_Uninitialized;
+            }
+            _ => {}
+        }
+        Self::new_u16(
+            type_,
+            Tagged_a5ac::new_JSAny(obj),
+            descriptor_idx,
+            nof_descriptors,
+            in_object_properties,
+            in_object_properties_start,
+            descriptors,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn ForJSObjectResume_1(
+        obj: Tagged_JSAny,
+        descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+    ) -> Self {
+        let mut type_: ContinuationRecord_Type = 0;
+        match 1 as DescriptorArray_FastIterableState {
+            descriptor_array_fast_iterable_state::kJsonFast => {
+                type_ = Self::kObjectResume_FastIterable;
+            }
+            descriptor_array_fast_iterable_state::kJsonSlow => {
+                type_ = Self::kObjectResume_SlowIterable;
+            }
+            descriptor_array_fast_iterable_state::kUnknown => {
+                type_ = Self::kObjectResume_Uninitialized;
+            }
+            _ => {}
+        }
+        Self::new_u16(
+            type_,
+            Tagged_a5ac::new_JSAny(obj),
+            descriptor_idx,
+            nof_descriptors,
+            in_object_properties,
+            in_object_properties_start,
+            descriptors,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn ForJSObjectResume_3(
+        obj: Tagged_JSAny,
+        descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+    ) -> Self {
+        let mut type_: ContinuationRecord_Type = 0;
+        match 3 as DescriptorArray_FastIterableState {
+            descriptor_array_fast_iterable_state::kJsonFast => {
+                type_ = Self::kObjectResume_FastIterable;
+            }
+            descriptor_array_fast_iterable_state::kJsonSlow => {
+                type_ = Self::kObjectResume_SlowIterable;
+            }
+            descriptor_array_fast_iterable_state::kUnknown => {
+                type_ = Self::kObjectResume_Uninitialized;
+            }
+            _ => {}
+        }
+        Self::new_u16(
+            type_,
+            Tagged_a5ac::new_JSAny(obj),
+            descriptor_idx,
+            nof_descriptors,
+            in_object_properties,
+            in_object_properties_start,
+            descriptors,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn ForObjectKey(key: Tagged_String_, comma: bool) -> Self {
+        Self::new(Self::kObjectKey, Tagged_a5ac::new_String_(key), comma)
+    }
+
+    #[inline]
+    pub unsafe fn type_(this: *const Self) -> ContinuationRecord_Type { (*this).type_ }
+
+    #[inline]
+    pub unsafe fn object(this: *const Self) -> Tagged_a5ac { (*this).object_ }
+
+    #[inline]
+    pub unsafe fn simple_object(this: *const Self) -> Tagged_JSAny {
+        Cast_JSAny_38f3((*this).object_, SourceLocation::CurrentIfDebug())
+    }
+
+    #[inline]
+    pub unsafe fn js_array(this: *const Self) -> Tagged_JSArray {
+        Cast_JSArray_4baf((*this).object_, SourceLocation::CurrentIfDebug())
+    }
+
+    #[inline]
+    pub unsafe fn array_elements(this: *const Self) -> Tagged_FixedArrayBase {
+        Cast_FixedArrayBase_1cc4((*this).object_, SourceLocation::CurrentIfDebug())
+    }
+
+    #[inline]
+    pub unsafe fn js_object(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_8ff6((*this).object_, SourceLocation::CurrentIfDebug())
+    }
+
+    #[inline]
+    pub unsafe fn object_key(this: *const Self) -> Tagged_String_ {
+        Cast_String__199b((*this).object_, SourceLocation::CurrentIfDebug())
+    }
+
+    #[inline]
+    pub unsafe fn array_index(this: *const Self) -> u32 { (*(*this).js_array_()).index }
+
+    #[inline]
+    pub unsafe fn array_length(this: *const Self) -> u32 { (*(*this).js_array_()).length }
+
+    #[inline]
+    pub unsafe fn object_descriptor_idx(this: *const Self) -> u16 { (*(*this).js_object_()).descriptor_idx }
+
+    #[inline]
+    pub unsafe fn object_nof_descriptors(this: *const Self) -> u16 { (*(*this).js_object_()).nof_descriptors }
+
+    #[inline]
+    pub unsafe fn object_in_object_properties(this: *const Self) -> u8 { (*(*this).js_object_()).in_object_properties }
+
+    #[inline]
+    pub unsafe fn object_in_object_properties_start(this: *const Self) -> u8 {
+        (*(*this).js_object_()).in_object_properties_start
+    }
+
+    #[inline]
+    pub unsafe fn object_descriptors(this: *const Self) -> Tagged_DescriptorArray {
+        (*(*this).js_object_()).descriptors
+    }
+
+    #[inline]
+    pub unsafe fn object_key_comma(this: *const Self) -> bool { (*(*this).object_key_()).comma }
+
+    #[inline]
+    pub unsafe fn new_u32(type_: ContinuationRecord_Type, obj: Tagged_a5ac, index: u32, length: u32) -> Self {
+        let mut this = Self { type_, object_: obj, bytes: [0; 2] };
+        *this.js_array_() = ContinuationRecord_Union_Struct_2186 { index, length };
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_u16(
+        type_: ContinuationRecord_Type,
+        obj: Tagged_a5ac,
+        descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+    ) -> Self {
+        let mut this = Self { type_, object_: obj, bytes: [0; 2] };
+        *this.js_object_() = ContinuationRecord_Union_Struct_2190 {
+            descriptor_idx,
+            nof_descriptors,
+            in_object_properties,
+            in_object_properties_start,
+            descriptors,
+        };
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new(type_: ContinuationRecord_Type, obj: Tagged_a5ac, comma: bool) -> Self {
+        let mut this = Self { type_, object_: obj, bytes: [0; 2] };
+        *this.object_key_() = ContinuationRecord_Union_Struct_2197 { comma };
+        this
+    }
+
+    #[inline]
+    pub unsafe fn ContinuationTypeFromResult(result: FastJsonStringifierResult) -> ContinuationRecord_Type {
+        (result as i32).wrapping_sub(1) as ContinuationRecord_Type
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContinuationRecord_Union_Struct_2186 {
+    pub index: u32,
+    pub length: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContinuationRecord_Union_Struct_2190 {
+    pub descriptor_idx: u16,
+    pub nof_descriptors: u16,
+    pub in_object_properties: u8,
+    pub in_object_properties_start: u8,
+    pub descriptors: Tagged_DescriptorArray,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContinuationRecord_Union_Struct_2197 {
+    pub comma: bool,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u8 {
+    pub isolate_: *mut Isolate,
+    pub buffer_: OutBuffer_u8,
+    pub stack_: SmallVector_ContinuationRecord_16,
+    pub initial_jsobject_proto_: Tagged_HeapObject,
+    pub initial_jsarray_proto_: Tagged_HeapObject,
+}
+
+impl rt::Destroy for FastJsonStringifier_u8 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut FastJsonStringifier_u8) { FastJsonStringifier_u8::dtor(this) }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        SmallVector_ContinuationRecord_16::dtor(&raw mut (*this).stack_);
+        OutBuffer_u8::dtor(&raw mut (*this).buffer_);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u16 {
+    pub isolate_: *mut Isolate,
+    pub buffer_: OutBuffer_u16,
+    pub stack_: SmallVector_ContinuationRecord_16,
+    pub initial_jsobject_proto_: Tagged_HeapObject,
+    pub initial_jsarray_proto_: Tagged_HeapObject,
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        SmallVector_ContinuationRecord_16::dtor(&raw mut (*this).stack_);
+        OutBuffer_u16::dtor(&raw mut (*this).buffer_);
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline]
+    pub unsafe fn ResultLength(this: *const Self) -> usize { OutBuffer_u8::length(&raw const (*this).buffer_) }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline]
+    pub unsafe fn ResultLength(this: *const Self) -> usize { OutBuffer_u16::length(&raw const (*this).buffer_) }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline]
+    pub unsafe fn CopyResultTo_u8(this: *mut Self, out_buffer: *mut u8) {
+        OutBuffer_u8::CopyTo_u8(&raw mut (*this).buffer_, out_buffer);
+    }
+
+    #[inline]
+    pub unsafe fn CopyResultTo_u16(this: *mut Self, out_buffer: *mut u16) {
+        OutBuffer_u8::CopyTo_u16(&raw mut (*this).buffer_, out_buffer);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline]
+    pub unsafe fn CopyResultTo_u16(this: *mut Self, out_buffer: *mut u16) {
+        OutBuffer_u16::CopyTo_u16(&raw mut (*this).buffer_, out_buffer);
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn SeparatorUnchecked(this: *mut Self, comma: bool) {
+        if comma {
+            Self::AppendCharacterUnchecked_i8(this, b',' as i8);
+        }
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn SeparatorUnchecked(this: *mut Self, comma: bool) {
+        if comma {
+            Self::AppendCharacterUnchecked_i8(this, b',' as i8);
+        }
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn Separator(this: *mut Self, comma: bool) {
+        if comma {
+            Self::AppendCharacter_i8(this, b',' as i8);
+        }
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn Separator(this: *mut Self, comma: bool) {
+        if comma {
+            Self::AppendCharacter_i8(this, b',' as i8);
+        }
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn EnsureCapacity(this: *mut Self, size: usize) -> bool {
+        OutBuffer_u8::EnsureCapacity(&raw mut (*this).buffer_, size)
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn EnsureCapacity(this: *mut Self, size: usize) -> bool {
+        OutBuffer_u16::EnsureCapacity(&raw mut (*this).buffer_, size)
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCharacterUnchecked_i8(this: *mut Self, c: i8) {
+        OutBuffer_u8::AppendCharacter_i8(&raw mut (*this).buffer_, c);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCharacterUnchecked_i8(this: *mut Self, c: i8) {
+        OutBuffer_u16::AppendCharacter_i8(&raw mut (*this).buffer_, c);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCharacterUnchecked_u16(this: *mut Self, c: u16) {
+        OutBuffer_u16::AppendCharacter_u16(&raw mut (*this).buffer_, c);
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCharacter_i8(this: *mut Self, c: i8) {
+        let ok = Self::EnsureCapacity(this, 1);
+        Self::AppendCharacterUnchecked_i8(this, c);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCharacter_i8(this: *mut Self, c: i8) {
+        let ok = Self::EnsureCapacity(this, 1);
+        Self::AppendCharacterUnchecked_i8(this, c);
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteralUnchecked_3(this: *mut Self, literal: *const [i8; 3]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 3 - 1;
+        let chars = literal as *const u8;
+        OutBuffer_u8::Append_u8(&raw mut (*this).buffer_, chars, length);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteralUnchecked_5(this: *mut Self, literal: *const [i8; 5]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 5 - 1;
+        let chars = literal as *const u8;
+        OutBuffer_u8::Append_u8(&raw mut (*this).buffer_, chars, length);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteralUnchecked_6(this: *mut Self, literal: *const [i8; 6]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 6 - 1;
+        let chars = literal as *const u8;
+        OutBuffer_u8::Append_u8(&raw mut (*this).buffer_, chars, length);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteralUnchecked_3(this: *mut Self, literal: *const [i8; 3]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 3 - 1;
+        let chars = literal as *const u8;
+        OutBuffer_u16::Append_u8(&raw mut (*this).buffer_, chars, length);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteralUnchecked_5(this: *mut Self, literal: *const [i8; 5]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 5 - 1;
+        let chars = literal as *const u8;
+        OutBuffer_u16::Append_u8(&raw mut (*this).buffer_, chars, length);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteralUnchecked_6(this: *mut Self, literal: *const [i8; 6]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 6 - 1;
+        let chars = literal as *const u8;
+        OutBuffer_u16::Append_u8(&raw mut (*this).buffer_, chars, length);
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_3(this: *mut Self, literal: *const [i8; 3]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 3 - 1;
+        let ok = Self::EnsureCapacity(this, length);
+        Self::AppendCStringLiteralUnchecked_3(this, literal);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_5(this: *mut Self, literal: *const [i8; 5]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 5 - 1;
+        let ok = Self::EnsureCapacity(this, length);
+        Self::AppendCStringLiteralUnchecked_5(this, literal);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_6(this: *mut Self, literal: *const [i8; 6]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 6 - 1;
+        let ok = Self::EnsureCapacity(this, length);
+        Self::AppendCStringLiteralUnchecked_6(this, literal);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_3(this: *mut Self, literal: *const [i8; 3]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 3 - 1;
+        let ok = Self::EnsureCapacity(this, length);
+        Self::AppendCStringLiteralUnchecked_3(this, literal);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_5(this: *mut Self, literal: *const [i8; 5]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 5 - 1;
+        let ok = Self::EnsureCapacity(this, length);
+        Self::AppendCStringLiteralUnchecked_5(this, literal);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendCStringLiteral_6(this: *mut Self, literal: *const [i8; 6]) {
+        // Note that the literal contains the zero char.
+        let length: usize = 6 - 1;
+        let ok = Self::EnsureCapacity(this, length);
+        Self::AppendCStringLiteralUnchecked_6(this, literal);
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCStringUnchecked_usize(this: *mut Self, chars: *const i8, len: usize) {
+        OutBuffer_u8::Append_u8(&raw mut (*this).buffer_, chars as *const u8, len);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCStringUnchecked_usize(this: *mut Self, chars: *const i8, len: usize) {
+        OutBuffer_u16::Append_u8(&raw mut (*this).buffer_, chars as *const u8, len);
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCStringUnchecked(this: *mut Self, chars: *const i8) {
+        Self::AppendCStringUnchecked_usize(this, chars, rt::strlen(chars));
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCStringUnchecked(this: *mut Self, chars: *const i8) {
+        Self::AppendCStringUnchecked_usize(this, chars, rt::strlen(chars));
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendStringUnchecked(this: *mut Self, str_: string_view) {
+        Self::AppendCStringUnchecked_usize(this, str_.__Cr_data_const_6cc5d(), str_.length());
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendCString(this: *mut Self, chars: *const i8, len: usize) -> FastJsonStringifierResult {
+        if !Self::EnsureCapacity(this, len) {
+            return SLOW_PATH;
+        }
+        Self::AppendCStringUnchecked_usize(this, chars, len);
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendCString(this: *mut Self, chars: *const i8, len: usize) -> FastJsonStringifierResult {
+        if !Self::EnsureCapacity(this, len) {
+            return SLOW_PATH;
+        }
+        Self::AppendCStringUnchecked_usize(this, chars, len);
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendString(this: *mut Self, str_: string_view) -> FastJsonStringifierResult {
+        Self::AppendCString(this, str_.__Cr_data_const_6cc5d(), str_.length())
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendString(this: *mut Self, str_: string_view) -> FastJsonStringifierResult {
+        Self::AppendCString(this, str_.__Cr_data_const_6cc5d(), str_.length())
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    pub const kGlobalInterruptBudget: u32 = 200000;
+}
+
+impl FastJsonStringifier_u16 {
+    pub const kGlobalInterruptBudget: u32 = 200000;
+}
+
+impl FastJsonStringifier_u8 {
+    pub const kArrayInterruptLength: u32 = 4000;
+}
+
+impl FastJsonStringifier_u16 {
+    pub const kArrayInterruptLength: u32 = 4000;
+}
+
+#[inline(always)]
+pub unsafe fn CanFastSerializeJSArrayFastPath(
+    object: Tagged_JSArray,
+    initial_proto: Tagged_HeapObject,
+    isolate: *mut Isolate,
+) -> bool {
+    // Check if the prototype is the initial array prototype without interesting
+    // properties (toJSON).
+    let map = HeapObject::map(&raw const (*object.op_arrow()).base.base.base);
+    if Map::may_have_interesting_properties(map.op_arrow()) {
+        return false;
+    }
+    let proto = Map::prototype(map.op_arrow()).base;
+    // Note: This will also fail for sub-objects in different native contexts.
+    // This should be rare and bailing-out to the slow-path is fine.
+    proto.base.op_eq_1_usize(initial_proto.base)
+}
+
+#[inline(always)]
+pub unsafe fn CanFastSerializeJSObjectFastPath(
+    object: Tagged_JSObject,
+    initial_proto: Tagged_HeapObject,
+    map: Tagged_Map,
+    isolate: *mut Isolate,
+) -> bool {
+    if IsCustomElementsReceiverMap(map) {
+        return false;
+    }
+    if !JSReceiver::HasFastProperties(object.op_arrow() as *const JSReceiver) {
+        return false;
+    }
+    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
+    let elements = JSObject::elements(object.op_arrow());
+    if elements.base.base.op_ne_1_usize(roots.empty_fixed_array().base.base.base)
+        && elements.base.base.op_ne_1_usize(roots.empty_slow_element_dictionary().base.base.base)
+    {
+        return false;
+    }
+    if Map::may_have_interesting_properties(map.op_arrow()) {
+        return false;
+    }
+    let proto = Map::prototype(map.op_arrow()).base;
+    // Note: This will also fail for sub-objects in different native contexts.
+    // This should be rare and bailing-out to the slow-path is fine.
+    proto.base.op_eq_1_usize(initial_proto.base)
+}
+
+impl FastJsonStringifier_u8 {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate_ = isolate;
+        OutBuffer_u8::ctor(&raw mut (*this).buffer_, Isolate::allocator(isolate));
+        SmallVector_ContinuationRecord_16::ctor(&raw mut (*this).stack_);
+        (*this).initial_jsobject_proto_ = Tagged_HeapObject::new();
+        (*this).initial_jsarray_proto_ = Tagged_HeapObject::new();
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
+        (*this).isolate_ = isolate;
+        OutBuffer_u16::ctor(&raw mut (*this).buffer_, Isolate::allocator(isolate));
+        SmallVector_ContinuationRecord_16::ctor(&raw mut (*this).stack_);
+        (*this).initial_jsobject_proto_ = Tagged_HeapObject::new();
+        (*this).initial_jsarray_proto_ = Tagged_HeapObject::new();
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn SerializeSmi(this: *mut Self, object: Tagged_Smi) {
+        // sizeof(string) includes \0.
+        rt::large!(chars, [i8; 11]);
+        let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u8_SerializeSmi_kBufferSize as usize);
+        let str_ = IntToStringView(object.value(), buffer);
+        let result = Self::AppendString(this, str_);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn SerializeSmi(this: *mut Self, object: Tagged_Smi) {
+        // sizeof(string) includes \0.
+        rt::large!(chars, [i8; 11]);
+        let buffer = Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u16_SerializeSmi_kBufferSize as usize);
+        let str_ = IntToStringView(object.value(), buffer);
+        let result = Self::AppendString(this, str_);
+    }
+}
+
+// sizeof(string) includes \0.
+pub const FastJsonStringifier_u8_SerializeSmi_kBufferSize: u32 = (size_of::<[i8; 12]>() - 1) as u32;
+
+pub const FastJsonStringifier_u16_SerializeSmi_kBufferSize: u32 = (size_of::<[i8; 12]>() - 1) as u32;
+
+impl FastJsonStringifier_u8 {
+    pub unsafe fn SerializeDouble(this: *mut Self, number: f64) {
+        if isinf_f64(number) || isnan_f64(number) {
+            Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return;
+        }
+        rt::large!(chars, [i8; 100]);
+        let buffer =
+            Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u8_SerializeDouble_kBufferSize as usize);
+        let str_ = DoubleToStringView(number, buffer);
+        let result = Self::AppendString(this, str_);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn SerializeDouble(this: *mut Self, number: f64) {
+        if isinf_f64(number) || isnan_f64(number) {
+            Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return;
+        }
+        rt::large!(chars, [i8; 100]);
+        let buffer =
+            Vector_i8::new_i8_ptr(chars as *mut i8, FastJsonStringifier_u16_SerializeDouble_kBufferSize as usize);
+        let str_ = DoubleToStringView(number, buffer);
+        let result = Self::AppendString(this, str_);
+    }
+}
+
+pub const FastJsonStringifier_u16_SerializeDouble_kBufferSize: u32 = 100;
+
+pub const FastJsonStringifier_u8_SerializeDouble_kBufferSize: u32 = 100;
+
+impl FastJsonStringifier_u8 {
+    pub unsafe fn SerializeObjectKey_0(
+        this: *mut Self,
+        key: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        // This is slightly faster than the switch over instance types.
+        let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+        let map = HeapObject::map(&raw const (*key.op_arrow()).base.base.base);
+        if map.base.base.op_eq_1_usize(roots.internalized_one_byte_string_map().base.base.base) {
+            Self::SerializeObjectKey_SeqOneByteString_0(this, key, comma, no_gc)
+        } else if map.base.base.op_eq_1_usize(roots.external_internalized_one_byte_string_map().base.base.base)
+            || map.base.base.op_eq_1_usize(roots.uncached_external_internalized_one_byte_string_map().base.base.base)
+        {
+            Self::SerializeObjectKey_ExternalOneByteString_0(this, key, comma, no_gc)
+        } else {
+            // no_escaping implies that all keys are one-byte.
+            fast_json_stringifier_object_key_result::kChangeEncoding
+        }
+    }
+
+    pub unsafe fn SerializeObjectKey_1(
+        this: *mut Self,
+        key: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        // This is slightly faster than the switch over instance types.
+        let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+        let map = HeapObject::map(&raw const (*key.op_arrow()).base.base.base);
+        if map.base.base.op_eq_1_usize(roots.internalized_one_byte_string_map().base.base.base) {
+            Self::SerializeObjectKey_SeqOneByteString_1(this, key, comma, no_gc)
+        } else if map.base.base.op_eq_1_usize(roots.external_internalized_one_byte_string_map().base.base.base)
+            || map.base.base.op_eq_1_usize(roots.uncached_external_internalized_one_byte_string_map().base.base.base)
+        {
+            Self::SerializeObjectKey_ExternalOneByteString_1(this, key, comma, no_gc)
+        } else {
+            // no_escaping implies that all keys are one-byte.
+            rt::fatal!(V8_Fatal, c"unreachable code")
+        }
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn SerializeObjectKey_0(
+        this: *mut Self,
+        key: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        // This is slightly faster than the switch over instance types.
+        let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+        let map = HeapObject::map(&raw const (*key.op_arrow()).base.base.base);
+        if map.base.base.op_eq_1_usize(roots.internalized_one_byte_string_map().base.base.base) {
+            return Self::SerializeObjectKey_SeqOneByteString_0(this, key, comma, no_gc);
+        } else if map.base.base.op_eq_1_usize(roots.external_internalized_one_byte_string_map().base.base.base)
+            || map.base.base.op_eq_1_usize(roots.uncached_external_internalized_one_byte_string_map().base.base.base)
+        {
+            return Self::SerializeObjectKey_ExternalOneByteString_0(this, key, comma, no_gc);
+        } else if map.base.base.op_eq_1_usize(roots.internalized_two_byte_string_map().base.base.base) {
+            return Self::SerializeObjectKey_SeqTwoByteString_0(this, key, comma, no_gc);
+        } else if map.base.base.op_eq_1_usize(roots.external_internalized_two_byte_string_map().base.base.base)
+            || map.base.base.op_eq_1_usize(roots.uncached_external_internalized_two_byte_string_map().base.base.base)
+        {
+            return Self::SerializeObjectKey_ExternalTwoByteString_0(this, key, comma, no_gc);
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    pub unsafe fn SerializeObjectKey_1(
+        this: *mut Self,
+        key: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        // This is slightly faster than the switch over instance types.
+        let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+        let map = HeapObject::map(&raw const (*key.op_arrow()).base.base.base);
+        if map.base.base.op_eq_1_usize(roots.internalized_one_byte_string_map().base.base.base) {
+            return Self::SerializeObjectKey_SeqOneByteString_1(this, key, comma, no_gc);
+        } else if map.base.base.op_eq_1_usize(roots.external_internalized_one_byte_string_map().base.base.base)
+            || map.base.base.op_eq_1_usize(roots.uncached_external_internalized_one_byte_string_map().base.base.base)
+        {
+            return Self::SerializeObjectKey_ExternalOneByteString_1(this, key, comma, no_gc);
+        } else if map.base.base.op_eq_1_usize(roots.internalized_two_byte_string_map().base.base.base) {
+            return Self::SerializeObjectKey_SeqTwoByteString_1(this, key, comma, no_gc);
+        } else if map.base.base.op_eq_1_usize(roots.external_internalized_two_byte_string_map().base.base.base)
+            || map.base.base.op_eq_1_usize(roots.uncached_external_internalized_two_byte_string_map().base.base.base)
+        {
+            return Self::SerializeObjectKey_ExternalTwoByteString_1(this, key, comma, no_gc);
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+// The worst case length of an escaped character is 6. Shifting the string
+// length left by 3 is a more pessimistic estimate, but faster to calculate.
+pub unsafe fn MaxEscapedStringLength(length: usize) -> usize { length << 3 }
+
+impl FastJsonStringifier_u8 {
+    pub unsafe fn SerializeObjectKey_ExternalOneByteString_0(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_5bac(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = ExternalOneByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let mut max_length: usize = MaxEscapedStringLength(length as usize);
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        let needs_escaping = Self::AppendString_u8(this, chars, length as usize, no_gc);
+        let result: FastJsonStringifierObjectKeyResult = if size_of::<u8>() == 1 && !needs_escaping {
+            fast_json_stringifier_object_key_result::kSuccess
+        } else {
+            fast_json_stringifier_object_key_result::kSlowKey
+        };
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_ExternalOneByteString_1(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_5bac(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = ExternalOneByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let mut max_length: usize = length as usize;
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendStringNoEscapes_u8(this, chars, length as usize, *no_gc);
+        let result: FastJsonStringifierObjectKeyResult = fast_json_stringifier_object_key_result::kSuccess;
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_SeqOneByteString_0(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_SeqOneByteString_String__Tagged(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = SeqOneByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let mut max_length: usize = MaxEscapedStringLength(length as usize);
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        let needs_escaping = Self::AppendString_u8(this, chars, length as usize, no_gc);
+        let result: FastJsonStringifierObjectKeyResult = if size_of::<u8>() == 1 && !needs_escaping {
+            fast_json_stringifier_object_key_result::kSuccess
+        } else {
+            fast_json_stringifier_object_key_result::kSlowKey
+        };
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_SeqOneByteString_1(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_SeqOneByteString_String__Tagged(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = SeqOneByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let mut max_length: usize = length as usize;
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendStringNoEscapes_u8(this, chars, length as usize, *no_gc);
+        let result: FastJsonStringifierObjectKeyResult = fast_json_stringifier_object_key_result::kSuccess;
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn SerializeObjectKey_ExternalOneByteString_0(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_5bac(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = ExternalOneByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let mut max_length: usize = MaxEscapedStringLength(length as usize);
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        let needs_escaping = Self::AppendString_u8(this, chars, length as usize, no_gc);
+        let result: FastJsonStringifierObjectKeyResult = if size_of::<u8>() == 1 && !needs_escaping {
+            fast_json_stringifier_object_key_result::kSuccess
+        } else {
+            fast_json_stringifier_object_key_result::kSlowKey
+        };
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_ExternalOneByteString_1(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_5bac(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = ExternalOneByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let mut max_length: usize = length as usize;
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendStringNoEscapes_u8(this, chars, length as usize, *no_gc);
+        let result: FastJsonStringifierObjectKeyResult = fast_json_stringifier_object_key_result::kSuccess;
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_ExternalTwoByteString_0(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_a7d1(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u16 = ExternalTwoByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let mut max_length: usize = MaxEscapedStringLength(length as usize);
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        let needs_escaping = Self::AppendString_u16(this, chars, length as usize, no_gc);
+        let result: FastJsonStringifierObjectKeyResult = if size_of::<u16>() == 1 && !needs_escaping {
+            fast_json_stringifier_object_key_result::kSuccess
+        } else {
+            fast_json_stringifier_object_key_result::kSlowKey
+        };
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_ExternalTwoByteString_1(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_a7d1(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u16 = ExternalTwoByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let mut max_length: usize = length as usize;
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendStringNoEscapes_u16(this, chars, length as usize, *no_gc);
+        let result: FastJsonStringifierObjectKeyResult = fast_json_stringifier_object_key_result::kSuccess;
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_SeqOneByteString_0(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_SeqOneByteString_String__Tagged(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = SeqOneByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let mut max_length: usize = MaxEscapedStringLength(length as usize);
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        let needs_escaping = Self::AppendString_u8(this, chars, length as usize, no_gc);
+        let result: FastJsonStringifierObjectKeyResult = if size_of::<u8>() == 1 && !needs_escaping {
+            fast_json_stringifier_object_key_result::kSuccess
+        } else {
+            fast_json_stringifier_object_key_result::kSlowKey
+        };
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_SeqOneByteString_1(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_SeqOneByteString_String__Tagged(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = SeqOneByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let mut max_length: usize = length as usize;
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendStringNoEscapes_u8(this, chars, length as usize, *no_gc);
+        let result: FastJsonStringifierObjectKeyResult = fast_json_stringifier_object_key_result::kSuccess;
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_SeqTwoByteString_0(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_SeqTwoByteString_String__Tagged(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u16 = SeqTwoByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let mut max_length: usize = MaxEscapedStringLength(length as usize);
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        let needs_escaping = Self::AppendString_u16(this, chars, length as usize, no_gc);
+        let result: FastJsonStringifierObjectKeyResult = if size_of::<u16>() == 1 && !needs_escaping {
+            fast_json_stringifier_object_key_result::kSuccess
+        } else {
+            fast_json_stringifier_object_key_result::kSlowKey
+        };
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+
+    pub unsafe fn SerializeObjectKey_SeqTwoByteString_1(
+        this: *mut Self,
+        obj: Tagged_String_,
+        comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierObjectKeyResult {
+        let string = Cast_SeqTwoByteString_String__Tagged(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u16 = SeqTwoByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let mut max_length: usize = length as usize;
+        max_length = max_length.wrapping_add(4);
+        if !Self::EnsureCapacity(this, max_length) {
+            return fast_json_stringifier_object_key_result::kSlowPath;
+        }
+        Self::SeparatorUnchecked(this, comma);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendStringNoEscapes_u16(this, chars, length as usize, *no_gc);
+        let result: FastJsonStringifierObjectKeyResult = fast_json_stringifier_object_key_result::kSuccess;
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendCharacterUnchecked_i8(this, b':' as i8);
+        result
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn SerializeString_ExternalOneByteString(
+        this: *mut Self,
+        obj: Tagged_HeapObject,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let string = Cast_5651(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = ExternalOneByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let max_length: usize = MaxEscapedStringLength(length as usize).wrapping_add(2);
+        if !Self::EnsureCapacity(this, max_length) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendString_u8(this, chars, length as usize, no_gc);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString_ExternalTwoByteString(
+        this: *mut Self,
+        obj: Tagged_HeapObject,
+        no_gc: DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        CHANGE_ENCODING
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString_SeqOneByteString(
+        this: *mut Self,
+        obj: Tagged_HeapObject,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let string = Cast_SeqOneByteString_e97b(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = SeqOneByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let max_length: usize = MaxEscapedStringLength(length as usize).wrapping_add(2);
+        if !Self::EnsureCapacity(this, max_length) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendString_u8(this, chars, length as usize, no_gc);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString_SeqTwoByteString(
+        this: *mut Self,
+        obj: Tagged_HeapObject,
+        no_gc: DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        CHANGE_ENCODING
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn SerializeString_ExternalOneByteString(
+        this: *mut Self,
+        obj: Tagged_HeapObject,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let string = Cast_5651(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = ExternalOneByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let max_length: usize = MaxEscapedStringLength(length as usize).wrapping_add(2);
+        if !Self::EnsureCapacity(this, max_length) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendString_u8(this, chars, length as usize, no_gc);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString_ExternalTwoByteString(
+        this: *mut Self,
+        obj: Tagged_HeapObject,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let string = Cast_b925(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u16 = ExternalTwoByteString::GetChars(string.op_arrow());
+        let length = String_::length(&raw const (*string.op_arrow()).base.base.base);
+        let max_length: usize = MaxEscapedStringLength(length as usize).wrapping_add(2);
+        if !Self::EnsureCapacity(this, max_length) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendString_u16(this, chars, length as usize, no_gc);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString_SeqOneByteString(
+        this: *mut Self,
+        obj: Tagged_HeapObject,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let string = Cast_SeqOneByteString_e97b(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u8 = SeqOneByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let max_length: usize = MaxEscapedStringLength(length as usize).wrapping_add(2);
+        if !Self::EnsureCapacity(this, max_length) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendString_u8(this, chars, length as usize, no_gc);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeString_SeqTwoByteString(
+        this: *mut Self,
+        obj: Tagged_HeapObject,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let string = Cast_SeqTwoByteString_d8cb(obj, SourceLocation::CurrentIfDebug());
+        let chars: *const u16 = SeqTwoByteString::GetChars(string.op_arrow(), *no_gc);
+        let length = String_::length(&raw const (*string.op_arrow()).base.base);
+        let max_length: usize = MaxEscapedStringLength(length as usize).wrapping_add(2);
+        if !Self::EnsureCapacity(this, max_length) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        Self::AppendString_u16(this, chars, length as usize, no_gc);
+        Self::AppendCharacterUnchecked_i8(this, b'"' as i8);
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    pub unsafe fn TrySerializeSimpleObject(this: *mut Self, object: Tagged_JSAny) -> FastJsonStringifierResult {
+        let no_gc = DisallowGarbageCollection::new();
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        if IsSmi_Tagged_Object(object.base) {
+            Self::SerializeSmi(this, Cast_Smi_JSAny_Tagged(object, SourceLocation::CurrentIfDebug()));
+            return SUCCESS;
+        }
+        let obj = Cast_HeapObject_JSAny_Tagged(object, SourceLocation::CurrentIfDebug());
+        let map = HeapObject::map(obj.op_arrow());
+        let instance_type = Map::instance_type(map.op_arrow());
+        match instance_type {
+            INTERNALIZED_ONE_BYTE_STRING_TYPE | SEQ_ONE_BYTE_STRING_TYPE => {
+                Self::SerializeString_SeqOneByteString(this, obj, &raw const no_gc)
+            }
+            EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+            | UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+            | EXTERNAL_ONE_BYTE_STRING_TYPE
+            | UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+                Self::SerializeString_ExternalOneByteString(this, obj, &raw const no_gc)
+            }
+            THIN_ONE_BYTE_STRING_TYPE => {
+                let actual = Tagged_String_::new_InternalizedString(ThinString::actual(
+                    Cast_ThinString_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
+                ));
+                if IsExternalString_Tagged_HeapObject(actual.base) {
+                    Self::SerializeString_ExternalOneByteString(this, actual.base, &raw const no_gc)
+                } else {
+                    Self::SerializeString_SeqOneByteString(this, actual.base, &raw const no_gc)
+                }
+            }
+            INTERNALIZED_TWO_BYTE_STRING_TYPE | SEQ_TWO_BYTE_STRING_TYPE => {
+                Self::SerializeString_SeqTwoByteString(this, obj, no_gc)
+            }
+            EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+            | UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+            | EXTERNAL_TWO_BYTE_STRING_TYPE
+            | UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => Self::SerializeString_ExternalTwoByteString(this, obj, no_gc),
+            THIN_TWO_BYTE_STRING_TYPE => CHANGE_ENCODING,
+            HEAP_NUMBER_TYPE => {
+                Self::SerializeDouble(
+                    this,
+                    HeapNumber::value(
+                        Cast_HeapNumber_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    ),
+                );
+                SUCCESS
+            }
+            ODDBALL_TYPE => {
+                match Oddball::kind(Cast_Oddball_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
+                0 /* kFalse */ => {
+                    Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+                    SUCCESS
+                }
+                1 /* kTrue */ => {
+                    Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+                    SUCCESS
+                }
+                3 /* kNull */ => {
+                    Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                    SUCCESS
+                }
+                _ => UNDEFINED,
+            }
+            }
+            SYMBOL_TYPE => UNDEFINED,
+            JS_PRIMITIVE_WRAPPER_TYPE => Self::SerializeJSPrimitiveWrapper(
+                this,
+                Cast_4cba(obj, SourceLocation::CurrentIfDebug()),
+                &raw const no_gc,
+            ),
+            JS_OBJECT_TYPE => JS_OBJECT,
+            JS_ARRAY_TYPE => JS_ARRAY,
+            _ => SLOW_PATH,
+        }
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn TrySerializeSimpleObject(this: *mut Self, object: Tagged_JSAny) -> FastJsonStringifierResult {
+        let no_gc = DisallowGarbageCollection::new();
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        if IsSmi_Tagged_Object(object.base) {
+            Self::SerializeSmi(this, Cast_Smi_JSAny_Tagged(object, SourceLocation::CurrentIfDebug()));
+            return SUCCESS;
+        }
+        let obj = Cast_HeapObject_JSAny_Tagged(object, SourceLocation::CurrentIfDebug());
+        let map = HeapObject::map(obj.op_arrow());
+        let instance_type = Map::instance_type(map.op_arrow());
+        match instance_type {
+            INTERNALIZED_ONE_BYTE_STRING_TYPE | SEQ_ONE_BYTE_STRING_TYPE => {
+                Self::SerializeString_SeqOneByteString(this, obj, &raw const no_gc)
+            }
+            EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+            | UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE
+            | EXTERNAL_ONE_BYTE_STRING_TYPE
+            | UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
+                Self::SerializeString_ExternalOneByteString(this, obj, &raw const no_gc)
+            }
+            THIN_ONE_BYTE_STRING_TYPE => {
+                let actual = Tagged_String_::new_InternalizedString(ThinString::actual(
+                    Cast_ThinString_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
+                ));
+                if IsExternalString_Tagged_HeapObject(actual.base) {
+                    Self::SerializeString_ExternalOneByteString(this, actual.base, &raw const no_gc)
+                } else {
+                    Self::SerializeString_SeqOneByteString(this, actual.base, &raw const no_gc)
+                }
+            }
+            INTERNALIZED_TWO_BYTE_STRING_TYPE | SEQ_TWO_BYTE_STRING_TYPE => {
+                Self::SerializeString_SeqTwoByteString(this, obj, &raw const no_gc)
+            }
+            EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+            | UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE
+            | EXTERNAL_TWO_BYTE_STRING_TYPE
+            | UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
+                Self::SerializeString_ExternalTwoByteString(this, obj, &raw const no_gc)
+            }
+            THIN_TWO_BYTE_STRING_TYPE => {
+                let actual = Tagged_String_::new_InternalizedString(ThinString::actual(
+                    Cast_ThinString_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
+                ));
+                if IsExternalString_Tagged_HeapObject(actual.base) {
+                    Self::SerializeString_ExternalTwoByteString(this, actual.base, &raw const no_gc)
+                } else {
+                    Self::SerializeString_SeqTwoByteString(this, actual.base, &raw const no_gc)
+                }
+            }
+            HEAP_NUMBER_TYPE => {
+                Self::SerializeDouble(
+                    this,
+                    HeapNumber::value(
+                        Cast_HeapNumber_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow(),
+                    ),
+                );
+                SUCCESS
+            }
+            ODDBALL_TYPE => {
+                match Oddball::kind(Cast_Oddball_HeapObject_Tagged(obj, SourceLocation::CurrentIfDebug()).op_arrow()) as i32 {
+                0 /* kFalse */ => {
+                    Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+                    SUCCESS
+                }
+                1 /* kTrue */ => {
+                    Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+                    SUCCESS
+                }
+                3 /* kNull */ => {
+                    Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                    SUCCESS
+                }
+                _ => UNDEFINED,
+            }
+            }
+            SYMBOL_TYPE => UNDEFINED,
+            JS_PRIMITIVE_WRAPPER_TYPE => Self::SerializeJSPrimitiveWrapper(
+                this,
+                Cast_4cba(obj, SourceLocation::CurrentIfDebug()),
+                &raw const no_gc,
+            ),
+            JS_OBJECT_TYPE => JS_OBJECT,
+            JS_ARRAY_TYPE => JS_ARRAY,
+            _ => SLOW_PATH,
+        }
+    }
+}
+
+pub unsafe fn GetBuiltin(isolate: *mut Isolate, obj: Tagged_JSObject, name: DirectHandle_Name) -> Builtin {
+    let _handle_scope = rt::scoped(HandleScope::new(isolate));
+    let obj_handle = direct_handle_JSObject(obj, isolate);
+    let mut it = rt::room!(LookupIterator);
+    LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
+        &raw mut it,
+        isolate,
+        DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(obj_handle),
+        name,
+        DirectHandle_JSAny::new_JSObject_DirectHandle_JSObject(obj_handle),
+        LookupIterator::DEFAULT,
+    );
+    if !LookupIterator::IsFound(&raw const it) {
+        return builtin::NoBuiltinId;
+    }
+    if LookupIterator::state(&raw const it) as i32 != LookupIterator::DATA as i32 {
+        return builtin::NoBuiltinId;
+    }
+    let fun = DirectHandle_Object::new_Object(LookupIterator::GetDataValue(&raw const it, AllowAllocation::new(false)));
+    if !IsJSFunction(fun.op_deref()) {
+        return builtin::NoBuiltinId;
+    }
+    Code::builtin_id(
+        JSFunction::code(
+            Cast_JSFunction_Object_Tagged(fun.op_deref(), SourceLocation::CurrentIfDebug()).op_arrow(),
+            IsolateForSandbox::new_Isolate(isolate),
+        )
+        .op_arrow(),
+    )
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(never)]
+    pub unsafe fn SerializeJSPrimitiveWrapper(
+        this: *mut Self,
+        obj: Tagged_JSPrimitiveWrapper,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        // TODO(pthier): Consider extending IsStringWrapperToPrimitive to also cover
+        // toString() and all JSPrimitiveWrappers to avoid some of the checks here.
+        if MayHaveInterestingProperties((*this).isolate_, Tagged_JSReceiver::new_JSPrimitiveWrapper(obj)) {
+            return SLOW_PATH;
+        }
+        let raw = JSPrimitiveWrapper::value(obj.op_arrow());
+        if IsSymbol(raw.base) {
+            // Symbol object wrapper is treated as a regular object.
+            let map = HeapObject::map(&raw const (*obj.op_arrow()).base.base.base.base);
+            // Check that object has no own properties.
+            if !JSReceiver::HasFastProperties(&raw const (*obj.op_arrow()).base.base.base) {
+                return SLOW_PATH;
+            }
+            if Map::NumberOfOwnDescriptors(map.op_arrow()) != 0 {
+                return SLOW_PATH;
+            }
+            // Check that object has no elements.
+            let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+            let elements = JSObject::elements(&raw const (*obj.op_arrow()).base.base);
+            if elements.base.base.op_ne_1_usize(roots.empty_fixed_array().base.base.base)
+                && elements.base.base.op_ne_1_usize(roots.empty_slow_element_dictionary().base.base.base)
+            {
+                return SLOW_PATH;
+            }
+            Self::AppendCStringLiteral_3(this, c"{}".as_ptr() as *const [i8; 3]);
+            return SUCCESS;
+        } else if IsString(raw.base) {
+            if !Protectors::IsStringWrapperToPrimitiveIntact((*this).isolate_) {
+                return SLOW_PATH;
+            }
+            // We only fetch data properties in GetBuiltin, but GCMole doesn't know
+            // that and assumes GCs can happen.
+            // Check that toString() on the prototype chain is the expected builtin.
+            if GetBuiltin(
+                (*this).isolate_,
+                Tagged_JSObject::new_JSPrimitiveWrapper(obj),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::toString_string(Isolate::factory(
+                    (*this).isolate_,
+                )
+                    as *mut FactoryBase_Factory)),
+            ) != builtin::StringPrototypeToString
+            {
+                return SLOW_PATH;
+            }
+            let mut string = Cast_String__JSAny_Tagged(raw, SourceLocation::CurrentIfDebug());
+            loop {
+                let result = String_::DispatchToSpecificType_e6ea(
+                    string.op_arrow(),
+                    &mut Overload_Lambda_Lambda_2a24::new(
+                        FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2745 { no_gc, this_: this },
+                        FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2748 { no_gc, this_: this },
+                        FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2751 { no_gc, this_: this },
+                        FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2754 { no_gc, this_: this },
+                        FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2757 { string: &raw mut string },
+                        FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2763 { _empty: 0 },
+                        FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2764 { _empty: 0 },
+                    ),
+                );
+                if result as i32 != UNDEFINED as i32 {
+                    return result;
+                }
+            }
+        } else if IsNumber(raw.base) {
+            // We only fetch data properties in GetBuiltin, but GCMole doesn't know
+            // that and assumes GCs can happen.
+            // Check that valueOf() on the prototype chain is the expected builtin.
+            if GetBuiltin(
+                (*this).isolate_,
+                Tagged_JSObject::new_JSPrimitiveWrapper(obj),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::valueOf_string(Isolate::factory(
+                    (*this).isolate_,
+                )
+                    as *mut FactoryBase_Factory)),
+            ) != builtin::NumberPrototypeValueOf
+            {
+                return SLOW_PATH;
+            }
+            if IsSmi_Tagged_Object(raw.base) {
+                Self::SerializeSmi(this, Cast_Smi_JSAny_Tagged(raw, SourceLocation::CurrentIfDebug()));
+                return SUCCESS;
+            }
+            Self::SerializeDouble(
+                this,
+                HeapNumber::value(Cast_HeapNumber_JSAny_Tagged(raw, SourceLocation::CurrentIfDebug()).op_arrow()),
+            );
+            return SUCCESS;
+        } else if IsBoolean(raw.base) {
+            if IsTrue(raw.base) {
+                Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+            } else {
+                Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+            }
+            return SUCCESS;
+        } else if IsBigInt(raw.base) {
+            return SLOW_PATH;
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(never)]
+    pub unsafe fn SerializeJSPrimitiveWrapper(
+        this: *mut Self,
+        obj: Tagged_JSPrimitiveWrapper,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        // TODO(pthier): Consider extending IsStringWrapperToPrimitive to also cover
+        // toString() and all JSPrimitiveWrappers to avoid some of the checks here.
+        if MayHaveInterestingProperties((*this).isolate_, Tagged_JSReceiver::new_JSPrimitiveWrapper(obj)) {
+            return SLOW_PATH;
+        }
+        let raw = JSPrimitiveWrapper::value(obj.op_arrow());
+        if IsSymbol(raw.base) {
+            // Symbol object wrapper is treated as a regular object.
+            let map = HeapObject::map(&raw const (*obj.op_arrow()).base.base.base.base);
+            // Check that object has no own properties.
+            if !JSReceiver::HasFastProperties(&raw const (*obj.op_arrow()).base.base.base) {
+                return SLOW_PATH;
+            }
+            if Map::NumberOfOwnDescriptors(map.op_arrow()) != 0 {
+                return SLOW_PATH;
+            }
+            // Check that object has no elements.
+            let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
+            let elements = JSObject::elements(&raw const (*obj.op_arrow()).base.base);
+            if elements.base.base.op_ne_1_usize(roots.empty_fixed_array().base.base.base)
+                && elements.base.base.op_ne_1_usize(roots.empty_slow_element_dictionary().base.base.base)
+            {
+                return SLOW_PATH;
+            }
+            Self::AppendCStringLiteral_3(this, c"{}".as_ptr() as *const [i8; 3]);
+            return SUCCESS;
+        } else if IsString(raw.base) {
+            if !Protectors::IsStringWrapperToPrimitiveIntact((*this).isolate_) {
+                return SLOW_PATH;
+            }
+            // We only fetch data properties in GetBuiltin, but GCMole doesn't know
+            // that and assumes GCs can happen.
+            // Check that toString() on the prototype chain is the expected builtin.
+            if GetBuiltin(
+                (*this).isolate_,
+                Tagged_JSObject::new_JSPrimitiveWrapper(obj),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::toString_string(Isolate::factory(
+                    (*this).isolate_,
+                )
+                    as *mut FactoryBase_Factory)),
+            ) != builtin::StringPrototypeToString
+            {
+                return SLOW_PATH;
+            }
+            let mut string = Cast_String__JSAny_Tagged(raw, SourceLocation::CurrentIfDebug());
+            loop {
+                let result = String_::DispatchToSpecificType_188d(
+                    string.op_arrow(),
+                    &mut Overload_Lambda_Lambda_6b78::new(
+                        FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2745 { no_gc, this_: this },
+                        FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2748 { no_gc, this_: this },
+                        FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2751 { no_gc, this_: this },
+                        FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2754 { no_gc, this_: this },
+                        FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2757 { string: &raw mut string },
+                        FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2763 { _empty: 0 },
+                        FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2764 { _empty: 0 },
+                    ),
+                );
+                if result as i32 != UNDEFINED as i32 {
+                    return result;
+                }
+            }
+        } else if IsNumber(raw.base) {
+            // We only fetch data properties in GetBuiltin, but GCMole doesn't know
+            // that and assumes GCs can happen.
+            // Check that valueOf() on the prototype chain is the expected builtin.
+            if GetBuiltin(
+                (*this).isolate_,
+                Tagged_JSObject::new_JSPrimitiveWrapper(obj),
+                DirectHandle_Name::new_InternalizedString(FactoryBase_Factory::valueOf_string(Isolate::factory(
+                    (*this).isolate_,
+                )
+                    as *mut FactoryBase_Factory)),
+            ) != builtin::NumberPrototypeValueOf
+            {
+                return SLOW_PATH;
+            }
+            if IsSmi_Tagged_Object(raw.base) {
+                Self::SerializeSmi(this, Cast_Smi_JSAny_Tagged(raw, SourceLocation::CurrentIfDebug()));
+                return SUCCESS;
+            }
+            Self::SerializeDouble(
+                this,
+                HeapNumber::value(Cast_HeapNumber_JSAny_Tagged(raw, SourceLocation::CurrentIfDebug()).op_arrow()),
+            );
+            return SUCCESS;
+        } else if IsBoolean(raw.base) {
+            if IsTrue(raw.base) {
+                Self::AppendCStringLiteral_5(this, c"true".as_ptr() as *const [i8; 5]);
+            } else {
+                Self::AppendCStringLiteral_6(this, c"false".as_ptr() as *const [i8; 6]);
+            }
+            return SUCCESS;
+        } else if IsBigInt(raw.base) {
+            return SLOW_PATH;
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2745 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub this_: *mut FastJsonStringifier_u16,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2745 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub this_: *mut FastJsonStringifier_u8,
+}
+
+impl FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2745 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_SeqOneByteString) -> FastJsonStringifierResult {
+        FastJsonStringifier_u8::SerializeString_SeqOneByteString((*this).this_, str_.base, (*this).no_gc)
+    }
+}
+
+impl FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2745 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_SeqOneByteString) -> FastJsonStringifierResult {
+        FastJsonStringifier_u16::SerializeString_SeqOneByteString((*this).this_, str_.base, (*this).no_gc)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2748 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub this_: *mut FastJsonStringifier_u16,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2748 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub this_: *mut FastJsonStringifier_u8,
+}
+
+impl FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2748 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_SeqTwoByteString) -> FastJsonStringifierResult {
+        FastJsonStringifier_u8::SerializeString_SeqTwoByteString((*this).this_, str_.base, *(*this).no_gc)
+    }
+}
+
+impl FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2748 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_SeqTwoByteString) -> FastJsonStringifierResult {
+        FastJsonStringifier_u16::SerializeString_SeqTwoByteString((*this).this_, str_.base, (*this).no_gc)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2751 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub this_: *mut FastJsonStringifier_u16,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2751 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub this_: *mut FastJsonStringifier_u8,
+}
+
+impl FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2751 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ExternalOneByteString) -> FastJsonStringifierResult {
+        FastJsonStringifier_u8::SerializeString_ExternalOneByteString((*this).this_, str_.base, (*this).no_gc)
+    }
+}
+
+impl FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2751 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ExternalOneByteString) -> FastJsonStringifierResult {
+        FastJsonStringifier_u16::SerializeString_ExternalOneByteString((*this).this_, str_.base, (*this).no_gc)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2754 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub this_: *mut FastJsonStringifier_u16,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2754 {
+    pub no_gc: *const DisallowGarbageCollection,
+    pub this_: *mut FastJsonStringifier_u8,
+}
+
+impl FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2754 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ExternalTwoByteString) -> FastJsonStringifierResult {
+        FastJsonStringifier_u8::SerializeString_ExternalTwoByteString((*this).this_, str_.base, *(*this).no_gc)
+    }
+}
+
+impl FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2754 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ExternalTwoByteString) -> FastJsonStringifierResult {
+        FastJsonStringifier_u16::SerializeString_ExternalTwoByteString((*this).this_, str_.base, (*this).no_gc)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2757 {
+    pub string: *mut Tagged_String_,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2757 {
+    pub string: *mut Tagged_String_,
+}
+
+impl FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2757 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ThinString) -> FastJsonStringifierResult {
+        Tagged_String_::op_assign_InternalizedString((*this).string, ThinString::actual(str_.op_arrow()));
+        // UNDEFINED is misused here to indicate that we continue after
+        // unwrapping.
+        UNDEFINED
+    }
+}
+
+impl FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2757 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ThinString) -> FastJsonStringifierResult {
+        Tagged_String_::op_assign_InternalizedString((*this).string, ThinString::actual(str_.op_arrow()));
+        // UNDEFINED is misused here to indicate that we continue after
+        // unwrapping.
+        UNDEFINED
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2763 {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2763 {
+    pub _empty: u8,
+}
+
+impl FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2763 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ConsString) -> FastJsonStringifierResult { SLOW_PATH }
+}
+
+impl FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2763 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_ConsString) -> FastJsonStringifierResult { SLOW_PATH }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2764 {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2764 {
+    pub _empty: u8,
+}
+
+impl FastJsonStringifier_u8_SerializeJSPrimitiveWrapper_Lambda_2764 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_SlicedString) -> FastJsonStringifierResult { SLOW_PATH }
+}
+
+impl FastJsonStringifier_u16_SerializeJSPrimitiveWrapper_Lambda_2764 {
+    #[inline]
+    pub unsafe fn call(this: *const Self, str_: Tagged_SlicedString) -> FastJsonStringifierResult { SLOW_PATH }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn SerializeJSObject(
+        this: *mut Self,
+        obj: Tagged_JSObject,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let map = HeapObject::map(&raw const (*obj.op_arrow()).base.base);
+        if !CanFastSerializeJSObjectFastPath(obj, (*this).initial_jsobject_proto_, map, (*this).isolate_) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacter_i8(this, b'{' as i8);
+        let nof_descriptors = Map::NumberOfOwnDescriptors(map.op_arrow()) as u16;
+        let in_object_properties = Map::GetInObjectProperties(map.op_arrow()) as u8;
+        let in_object_properties_start = Map::GetInObjectPropertiesStartInWords(map.op_arrow());
+        let descriptors = Map::instance_descriptors(map.op_arrow());
+        let fast_iterable_state = DescriptorArray::fast_iterable(descriptors.op_arrow());
+        match fast_iterable_state {
+            descriptor_array_fast_iterable_state::kUnknown => {
+                return Self::ResumeJSObject_3(
+                    this,
+                    obj,
+                    0,
+                    nof_descriptors,
+                    in_object_properties,
+                    in_object_properties_start,
+                    descriptors,
+                    false,
+                    no_gc,
+                );
+            }
+            descriptor_array_fast_iterable_state::kJsonFast => {
+                return Self::ResumeJSObject_0(
+                    this,
+                    obj,
+                    0,
+                    nof_descriptors,
+                    in_object_properties,
+                    in_object_properties_start,
+                    descriptors,
+                    false,
+                    no_gc,
+                );
+            }
+            descriptor_array_fast_iterable_state::kJsonSlow => {
+                return Self::ResumeJSObject_1(
+                    this,
+                    obj,
+                    0,
+                    nof_descriptors,
+                    in_object_properties,
+                    in_object_properties_start,
+                    descriptors,
+                    false,
+                    no_gc,
+                );
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn SerializeJSObject(
+        this: *mut Self,
+        obj: Tagged_JSObject,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let map = HeapObject::map(&raw const (*obj.op_arrow()).base.base);
+        if !CanFastSerializeJSObjectFastPath(obj, (*this).initial_jsobject_proto_, map, (*this).isolate_) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacter_i8(this, b'{' as i8);
+        let nof_descriptors = Map::NumberOfOwnDescriptors(map.op_arrow()) as u16;
+        let in_object_properties = Map::GetInObjectProperties(map.op_arrow()) as u8;
+        let in_object_properties_start = Map::GetInObjectPropertiesStartInWords(map.op_arrow());
+        let descriptors = Map::instance_descriptors(map.op_arrow());
+        let fast_iterable_state = DescriptorArray::fast_iterable(descriptors.op_arrow());
+        match fast_iterable_state {
+            descriptor_array_fast_iterable_state::kUnknown => {
+                return Self::ResumeJSObject_3(
+                    this,
+                    obj,
+                    0,
+                    nof_descriptors,
+                    in_object_properties,
+                    in_object_properties_start,
+                    descriptors,
+                    false,
+                    no_gc,
+                );
+            }
+            descriptor_array_fast_iterable_state::kJsonFast => {
+                return Self::ResumeJSObject_0(
+                    this,
+                    obj,
+                    0,
+                    nof_descriptors,
+                    in_object_properties,
+                    in_object_properties_start,
+                    descriptors,
+                    false,
+                    no_gc,
+                );
+            }
+            descriptor_array_fast_iterable_state::kJsonSlow => {
+                return Self::ResumeJSObject_1(
+                    this,
+                    obj,
+                    0,
+                    nof_descriptors,
+                    in_object_properties,
+                    in_object_properties_start,
+                    descriptors,
+                    false,
+                    no_gc,
+                );
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn ResumeJSObject_0(
+        this: *mut Self,
+        obj: Tagged_JSObject,
+        start_descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+        mut comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let mut range = InternalIndex_Range::new_usize(start_descriptor_idx as usize, nof_descriptors as usize);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range);
+        let end_1 = InternalIndex_Range::end(&raw mut range);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let i = InternalIndex::op_deref(&raw mut begin_1);
+                // We don't deal with dictionary mode objects on the fast-path, so the index
+                // is guaranteed to be less than uint16_t::max.
+                let descriptor_idx = i.as_uint32() as u16;
+                let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
+                let mut property = Tagged_JSAny::new();
+                // Load the property using the descriptor index as the property index,
+                // avoiding the need to read the property details.
+                let mut property_index = descriptor_idx as i32;
+                let is_inobject: bool = property_index < in_object_properties as i32;
+                if is_inobject {
+                    let offset: i32 =
+                        (in_object_properties_start as i32).wrapping_add(property_index).wrapping_mul(kTaggedSize);
+                    property = TaggedField_JSAny::Relaxed_Load(obj.base, offset);
+                } else {
+                    property_index = property_index.wrapping_sub(in_object_properties as i32);
+                    property = Cast_JSAny_Object_Tagged(
+                        PropertyArray::get(
+                            JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).op_arrow(),
+                            property_index,
+                        ),
+                        SourceLocation::CurrentIfDebug(),
+                    );
+                }
+                let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
+                if IsUndefined(property.base) || IsSymbol(property.base) {
+                    break 'next;
+                }
+                let key_result: FastJsonStringifierObjectKeyResult =
+                    Self::SerializeObjectKey_1(this, key_name, comma, no_gc);
+                // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+                // SerializeJSPrimitiveWrapper for explanation.
+                let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, property);
+                match result {
+                    SUCCESS => {
+                        comma = true;
+                    }
+                    UNDEFINED => {}
+                    JS_OBJECT | JS_ARRAY => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_0(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSAny(property, result),
+                        );
+                        return result;
+                    }
+                    CHANGE_ENCODING => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_0(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForSimpleObject(property),
+                        );
+                        return result;
+                    }
+                    SLOW_PATH | EXCEPTION => return result,
+                    _ => {}
+                }
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::AppendCharacter_i8(this, b'}' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn ResumeJSObject_1(
+        this: *mut Self,
+        obj: Tagged_JSObject,
+        start_descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+        mut comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let mut range = InternalIndex_Range::new_usize(start_descriptor_idx as usize, nof_descriptors as usize);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range);
+        let end_1 = InternalIndex_Range::end(&raw mut range);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let i = InternalIndex::op_deref(&raw mut begin_1);
+                // We don't deal with dictionary mode objects on the fast-path, so the index
+                // is guaranteed to be less than uint16_t::max.
+                let descriptor_idx = i.as_uint32() as u16;
+                let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
+                let mut property = Tagged_JSAny::new();
+                if IsSymbol_Tagged_HeapObject(name.base) {
+                    break 'next;
+                }
+                let details = DescriptorArray::GetDetails(descriptors.op_arrow(), i);
+                if details.IsDontEnum() {
+                    break 'next;
+                }
+                if details.location() != property_location::kField {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    return SLOW_PATH;
+                }
+                // Load the property using the offset stored in the property details.
+                let mut storage = obj.base;
+                if !details.is_in_object() {
+                    storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
+                }
+                let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+                property = TaggedField_JSAny::Relaxed_Load(storage, offset);
+                let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
+                if IsUndefined(property.base) || IsSymbol(property.base) {
+                    break 'next;
+                }
+                let key_result: FastJsonStringifierObjectKeyResult =
+                    Self::SerializeObjectKey_0(this, key_name, comma, no_gc);
+                if key_result != fast_json_stringifier_object_key_result::kSuccess {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    if key_result == fast_json_stringifier_object_key_result::kSlowPath {
+                        return SLOW_PATH;
+                    }
+                    if key_result == fast_json_stringifier_object_key_result::kChangeEncoding {
+                        SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                            &raw mut (*this).stack_,
+                            &mut ContinuationRecord::ForJSObjectResume_1(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        if IsJSObjectExact(property.base) {
+                            SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                                &raw mut (*this).stack_,
+                                &mut ContinuationRecord::ForJSObject(property),
+                            );
+                        } else if IsJSArray(property.base) {
+                            SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                                &raw mut (*this).stack_,
+                                &mut ContinuationRecord::ForJSArray(property),
+                            );
+                        } else {
+                            SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                                &raw mut (*this).stack_,
+                                &mut ContinuationRecord::ForSimpleObject(property),
+                            );
+                        }
+                        SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                            &raw mut (*this).stack_,
+                            &mut ContinuationRecord::ForObjectKey(key_name, comma),
+                        );
+                        return CHANGE_ENCODING;
+                    }
+                }
+                // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+                // SerializeJSPrimitiveWrapper for explanation.
+                let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, property);
+                match result {
+                    SUCCESS => {
+                        comma = true;
+                    }
+                    UNDEFINED => {}
+                    JS_OBJECT | JS_ARRAY => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_1(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSAny(property, result),
+                        );
+                        return result;
+                    }
+                    CHANGE_ENCODING => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_1(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForSimpleObject(property),
+                        );
+                        return result;
+                    }
+                    SLOW_PATH | EXCEPTION => return result,
+                    _ => {}
+                }
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::AppendCharacter_i8(this, b'}' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn ResumeJSObject_3(
+        this: *mut Self,
+        obj: Tagged_JSObject,
+        start_descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+        mut comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let mut range = InternalIndex_Range::new_usize(start_descriptor_idx as usize, nof_descriptors as usize);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range);
+        let end_1 = InternalIndex_Range::end(&raw mut range);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let i = InternalIndex::op_deref(&raw mut begin_1);
+                // We don't deal with dictionary mode objects on the fast-path, so the index
+                // is guaranteed to be less than uint16_t::max.
+                let descriptor_idx = i.as_uint32() as u16;
+                let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
+                let mut property = Tagged_JSAny::new();
+                if IsSymbol_Tagged_HeapObject(name.base) {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    break 'next;
+                }
+                let details = DescriptorArray::GetDetails(descriptors.op_arrow(), i);
+                if details.IsDontEnum() {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    break 'next;
+                }
+                if details.location() != property_location::kField {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    return SLOW_PATH;
+                }
+                // Load the property using the offset stored in the property details.
+                let mut storage = obj.base;
+                if !details.is_in_object() {
+                    storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
+                }
+                let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+                property = TaggedField_JSAny::Relaxed_Load(storage, offset);
+                let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
+                if IsUndefined(property.base) || IsSymbol(property.base) {
+                    // Even if we don't serialize the key, check if it is fast iterable to
+                    // avoid false positives in DescriptorArray::fast_iterable.
+                    if !IsFastKey(key_name, no_gc) {
+                        DescriptorArray::set_fast_iterable(
+                            descriptors.op_arrow(),
+                            descriptor_array_fast_iterable_state::kJsonSlow,
+                        );
+                    }
+                    break 'next;
+                }
+                let key_result: FastJsonStringifierObjectKeyResult =
+                    Self::SerializeObjectKey_0(this, key_name, comma, no_gc);
+                if key_result != fast_json_stringifier_object_key_result::kSuccess {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    if key_result == fast_json_stringifier_object_key_result::kSlowPath {
+                        return SLOW_PATH;
+                    }
+                    if key_result == fast_json_stringifier_object_key_result::kChangeEncoding {
+                        SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                            &raw mut (*this).stack_,
+                            &mut ContinuationRecord::ForJSObjectResume_3(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        if IsJSObjectExact(property.base) {
+                            SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                                &raw mut (*this).stack_,
+                                &mut ContinuationRecord::ForJSObject(property),
+                            );
+                        } else if IsJSArray(property.base) {
+                            SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                                &raw mut (*this).stack_,
+                                &mut ContinuationRecord::ForJSArray(property),
+                            );
+                        } else {
+                            SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                                &raw mut (*this).stack_,
+                                &mut ContinuationRecord::ForSimpleObject(property),
+                            );
+                        }
+                        SmallVector_ContinuationRecord_16::emplace_back_ContinuationRecord(
+                            &raw mut (*this).stack_,
+                            &mut ContinuationRecord::ForObjectKey(key_name, comma),
+                        );
+                        return CHANGE_ENCODING;
+                    }
+                }
+                // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+                // SerializeJSPrimitiveWrapper for explanation.
+                let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, property);
+                match result {
+                    SUCCESS => {
+                        comma = true;
+                    }
+                    UNDEFINED => {}
+                    JS_OBJECT | JS_ARRAY => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_3(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSAny(property, result),
+                        );
+                        return result;
+                    }
+                    CHANGE_ENCODING => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_3(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForSimpleObject(property),
+                        );
+                        return result;
+                    }
+                    SLOW_PATH | EXCEPTION => return result,
+                    _ => {}
+                }
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::AppendCharacter_i8(this, b'}' as i8);
+        if nof_descriptors as i32 == DescriptorArray::number_of_descriptors(descriptors.op_arrow()) as i32 {
+            DescriptorArray::set_fast_iterable_if(
+                descriptors.op_arrow(),
+                descriptor_array_fast_iterable_state::kJsonFast,
+                descriptor_array_fast_iterable_state::kUnknown,
+            );
+        }
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn ResumeJSObject_0(
+        this: *mut Self,
+        obj: Tagged_JSObject,
+        start_descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+        mut comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let mut range = InternalIndex_Range::new_usize(start_descriptor_idx as usize, nof_descriptors as usize);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range);
+        let end_1 = InternalIndex_Range::end(&raw mut range);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let i = InternalIndex::op_deref(&raw mut begin_1);
+                // We don't deal with dictionary mode objects on the fast-path, so the index
+                // is guaranteed to be less than uint16_t::max.
+                let descriptor_idx = i.as_uint32() as u16;
+                let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
+                let mut property = Tagged_JSAny::new();
+                // Load the property using the descriptor index as the property index,
+                // avoiding the need to read the property details.
+                let mut property_index = descriptor_idx as i32;
+                let is_inobject: bool = property_index < in_object_properties as i32;
+                if is_inobject {
+                    let offset: i32 =
+                        (in_object_properties_start as i32).wrapping_add(property_index).wrapping_mul(kTaggedSize);
+                    property = TaggedField_JSAny::Relaxed_Load(obj.base, offset);
+                } else {
+                    property_index = property_index.wrapping_sub(in_object_properties as i32);
+                    property = Cast_JSAny_Object_Tagged(
+                        PropertyArray::get(
+                            JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).op_arrow(),
+                            property_index,
+                        ),
+                        SourceLocation::CurrentIfDebug(),
+                    );
+                }
+                let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
+                if IsUndefined(property.base) || IsSymbol(property.base) {
+                    break 'next;
+                }
+                let key_result: FastJsonStringifierObjectKeyResult =
+                    Self::SerializeObjectKey_1(this, key_name, comma, no_gc);
+                // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+                // SerializeJSPrimitiveWrapper for explanation.
+                let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, property);
+                match result {
+                    SUCCESS => {
+                        comma = true;
+                    }
+                    UNDEFINED => {}
+                    JS_OBJECT | JS_ARRAY => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_0(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSAny(property, result),
+                        );
+                        return result;
+                    }
+                    CHANGE_ENCODING => {
+                        rt::fatal!(V8_Fatal, c"unreachable code");
+                    }
+                    SLOW_PATH | EXCEPTION => return result,
+                    _ => {}
+                }
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::AppendCharacter_i8(this, b'}' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn ResumeJSObject_1(
+        this: *mut Self,
+        obj: Tagged_JSObject,
+        start_descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+        mut comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let mut range = InternalIndex_Range::new_usize(start_descriptor_idx as usize, nof_descriptors as usize);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range);
+        let end_1 = InternalIndex_Range::end(&raw mut range);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let i = InternalIndex::op_deref(&raw mut begin_1);
+                // We don't deal with dictionary mode objects on the fast-path, so the index
+                // is guaranteed to be less than uint16_t::max.
+                let descriptor_idx = i.as_uint32() as u16;
+                let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
+                let mut property = Tagged_JSAny::new();
+                if IsSymbol_Tagged_HeapObject(name.base) {
+                    break 'next;
+                }
+                let details = DescriptorArray::GetDetails(descriptors.op_arrow(), i);
+                if details.IsDontEnum() {
+                    break 'next;
+                }
+                if details.location() != property_location::kField {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    return SLOW_PATH;
+                }
+                // Load the property using the offset stored in the property details.
+                let mut storage = obj.base;
+                if !details.is_in_object() {
+                    storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
+                }
+                let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+                property = TaggedField_JSAny::Relaxed_Load(storage, offset);
+                let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
+                if IsUndefined(property.base) || IsSymbol(property.base) {
+                    break 'next;
+                }
+                let key_result: FastJsonStringifierObjectKeyResult =
+                    Self::SerializeObjectKey_0(this, key_name, comma, no_gc);
+                if key_result != fast_json_stringifier_object_key_result::kSuccess {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    if key_result == fast_json_stringifier_object_key_result::kSlowPath {
+                        return SLOW_PATH;
+                    }
+                }
+                // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+                // SerializeJSPrimitiveWrapper for explanation.
+                let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, property);
+                match result {
+                    SUCCESS => {
+                        comma = true;
+                    }
+                    UNDEFINED => {}
+                    JS_OBJECT | JS_ARRAY => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_1(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSAny(property, result),
+                        );
+                        return result;
+                    }
+                    CHANGE_ENCODING => {
+                        rt::fatal!(V8_Fatal, c"unreachable code");
+                    }
+                    SLOW_PATH | EXCEPTION => return result,
+                    _ => {}
+                }
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::AppendCharacter_i8(this, b'}' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn ResumeJSObject_3(
+        this: *mut Self,
+        obj: Tagged_JSObject,
+        start_descriptor_idx: u16,
+        nof_descriptors: u16,
+        in_object_properties: u8,
+        in_object_properties_start: u8,
+        descriptors: Tagged_DescriptorArray,
+        mut comma: bool,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        let mut range = InternalIndex_Range::new_usize(start_descriptor_idx as usize, nof_descriptors as usize);
+        let mut begin_1 = InternalIndex_Range::begin(&raw mut range);
+        let end_1 = InternalIndex_Range::end(&raw mut range);
+        while begin_1.op_ne(end_1) {
+            'next: {
+                let i = InternalIndex::op_deref(&raw mut begin_1);
+                // We don't deal with dictionary mode objects on the fast-path, so the index
+                // is guaranteed to be less than uint16_t::max.
+                let descriptor_idx = i.as_uint32() as u16;
+                let name = DescriptorArray::GetKey(descriptors.op_arrow(), i);
+                let mut property = Tagged_JSAny::new();
+                if IsSymbol_Tagged_HeapObject(name.base) {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    break 'next;
+                }
+                let details = DescriptorArray::GetDetails(descriptors.op_arrow(), i);
+                if details.IsDontEnum() {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    break 'next;
+                }
+                if details.location() != property_location::kField {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    return SLOW_PATH;
+                }
+                // Load the property using the offset stored in the property details.
+                let mut storage = obj.base;
+                if !details.is_in_object() {
+                    storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
+                }
+                let offset: i32 = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
+                property = TaggedField_JSAny::Relaxed_Load(storage, offset);
+                let key_name = Cast_String__Name_Tagged(name, SourceLocation::CurrentIfDebug());
+                if IsUndefined(property.base) || IsSymbol(property.base) {
+                    // Even if we don't serialize the key, check if it is fast iterable to
+                    // avoid false positives in DescriptorArray::fast_iterable.
+                    if !IsFastKey(key_name, no_gc) {
+                        DescriptorArray::set_fast_iterable(
+                            descriptors.op_arrow(),
+                            descriptor_array_fast_iterable_state::kJsonSlow,
+                        );
+                    }
+                    break 'next;
+                }
+                let key_result: FastJsonStringifierObjectKeyResult =
+                    Self::SerializeObjectKey_0(this, key_name, comma, no_gc);
+                if key_result != fast_json_stringifier_object_key_result::kSuccess {
+                    DescriptorArray::set_fast_iterable(
+                        descriptors.op_arrow(),
+                        descriptor_array_fast_iterable_state::kJsonSlow,
+                    );
+                    if key_result == fast_json_stringifier_object_key_result::kSlowPath {
+                        return SLOW_PATH;
+                    }
+                }
+                // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+                // SerializeJSPrimitiveWrapper for explanation.
+                let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, property);
+                match result {
+                    SUCCESS => {
+                        comma = true;
+                    }
+                    UNDEFINED => {}
+                    JS_OBJECT | JS_ARRAY => {
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSObjectResume_3(
+                                Tagged_JSAny::new_JSObject(obj),
+                                descriptor_idx.wrapping_add(1),
+                                nof_descriptors,
+                                in_object_properties,
+                                in_object_properties_start,
+                                descriptors,
+                            ),
+                        );
+                        SmallVector_ContinuationRecord_16::push_back(
+                            &raw mut (*this).stack_,
+                            ContinuationRecord::ForJSAny(property, result),
+                        );
+                        return result;
+                    }
+                    CHANGE_ENCODING => {
+                        rt::fatal!(V8_Fatal, c"unreachable code");
+                    }
+                    SLOW_PATH | EXCEPTION => return result,
+                    _ => {}
+                }
+            }
+            InternalIndex::op_inc(&raw mut begin_1);
+        }
+        Self::AppendCharacter_i8(this, b'}' as i8);
+        if nof_descriptors as i32 == DescriptorArray::number_of_descriptors(descriptors.op_arrow()) as i32 {
+            DescriptorArray::set_fast_iterable_if(
+                descriptors.op_arrow(),
+                descriptor_array_fast_iterable_state::kJsonFast,
+                descriptor_array_fast_iterable_state::kUnknown,
+            );
+        }
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    pub unsafe fn SerializeJSArray(this: *mut Self, array: Tagged_JSArray) -> FastJsonStringifierResult {
+        if !CanFastSerializeJSArrayFastPath(array, (*this).initial_jsarray_proto_, (*this).isolate_) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacter_i8(this, b'[' as i8);
+        let length: u32 = rt::f64_to_u32(Object::NumberValue_Tagged_Number(JSArray::length(array.op_arrow())));
+        let elements = JSObject::elements(array.op_arrow() as *const JSObject);
+        match JSObject::GetElementsKind(array.op_arrow() as *const JSObject) {
+            PACKED_SMI_ELEMENTS => {
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_0(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_0(this, elements, 0, length)
+                }
+            }
+            PACKED_ELEMENTS => {
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_2(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_2(this, elements, 0, length)
+                }
+            }
+            PACKED_DOUBLE_ELEMENTS => {
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_4(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_4(this, elements, 0, length)
+                }
+            }
+            HOLEY_SMI_ELEMENTS => {
+                if !Protectors::IsNoElementsIntact((*this).isolate_) {
+                    return SLOW_PATH;
+                }
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_1(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_1(this, elements, 0, length)
+                }
+            }
+            HOLEY_ELEMENTS => {
+                if !Protectors::IsNoElementsIntact((*this).isolate_) {
+                    return SLOW_PATH;
+                }
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_3(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_3(this, elements, 0, length)
+                }
+            }
+            HOLEY_DOUBLE_ELEMENTS => {
+                if !Protectors::IsNoElementsIntact((*this).isolate_) {
+                    return SLOW_PATH;
+                }
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_5(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_5(this, elements, 0, length)
+                }
+            }
+            _ => SLOW_PATH,
+        }
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn SerializeJSArray(this: *mut Self, array: Tagged_JSArray) -> FastJsonStringifierResult {
+        if !CanFastSerializeJSArrayFastPath(array, (*this).initial_jsarray_proto_, (*this).isolate_) {
+            return SLOW_PATH;
+        }
+        Self::AppendCharacter_i8(this, b'[' as i8);
+        let length: u32 = rt::f64_to_u32(Object::NumberValue_Tagged_Number(JSArray::length(array.op_arrow())));
+        let elements = JSObject::elements(array.op_arrow() as *const JSObject);
+        match JSObject::GetElementsKind(array.op_arrow() as *const JSObject) {
+            PACKED_SMI_ELEMENTS => {
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_0(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_0(this, elements, 0, length)
+                }
+            }
+            PACKED_ELEMENTS => {
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_2(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_2(this, elements, 0, length)
+                }
+            }
+            PACKED_DOUBLE_ELEMENTS => {
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_4(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_4(this, elements, 0, length)
+                }
+            }
+            HOLEY_SMI_ELEMENTS => {
+                if !Protectors::IsNoElementsIntact((*this).isolate_) {
+                    return SLOW_PATH;
+                }
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_1(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_1(this, elements, 0, length)
+                }
+            }
+            HOLEY_ELEMENTS => {
+                if !Protectors::IsNoElementsIntact((*this).isolate_) {
+                    return SLOW_PATH;
+                }
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_3(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_3(this, elements, 0, length)
+                }
+            }
+            HOLEY_DOUBLE_ELEMENTS => {
+                if !Protectors::IsNoElementsIntact((*this).isolate_) {
+                    return SLOW_PATH;
+                }
+                if length > Self::kArrayInterruptLength {
+                    Self::SerializeFixedArrayWithInterruptCheck_5(this, elements, 0, length)
+                } else {
+                    Self::SerializeFixedArray_5(this, elements, 0, length)
+                }
+            }
+            _ => SLOW_PATH,
+        }
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_5(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_5_1_FixedDoubleArray(
+                    this,
+                    Cast_FixedDoubleArray_e8c4(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_3(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_3_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_1(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_1_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_4(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_4_1_FixedDoubleArray(
+                    this,
+                    Cast_FixedDoubleArray_e8c4(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_2(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_2_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_0(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_0_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_5(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_5_1_FixedDoubleArray(
+                    this,
+                    Cast_FixedDoubleArray_e8c4(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_3(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_3_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_1(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_1_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_4(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_4_1_FixedDoubleArray(
+                    this,
+                    Cast_FixedDoubleArray_e8c4(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_2(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_2_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+
+    pub unsafe fn SerializeFixedArrayWithInterruptCheck_0(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        let mut limit: u32 = length.min(start_index.wrapping_add(Self::kArrayInterruptLength));
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut i = start_index;
+        loop {
+            while i < limit {
+                let result = Self::SerializeFixedArrayElement_0_1_FixedArray(
+                    this,
+                    Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                    i,
+                    length,
+                );
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                i = i.wrapping_add(1);
+            }
+            if i >= length {
+                Self::AppendCharacter_i8(this, b']' as i8);
+                return SUCCESS;
+            }
+            limit = length.min(limit.wrapping_add(Self::kArrayInterruptLength));
+            // A TerminationException can actually trigger a GC when allocating the
+            // message object. We don't touch any of the heap objects after we
+            // encountered an exception, so this is fine.
+            if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+                && IsExceptionHole(StackGuard::HandleInterrupts(
+                    Isolate::stack_guard((*this).isolate_),
+                    stack_guard_interrupt_level::kNoGC,
+                ))
+            {
+                return EXCEPTION;
+            }
+        }
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_5(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_5_0_FixedDoubleArray(
+                this,
+                Cast_FixedDoubleArray_e8c4(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_3(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_3_0_FixedArray(
+                this,
+                Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_1(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_1_0_FixedArray(
+                this,
+                Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_4(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_4_0_FixedDoubleArray(
+                this,
+                Cast_FixedDoubleArray_e8c4(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_2(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_2_0_FixedArray(
+                this,
+                Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_0(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_0_0_FixedArray(
+                this,
+                Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_5(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_5_0_FixedDoubleArray(
+                this,
+                Cast_FixedDoubleArray_e8c4(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_3(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_3_0_FixedArray(
+                this,
+                Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_1(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_1_0_FixedArray(
+                this,
+                Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_4(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_4_0_FixedDoubleArray(
+                this,
+                Cast_FixedDoubleArray_e8c4(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_2(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_2_0_FixedArray(
+                this,
+                Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArray_0(
+        this: *mut Self,
+        elements: Tagged_FixedArrayBase,
+        start_index: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        for i in start_index..length {
+            let result = Self::SerializeFixedArrayElement_0_0_FixedArray(
+                this,
+                Cast_FixedArray_FixedArrayBase_Tagged(elements, SourceLocation::CurrentIfDebug()),
+                i,
+                length,
+            );
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+        }
+        Self::AppendCharacter_i8(this, b']' as i8);
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_5_0_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_5_1_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_3_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        let obj = Cast_JSAny_Object_Tagged(
+            TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i),
+            SourceLocation::CurrentIfDebug(),
+        );
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, obj);
+        match result {
+            UNDEFINED => {
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                return SUCCESS;
+            }
+            CHANGE_ENCODING => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_3_0(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForSimpleObject(obj),
+                );
+                return result;
+            }
+            JS_OBJECT | JS_ARRAY => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_3_0(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                if result as i32 == JS_OBJECT as i32 {
+                    let no_gc = DisallowGarbageCollection::new();
+                    let obj_result = Self::SerializeJSObject(
+                        this,
+                        Cast_JSObject_JSAny_Tagged(obj, SourceLocation::CurrentIfDebug()),
+                        &raw const no_gc,
+                    );
+                    if obj_result as i32 == SUCCESS as i32 {
+                        SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+                    }
+                    return obj_result;
+                }
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSAny(obj, result),
+                );
+                return result;
+            }
+            SUCCESS | SLOW_PATH | EXCEPTION => return result,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_3_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        let obj = Cast_JSAny_Object_Tagged(
+            TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i),
+            SourceLocation::CurrentIfDebug(),
+        );
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, obj);
+        match result {
+            UNDEFINED => {
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                return SUCCESS;
+            }
+            CHANGE_ENCODING => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_3_1(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForSimpleObject(obj),
+                );
+                return result;
+            }
+            JS_OBJECT | JS_ARRAY => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_3_1(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSAny(obj, result),
+                );
+                return result;
+            }
+            SUCCESS | SLOW_PATH | EXCEPTION => return result,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_1_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_1_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_4_0_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_4_1_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_2_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        let obj = Cast_JSAny_Object_Tagged(
+            TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i),
+            SourceLocation::CurrentIfDebug(),
+        );
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, obj);
+        match result {
+            UNDEFINED => {
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                return SUCCESS;
+            }
+            CHANGE_ENCODING => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_2_0(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForSimpleObject(obj),
+                );
+                return result;
+            }
+            JS_OBJECT | JS_ARRAY => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_2_0(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                if result as i32 == JS_OBJECT as i32 {
+                    let no_gc = DisallowGarbageCollection::new();
+                    let obj_result = Self::SerializeJSObject(
+                        this,
+                        Cast_JSObject_JSAny_Tagged(obj, SourceLocation::CurrentIfDebug()),
+                        &raw const no_gc,
+                    );
+                    if obj_result as i32 == SUCCESS as i32 {
+                        SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+                    }
+                    return obj_result;
+                }
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSAny(obj, result),
+                );
+                return result;
+            }
+            SUCCESS | SLOW_PATH | EXCEPTION => return result,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_2_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        let obj = Cast_JSAny_Object_Tagged(
+            TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i),
+            SourceLocation::CurrentIfDebug(),
+        );
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, obj);
+        match result {
+            UNDEFINED => {
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                return SUCCESS;
+            }
+            CHANGE_ENCODING => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_2_1(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForSimpleObject(obj),
+                );
+                return result;
+            }
+            JS_OBJECT | JS_ARRAY => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_2_1(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSAny(obj, result),
+                );
+                return result;
+            }
+            SUCCESS | SLOW_PATH | EXCEPTION => return result,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_0_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_0_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_5_0_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_5_1_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_3_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        let obj = Cast_JSAny_Object_Tagged(
+            TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i),
+            SourceLocation::CurrentIfDebug(),
+        );
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, obj);
+        match result {
+            UNDEFINED => {
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                return SUCCESS;
+            }
+            CHANGE_ENCODING => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+            JS_OBJECT | JS_ARRAY => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_3_0(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                if result as i32 == JS_OBJECT as i32 {
+                    let no_gc = DisallowGarbageCollection::new();
+                    let obj_result = Self::SerializeJSObject(
+                        this,
+                        Cast_JSObject_JSAny_Tagged(obj, SourceLocation::CurrentIfDebug()),
+                        &raw const no_gc,
+                    );
+                    if obj_result as i32 == SUCCESS as i32 {
+                        SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+                    }
+                    return obj_result;
+                }
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSAny(obj, result),
+                );
+                return result;
+            }
+            SUCCESS | SLOW_PATH | EXCEPTION => return result,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_3_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        let obj = Cast_JSAny_Object_Tagged(
+            TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i),
+            SourceLocation::CurrentIfDebug(),
+        );
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, obj);
+        match result {
+            UNDEFINED => {
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                return SUCCESS;
+            }
+            CHANGE_ENCODING => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+            JS_OBJECT | JS_ARRAY => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_3_1(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSAny(obj, result),
+                );
+                return result;
+            }
+            SUCCESS | SLOW_PATH | EXCEPTION => return result,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_1_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_1_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
+            if !Self::EnsureCapacity(this, 5) {
+                return SLOW_PATH;
+            }
+            Self::SeparatorUnchecked(this, i > 0);
+            Self::AppendCStringLiteralUnchecked_5(this, c"null".as_ptr() as *const [i8; 5]);
+            return SUCCESS;
+        }
+        Self::Separator(this, i > 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_4_0_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_4_1_FixedDoubleArray(
+        this: *mut Self,
+        elements: Tagged_FixedDoubleArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        Self::SerializeDouble(this, FixedDoubleArray::get_scalar(elements.op_arrow(), i));
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_2_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        let obj = Cast_JSAny_Object_Tagged(
+            TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i),
+            SourceLocation::CurrentIfDebug(),
+        );
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, obj);
+        match result {
+            UNDEFINED => {
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                return SUCCESS;
+            }
+            CHANGE_ENCODING => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+            JS_OBJECT | JS_ARRAY => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_2_0(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                if result as i32 == JS_OBJECT as i32 {
+                    let no_gc = DisallowGarbageCollection::new();
+                    let obj_result = Self::SerializeJSObject(
+                        this,
+                        Cast_JSObject_JSAny_Tagged(obj, SourceLocation::CurrentIfDebug()),
+                        &raw const no_gc,
+                    );
+                    if obj_result as i32 == SUCCESS as i32 {
+                        SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+                    }
+                    return obj_result;
+                }
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSAny(obj, result),
+                );
+                return result;
+            }
+            SUCCESS | SLOW_PATH | EXCEPTION => return result,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_2_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        let obj = Cast_JSAny_Object_Tagged(
+            TaggedArrayBase_FixedArray_Object::get(elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object, i),
+            SourceLocation::CurrentIfDebug(),
+        );
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        let result: FastJsonStringifierResult = Self::TrySerializeSimpleObject(this, obj);
+        match result {
+            UNDEFINED => {
+                Self::AppendCStringLiteral_5(this, c"null".as_ptr() as *const [i8; 5]);
+                return SUCCESS;
+            }
+            CHANGE_ENCODING => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+            JS_OBJECT | JS_ARRAY => {
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSArrayResume_2_1(
+                        Tagged_FixedArrayBase::new_FixedArray(elements),
+                        i.wrapping_add(1),
+                        length,
+                    ),
+                );
+                SmallVector_ContinuationRecord_16::push_back(
+                    &raw mut (*this).stack_,
+                    ContinuationRecord::ForJSAny(obj, result),
+                );
+                return result;
+            }
+            SUCCESS | SLOW_PATH | EXCEPTION => return result,
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_0_0_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        SUCCESS
+    }
+
+    #[inline(always)]
+    pub unsafe fn SerializeFixedArrayElement_0_1_FixedArray(
+        this: *mut Self,
+        elements: Tagged_FixedArray,
+        i: u32,
+        length: u32,
+    ) -> FastJsonStringifierResult {
+        Self::Separator(this, i > 0);
+        Self::SerializeSmi(
+            this,
+            Cast_Smi_Object_Tagged(
+                TaggedArrayBase_FixedArray_Object::get(
+                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    i,
+                ),
+                SourceLocation::CurrentIfDebug(),
+            ),
+        );
+        SUCCESS
+    }
+
+    #[inline(never)]
+    pub unsafe fn ResumeFrom_u8(
+        this: *mut Self,
+        old_stringifier: *mut FastJsonStringifier_u8,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        (*this).initial_jsobject_proto_ = (*old_stringifier).initial_jsobject_proto_;
+        (*this).initial_jsarray_proto_ = (*old_stringifier).initial_jsarray_proto_;
+        SmallVector_ContinuationRecord_16::op_assign(&raw mut (*this).stack_, &raw const (*old_stringifier).stack_);
+        let mut cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
+        SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+        if ContinuationRecord::type_(&raw const cont) as i32 == ContinuationRecord::kObjectKey as i32 {
+            // Serializing an object key caused an encoding change.
+            let key_result = Self::SerializeObjectKey_0(
+                this,
+                ContinuationRecord::object_key(&raw const cont),
+                ContinuationRecord::object_key_comma(&raw const cont),
+                no_gc,
+            );
+            if key_result == fast_json_stringifier_object_key_result::kSlowPath {
+                return SLOW_PATH;
+            }
+            cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
+            SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+        }
+        if ContinuationRecord::type_(&raw const cont) as i32 == ContinuationRecord::kSimpleObject as i32 {
+            // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+            // SerializeJSPrimitiveWrapper for explanation.
+            let result = Self::TrySerializeSimpleObject(this, ContinuationRecord::simple_object(&raw const cont));
+            if result as i32 != SUCCESS as i32 {
+                return result;
+            }
+            // Early return if a top-level string triggered the encoding change.
+            if SmallVector_ContinuationRecord_16::empty(&raw const (*this).stack_) {
+                return result;
+            }
+            cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
+            SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+        }
+        Self::SerializeObject(this, cont, no_gc)
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn SerializeObject(
+        this: *mut Self,
+        object: Tagged_JSAny,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        // Initial checks if using the fast-path is possible in general.
+        if !object.base.base.IsSmi() && (IsJSObject(object.base) || IsJSArray(object.base)) {
+            let obj = Cast_HeapObject_JSAny_Tagged(object, SourceLocation::CurrentIfDebug());
+            // Load initial JSObject/JSArray prototypes from native context.
+            let meta_map = HeapObject::map(HeapObject::map(obj.op_arrow()).op_arrow() as *const HeapObject);
+            // Don't deal with context-less meta maps.
+            if meta_map
+                .base
+                .base
+                .op_eq_1_usize(ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).meta_map().base.base.base)
+            {
+                return SLOW_PATH;
+            }
+            let native_context = Map::native_context(meta_map.op_arrow());
+            (*this).initial_jsobject_proto_ =
+                Context::initial_object_prototype(native_context.op_arrow() as *const Context).base;
+            (*this).initial_jsarray_proto_ =
+                Context::initial_array_prototype(native_context.op_arrow() as *const Context).base;
+            // Prototypes don't have interesting properties (toJSON).
+            if Map::may_have_interesting_properties(
+                HeapObject::map((*this).initial_jsarray_proto_.op_arrow()).op_arrow(),
+            ) {
+                return SLOW_PATH;
+            }
+            if Map::may_have_interesting_properties(
+                HeapObject::map((*this).initial_jsobject_proto_.op_arrow()).op_arrow(),
+            ) {
+                return SLOW_PATH;
+            }
+            // JSArray's prototype is the initial object prototype.
+            let jsarray_proto_proto =
+                Map::prototype(HeapObject::map((*this).initial_jsarray_proto_.op_arrow()).op_arrow()).base;
+            if jsarray_proto_proto.base.op_ne_1_usize((*this).initial_jsobject_proto_.base) {
+                return SLOW_PATH;
+            }
+        }
+        // TrySerializeSimpleObject won't trigger GCs. See DisableGCMole scopes in
+        // SerializeJSPrimitiveWrapper for explanation.
+        // Serialize object.
+        let result = Self::TrySerializeSimpleObject(this, object);
+        if result as i32 == CHANGE_ENCODING as i32 {
+            SmallVector_ContinuationRecord_16::push_back(
+                &raw mut (*this).stack_,
+                ContinuationRecord::ForSimpleObject(object),
+            );
+            return result;
+        }
+        if result as i32 != JS_OBJECT as i32 && result as i32 != JS_ARRAY as i32 {
+            return result;
+        }
+        Self::SerializeObject_ContinuationRecord(this, ContinuationRecord::ForJSAny(object, result), no_gc)
+    }
+
+    pub unsafe fn SerializeObject_ContinuationRecord(
+        this: *mut Self,
+        mut cont: ContinuationRecord,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut interrupt_budget: u32 = Self::kGlobalInterruptBudget;
+        let mut result: FastJsonStringifierResult = 0;
+        loop {
+            interrupt_budget = interrupt_budget.wrapping_sub(1);
+            if interrupt_budget == 0 {
+                result = Self::HandleInterruptAndCheckCycle(this);
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                interrupt_budget = Self::kGlobalInterruptBudget;
+            }
+            match ContinuationRecord::type_(&raw const cont) {
+                ContinuationRecord::kObject => {
+                    result = Self::SerializeJSObject(this, ContinuationRecord::js_object(&raw const cont), no_gc);
+                }
+                ContinuationRecord::kObjectResume_Uninitialized => {
+                    result = Self::ResumeJSObject_3(
+                        this,
+                        ContinuationRecord::js_object(&raw const cont),
+                        ContinuationRecord::object_descriptor_idx(&raw const cont),
+                        ContinuationRecord::object_nof_descriptors(&raw const cont),
+                        ContinuationRecord::object_in_object_properties(&raw const cont),
+                        ContinuationRecord::object_in_object_properties_start(&raw const cont),
+                        ContinuationRecord::object_descriptors(&raw const cont),
+                        true,
+                        no_gc,
+                    );
+                }
+                ContinuationRecord::kObjectResume_FastIterable => {
+                    result = Self::ResumeJSObject_0(
+                        this,
+                        ContinuationRecord::js_object(&raw const cont),
+                        ContinuationRecord::object_descriptor_idx(&raw const cont),
+                        ContinuationRecord::object_nof_descriptors(&raw const cont),
+                        ContinuationRecord::object_in_object_properties(&raw const cont),
+                        ContinuationRecord::object_in_object_properties_start(&raw const cont),
+                        ContinuationRecord::object_descriptors(&raw const cont),
+                        true,
+                        no_gc,
+                    );
+                }
+                ContinuationRecord::kObjectResume_SlowIterable => {
+                    result = Self::ResumeJSObject_1(
+                        this,
+                        ContinuationRecord::js_object(&raw const cont),
+                        ContinuationRecord::object_descriptor_idx(&raw const cont),
+                        ContinuationRecord::object_nof_descriptors(&raw const cont),
+                        ContinuationRecord::object_in_object_properties(&raw const cont),
+                        ContinuationRecord::object_in_object_properties_start(&raw const cont),
+                        ContinuationRecord::object_descriptors(&raw const cont),
+                        true,
+                        no_gc,
+                    );
+                }
+                ContinuationRecord::kArray => {
+                    result = Self::SerializeJSArray(this, ContinuationRecord::js_array(&raw const cont));
+                }
+                ContinuationRecord::kArrayResume => {
+                    result = Self::SerializeFixedArray_2(
+                        this,
+                        ContinuationRecord::array_elements(&raw const cont),
+                        ContinuationRecord::array_index(&raw const cont),
+                        ContinuationRecord::array_length(&raw const cont),
+                    );
+                }
+                ContinuationRecord::kArrayResume_Holey => {
+                    result = Self::SerializeFixedArray_3(
+                        this,
+                        ContinuationRecord::array_elements(&raw const cont),
+                        ContinuationRecord::array_index(&raw const cont),
+                        ContinuationRecord::array_length(&raw const cont),
+                    );
+                }
+                ContinuationRecord::kArrayResume_WithInterrupts => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_2(
+                        this,
+                        ContinuationRecord::array_elements(&raw const cont),
+                        ContinuationRecord::array_index(&raw const cont),
+                        ContinuationRecord::array_length(&raw const cont),
+                    );
+                }
+                ContinuationRecord::kArrayResume_Holey_WithInterrupts => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_3(
+                        this,
+                        ContinuationRecord::array_elements(&raw const cont),
+                        ContinuationRecord::array_index(&raw const cont),
+                        ContinuationRecord::array_length(&raw const cont),
+                    );
+                }
+                _ => {
+                    rt::fatal!(V8_Fatal, c"unreachable code");
+                }
+            }
+            if result as i32 > JS_ARRAY as i32 {
+                return result;
+            }
+            if SmallVector_ContinuationRecord_16::empty(&raw const (*this).stack_) {
+                return SUCCESS;
+            }
+            cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
+            SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+        }
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn SerializeObject(
+        this: *mut Self,
+        mut cont: ContinuationRecord,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> FastJsonStringifierResult {
+        // GCMole doesn't handle kNoGC interrupts correctly.
+        let mut interrupt_budget: u32 = Self::kGlobalInterruptBudget;
+        let mut result: FastJsonStringifierResult = 0;
+        loop {
+            interrupt_budget = interrupt_budget.wrapping_sub(1);
+            if interrupt_budget == 0 {
+                result = Self::HandleInterruptAndCheckCycle(this);
+                if result as i32 != SUCCESS as i32 {
+                    return result;
+                }
+                interrupt_budget = Self::kGlobalInterruptBudget;
+            }
+            match ContinuationRecord::type_(&raw const cont) {
+                ContinuationRecord::kObject => {
+                    result = Self::SerializeJSObject(this, ContinuationRecord::js_object(&raw const cont), no_gc);
+                }
+                ContinuationRecord::kObjectResume_Uninitialized => {
+                    result = Self::ResumeJSObject_3(
+                        this,
+                        ContinuationRecord::js_object(&raw const cont),
+                        ContinuationRecord::object_descriptor_idx(&raw const cont),
+                        ContinuationRecord::object_nof_descriptors(&raw const cont),
+                        ContinuationRecord::object_in_object_properties(&raw const cont),
+                        ContinuationRecord::object_in_object_properties_start(&raw const cont),
+                        ContinuationRecord::object_descriptors(&raw const cont),
+                        true,
+                        no_gc,
+                    );
+                }
+                ContinuationRecord::kObjectResume_FastIterable => {
+                    result = Self::ResumeJSObject_0(
+                        this,
+                        ContinuationRecord::js_object(&raw const cont),
+                        ContinuationRecord::object_descriptor_idx(&raw const cont),
+                        ContinuationRecord::object_nof_descriptors(&raw const cont),
+                        ContinuationRecord::object_in_object_properties(&raw const cont),
+                        ContinuationRecord::object_in_object_properties_start(&raw const cont),
+                        ContinuationRecord::object_descriptors(&raw const cont),
+                        true,
+                        no_gc,
+                    );
+                }
+                ContinuationRecord::kObjectResume_SlowIterable => {
+                    result = Self::ResumeJSObject_1(
+                        this,
+                        ContinuationRecord::js_object(&raw const cont),
+                        ContinuationRecord::object_descriptor_idx(&raw const cont),
+                        ContinuationRecord::object_nof_descriptors(&raw const cont),
+                        ContinuationRecord::object_in_object_properties(&raw const cont),
+                        ContinuationRecord::object_in_object_properties_start(&raw const cont),
+                        ContinuationRecord::object_descriptors(&raw const cont),
+                        true,
+                        no_gc,
+                    );
+                }
+                ContinuationRecord::kArray => {
+                    result = Self::SerializeJSArray(this, ContinuationRecord::js_array(&raw const cont));
+                }
+                ContinuationRecord::kArrayResume => {
+                    result = Self::SerializeFixedArray_2(
+                        this,
+                        ContinuationRecord::array_elements(&raw const cont),
+                        ContinuationRecord::array_index(&raw const cont),
+                        ContinuationRecord::array_length(&raw const cont),
+                    );
+                }
+                ContinuationRecord::kArrayResume_Holey => {
+                    result = Self::SerializeFixedArray_3(
+                        this,
+                        ContinuationRecord::array_elements(&raw const cont),
+                        ContinuationRecord::array_index(&raw const cont),
+                        ContinuationRecord::array_length(&raw const cont),
+                    );
+                }
+                ContinuationRecord::kArrayResume_WithInterrupts => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_2(
+                        this,
+                        ContinuationRecord::array_elements(&raw const cont),
+                        ContinuationRecord::array_index(&raw const cont),
+                        ContinuationRecord::array_length(&raw const cont),
+                    );
+                }
+                ContinuationRecord::kArrayResume_Holey_WithInterrupts => {
+                    result = Self::SerializeFixedArrayWithInterruptCheck_3(
+                        this,
+                        ContinuationRecord::array_elements(&raw const cont),
+                        ContinuationRecord::array_index(&raw const cont),
+                        ContinuationRecord::array_length(&raw const cont),
+                    );
+                }
+                _ => {
+                    rt::fatal!(V8_Fatal, c"unreachable code");
+                }
+            }
+            if result as i32 > JS_ARRAY as i32 {
+                return result;
+            }
+            if SmallVector_ContinuationRecord_16::empty(&raw const (*this).stack_) {
+                return SUCCESS;
+            }
+            cont = *SmallVector_ContinuationRecord_16::back(&raw mut (*this).stack_);
+            SmallVector_ContinuationRecord_16::pop_back(&raw mut (*this).stack_, 1);
+        }
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(never)]
+    pub unsafe fn HandleInterruptAndCheckCycle(this: *mut Self) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        // A TerminationException can actually trigger a GC when allocating the
+        // message object. We don't touch any of the heap objects after we
+        // encountered an exception, so this is fine.
+        if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+            && IsExceptionHole(StackGuard::HandleInterrupts(
+                Isolate::stack_guard((*this).isolate_),
+                stack_guard_interrupt_level::kNoGC,
+            ))
+        {
+            return EXCEPTION;
+        }
+        if Self::CheckCycle(this) {
+            // TODO(pthier): Construct exception message on fast-path and avoid falling
+            // back to slow path just to handle the exception.
+            return SLOW_PATH;
+        }
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(never)]
+    pub unsafe fn HandleInterruptAndCheckCycle(this: *mut Self) -> FastJsonStringifierResult {
+        let mut interrupt_check = StackLimitCheck::new((*this).isolate_);
+        // A TerminationException can actually trigger a GC when allocating the
+        // message object. We don't touch any of the heap objects after we
+        // encountered an exception, so this is fine.
+        if StackLimitCheck::InterruptRequested(&raw mut interrupt_check, stack_guard_interrupt_level::kAnyEffect)
+            && IsExceptionHole(StackGuard::HandleInterrupts(
+                Isolate::stack_guard((*this).isolate_),
+                stack_guard_interrupt_level::kNoGC,
+            ))
+        {
+            return EXCEPTION;
+        }
+        if Self::CheckCycle(this) {
+            // TODO(pthier): Construct exception message on fast-path and avoid falling
+            // back to slow path just to handle the exception.
+            return SLOW_PATH;
+        }
+        SUCCESS
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(never)]
+    pub unsafe fn CheckCycle(this: *mut Self) -> bool {
+        let mut set = unordered_set_usize::new();
+        let _set = rt::guard(&raw mut set);
+        let mut i: u32 = 0;
+        while (i as usize) < SmallVector_ContinuationRecord_16::size(&raw const (*this).stack_) {
+            'next: {
+                let rec = *SmallVector_ContinuationRecord_16::op_index(&raw mut (*this).stack_, i as usize);
+                if ContinuationRecord::type_(&raw const rec) as i32 == ContinuationRecord::kObjectKey as i32
+                    || ContinuationRecord::type_(&raw const rec) as i32 == ContinuationRecord::kSimpleObject as i32
+                {
+                    break 'next;
+                }
+                let obj = ContinuationRecord::object(&raw const rec).base;
+                if op_ne___hash_const_iterator___hash_node_usize_void_ptr_ptr_ref(
+                    unordered_set_usize::find(&raw mut set, &obj.base.ptr()),
+                    unordered_set_usize::end(&raw mut set),
+                ) {
+                    return true;
+                }
+                unordered_set_usize::__Cr_insert_usize_ref_b7b15(&raw mut set, &mut obj.base.ptr());
+            }
+            i = i.wrapping_add(1);
+        }
+        false
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(never)]
+    pub unsafe fn CheckCycle(this: *mut Self) -> bool {
+        let mut set = unordered_set_usize::new();
+        let _set = rt::guard(&raw mut set);
+        let mut i: u32 = 0;
+        while (i as usize) < SmallVector_ContinuationRecord_16::size(&raw const (*this).stack_) {
+            'next: {
+                let rec = *SmallVector_ContinuationRecord_16::op_index(&raw mut (*this).stack_, i as usize);
+                if ContinuationRecord::type_(&raw const rec) as i32 == ContinuationRecord::kObjectKey as i32
+                    || ContinuationRecord::type_(&raw const rec) as i32 == ContinuationRecord::kSimpleObject as i32
+                {
+                    break 'next;
+                }
+                let obj = ContinuationRecord::object(&raw const rec).base;
+                if op_ne___hash_const_iterator___hash_node_usize_void_ptr_ptr_ref(
+                    unordered_set_usize::find(&raw mut set, &obj.base.ptr()),
+                    unordered_set_usize::end(&raw mut set),
+                ) {
+                    return true;
+                }
+                unordered_set_usize::__Cr_insert_usize_ref_b7b15(&raw mut set, &mut obj.base.ptr());
+            }
+            i = i.wrapping_add(1);
+        }
+        false
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendString_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let kUseSimdLengthThreshold = (32 / size_of::<u8>()) as i32;
+        if length >= kUseSimdLengthThreshold as usize {
+            return Self::AppendStringSIMD_u8(this, chars, length, no_gc);
+        }
+        Self::AppendStringSWAR_u8(this, chars, length, 0, 0, no_gc)
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendString_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let kUseSimdLengthThreshold = (32 / size_of::<u8>()) as i32;
+        if length >= kUseSimdLengthThreshold as usize {
+            return Self::AppendStringSIMD_u8(this, chars, length, no_gc);
+        }
+        Self::AppendStringSWAR_u8(this, chars, length, 0, 0, no_gc)
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendString_u16(
+        this: *mut Self,
+        chars: *const u16,
+        length: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let kUseSimdLengthThreshold = (32 / size_of::<u16>()) as i32;
+        if length >= kUseSimdLengthThreshold as usize {
+            return Self::AppendStringSIMD_u16(this, chars, length, no_gc);
+        }
+        Self::AppendStringSWAR_u16(this, chars, length, 0, 0, no_gc)
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendStringNoEscapes_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        no_gc: DisallowGarbageCollection,
+    ) {
+        OutBuffer_u8::Append_u8(&raw mut (*this).buffer_, chars, length);
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendStringNoEscapes_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        no_gc: DisallowGarbageCollection,
+    ) {
+        OutBuffer_u16::Append_u8(&raw mut (*this).buffer_, chars, length);
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendStringNoEscapes_u16(
+        this: *mut Self,
+        chars: *const u16,
+        length: usize,
+        no_gc: DisallowGarbageCollection,
+    ) {
+        OutBuffer_u16::Append_u16(&raw mut (*this).buffer_, chars, length);
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendEscapedChar_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        i: usize,
+        uncopied_src_index: usize,
+    ) -> usize {
+        let c = *chars.add(i);
+        OutBuffer_u8::Append_u8(
+            &raw mut (*this).buffer_,
+            chars.add(uncopied_src_index),
+            i.wrapping_sub(uncopied_src_index),
+        );
+        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
+        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
+            &raw mut no_sandbox_access,
+            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
+        );
+        let _cmp = CmpLTImpl_u8_i32(c, 0x60);
+        rt::check!(_cmp, V8_Fatal, c"c < 0x60");
+        Self::AppendCStringUnchecked(
+            this,
+            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+        );
+        1
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendEscapedChar_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        i: usize,
+        uncopied_src_index: usize,
+    ) -> usize {
+        let c = *chars.add(i);
+        OutBuffer_u16::Append_u8(
+            &raw mut (*this).buffer_,
+            chars.add(uncopied_src_index),
+            i.wrapping_sub(uncopied_src_index),
+        );
+        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
+        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
+            &raw mut no_sandbox_access,
+            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
+        );
+        let _cmp = CmpLTImpl_u8_i32(c, 0x60);
+        rt::check!(_cmp, V8_Fatal, c"c < 0x60");
+        Self::AppendCStringUnchecked(
+            this,
+            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+        );
+        1
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendEscapedChar_u16(
+        this: *mut Self,
+        chars: *const u16,
+        length: usize,
+        i: usize,
+        uncopied_src_index: usize,
+    ) -> usize {
+        let c = *chars.add(i);
+        OutBuffer_u16::Append_u16(
+            &raw mut (*this).buffer_,
+            chars.add(uncopied_src_index),
+            i.wrapping_sub(uncopied_src_index),
+        );
+        if IsInRange_u16_u16(c, 0xD800, 0xDFFF) {
+            rt::large!(double_to_radix_chars, [i8; 2200]);
+            let double_to_radix_buffer = ArrayVector_i8_2200(double_to_radix_chars);
+            if c <= 0xDBFF && i.wrapping_add(1) < length {
+                let next = *chars.add(i.wrapping_add(1));
+                if IsInRange_u16_u16(next, 0xDC00, 0xDFFF) {
+                    // The current and next characters form a surrogate pair.
+                    Self::AppendCharacterUnchecked_u16(this, c);
+                    Self::AppendCharacterUnchecked_u16(this, next);
+                    return 2;
+                }
+            }
+            // Lone surrogate.
+            Self::AppendCStringLiteralUnchecked_3(this, c"\\u".as_ptr() as *const [i8; 3]);
+            let hex = DoubleToRadixStringView(c as f64, 16, double_to_radix_buffer);
+            Self::AppendStringUnchecked(this, hex);
+            return 1;
+        }
+        let mut no_sandbox_access = optional_DisallowSandboxAccess::new();
+        optional_DisallowSandboxAccess::__Cr_emplace_i8_array_ref_0_i8_array_ref_467_946bd(
+            &raw mut no_sandbox_access,
+            c"No sandbox access during SBXCHECK".as_ptr() as *const [i8; 34],
+        );
+        let _cmp = CmpLTImpl_u16_i32(c, 0x60);
+        rt::check!(_cmp, V8_Fatal, c"c < 0x60");
+        Self::AppendCStringUnchecked(
+            this,
+            (*JsonEscapeTable.p()).offset((c as i32).wrapping_mul(kJsonEscapeTableEntrySize) as isize),
+        );
+        1
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    pub unsafe fn AppendStringScalar_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        start: usize,
+        mut uncopied_src_index: usize,
+        no_gc: DisallowGarbageCollection,
+    ) -> bool {
+        let mut needs_escaping: bool = false;
+        let mut i = start;
+        while i < length {
+            if DoNotEscape_u8(*chars.add(i)) {
+                i = i.wrapping_add(1);
+                continue;
+            }
+            needs_escaping = true;
+            let advance = Self::AppendEscapedChar_u8(this, chars, length, i, uncopied_src_index);
+            i = i.wrapping_add(advance);
+            uncopied_src_index = i;
+        }
+        if uncopied_src_index < length {
+            OutBuffer_u8::Append_u8(
+                &raw mut (*this).buffer_,
+                chars.add(uncopied_src_index),
+                length.wrapping_sub(uncopied_src_index),
+            );
+        }
+        needs_escaping
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    pub unsafe fn AppendStringScalar_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        start: usize,
+        mut uncopied_src_index: usize,
+        no_gc: DisallowGarbageCollection,
+    ) -> bool {
+        let mut needs_escaping: bool = false;
+        let mut i = start;
+        while i < length {
+            if DoNotEscape_u8(*chars.add(i)) {
+                i = i.wrapping_add(1);
+                continue;
+            }
+            needs_escaping = true;
+            let advance = Self::AppendEscapedChar_u8(this, chars, length, i, uncopied_src_index);
+            i = i.wrapping_add(advance);
+            uncopied_src_index = i;
+        }
+        if uncopied_src_index < length {
+            OutBuffer_u16::Append_u8(
+                &raw mut (*this).buffer_,
+                chars.add(uncopied_src_index),
+                length.wrapping_sub(uncopied_src_index),
+            );
+        }
+        needs_escaping
+    }
+
+    pub unsafe fn AppendStringScalar_u16(
+        this: *mut Self,
+        chars: *const u16,
+        length: usize,
+        start: usize,
+        mut uncopied_src_index: usize,
+        no_gc: DisallowGarbageCollection,
+    ) -> bool {
+        let mut needs_escaping: bool = false;
+        let mut i = start;
+        while i < length {
+            if DoNotEscape_u16(*chars.add(i)) {
+                i = i.wrapping_add(1);
+                continue;
+            }
+            needs_escaping = true;
+            let advance = Self::AppendEscapedChar_u16(this, chars, length, i, uncopied_src_index);
+            i = i.wrapping_add(advance);
+            uncopied_src_index = i;
+        }
+        if uncopied_src_index < length {
+            OutBuffer_u16::Append_u16(
+                &raw mut (*this).buffer_,
+                chars.add(uncopied_src_index),
+                length.wrapping_sub(uncopied_src_index),
+            );
+        }
+        needs_escaping
+    }
+}
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendStringSWAR_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        start: usize,
+        uncopied_src_index: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut i = start;
+        while i.wrapping_add(FastJsonStringifier_u8_AppendStringSWAR_u8_stride - 1) < length {
+            let packed = ReadUnalignedValue_u32(chars.add(i) as usize);
+            if NeedsEscape_u8_u32(packed) {
+                return Self::AppendStringScalar_u8(this, chars, length, i, uncopied_src_index, *no_gc);
+            }
+            i = i.wrapping_add(FastJsonStringifier_u8_AppendStringSWAR_u8_stride);
+        }
+        if i < length {
+            if length.wrapping_sub(uncopied_src_index) >= FastJsonStringifier_u8_AppendStringSWAR_u8_stride {
+                let tail = ReadUnalignedValue_u32(
+                    chars
+                        .add(length)
+                        .offset((FastJsonStringifier_u8_AppendStringSWAR_u8_stride as isize).wrapping_neg())
+                        as usize,
+                );
+                if NeedsEscape_u8_u32(tail) {
+                    return Self::AppendStringScalar_u8(this, chars, length, i, uncopied_src_index, *no_gc);
+                }
+            } else {
+                while i < length {
+                    if !DoNotEscape_u8(*chars.add(i)) {
+                        return Self::AppendStringScalar_u8(this, chars, length, i, uncopied_src_index, *no_gc);
+                    }
+                    i = i.wrapping_add(1);
+                }
+            }
+        }
+        if uncopied_src_index < length {
+            OutBuffer_u8::Append_u8(
+                &raw mut (*this).buffer_,
+                chars.add(uncopied_src_index),
+                length.wrapping_sub(uncopied_src_index),
+            );
+        }
+        false
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendStringSWAR_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        start: usize,
+        uncopied_src_index: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut i = start;
+        while i.wrapping_add(FastJsonStringifier_u16_AppendStringSWAR_u8_stride - 1) < length {
+            let packed = ReadUnalignedValue_u32(chars.add(i) as usize);
+            if NeedsEscape_u8_u32(packed) {
+                return Self::AppendStringScalar_u8(this, chars, length, i, uncopied_src_index, *no_gc);
+            }
+            i = i.wrapping_add(FastJsonStringifier_u16_AppendStringSWAR_u8_stride);
+        }
+        if i < length {
+            if length.wrapping_sub(uncopied_src_index) >= FastJsonStringifier_u16_AppendStringSWAR_u8_stride {
+                let tail = ReadUnalignedValue_u32(
+                    chars
+                        .add(length)
+                        .offset((FastJsonStringifier_u16_AppendStringSWAR_u8_stride as isize).wrapping_neg())
+                        as usize,
+                );
+                if NeedsEscape_u8_u32(tail) {
+                    return Self::AppendStringScalar_u8(this, chars, length, i, uncopied_src_index, *no_gc);
+                }
+            } else {
+                while i < length {
+                    if !DoNotEscape_u8(*chars.add(i)) {
+                        return Self::AppendStringScalar_u8(this, chars, length, i, uncopied_src_index, *no_gc);
+                    }
+                    i = i.wrapping_add(1);
+                }
+            }
+        }
+        if uncopied_src_index < length {
+            OutBuffer_u16::Append_u8(
+                &raw mut (*this).buffer_,
+                chars.add(uncopied_src_index),
+                length.wrapping_sub(uncopied_src_index),
+            );
+        }
+        false
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendStringSWAR_u16(
+        this: *mut Self,
+        chars: *const u16,
+        length: usize,
+        start: usize,
+        uncopied_src_index: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut i = start;
+        while i.wrapping_add(FastJsonStringifier_u16_AppendStringSWAR_u16_stride - 1) < length {
+            let packed = ReadUnalignedValue_usize(chars.add(i) as usize);
+            if NeedsEscape_u16_usize(packed) {
+                return Self::AppendStringScalar_u16(this, chars, length, i, uncopied_src_index, *no_gc);
+            }
+            i = i.wrapping_add(FastJsonStringifier_u16_AppendStringSWAR_u16_stride);
+        }
+        if i < length {
+            if length.wrapping_sub(uncopied_src_index) >= FastJsonStringifier_u16_AppendStringSWAR_u16_stride {
+                let tail = ReadUnalignedValue_usize(
+                    chars
+                        .add(length)
+                        .offset((FastJsonStringifier_u16_AppendStringSWAR_u16_stride as isize).wrapping_neg())
+                        as usize,
+                );
+                if NeedsEscape_u16_usize(tail) {
+                    return Self::AppendStringScalar_u16(this, chars, length, i, uncopied_src_index, *no_gc);
+                }
+            } else {
+                while i < length {
+                    if !DoNotEscape_u16(*chars.add(i)) {
+                        return Self::AppendStringScalar_u16(this, chars, length, i, uncopied_src_index, *no_gc);
+                    }
+                    i = i.wrapping_add(1);
+                }
+            }
+        }
+        if uncopied_src_index < length {
+            OutBuffer_u16::Append_u16(
+                &raw mut (*this).buffer_,
+                chars.add(uncopied_src_index),
+                length.wrapping_sub(uncopied_src_index),
+            );
+        }
+        false
+    }
+}
+
+pub const FastJsonStringifier_u16_AppendStringSWAR_u8_stride: usize = size_of::<u32>() / size_of::<u8>();
+
+pub const FastJsonStringifier_u8_AppendStringSWAR_u8_stride: usize = size_of::<u32>() / size_of::<u8>();
+
+pub const FastJsonStringifier_u16_AppendStringSWAR_u16_stride: usize = size_of::<usize>() / size_of::<u16>();
+
+impl FastJsonStringifier_u8 {
+    #[inline(always)]
+    pub unsafe fn AppendStringSIMD_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut needs_escaping: bool = false;
+        let mut uncopied_src_index: usize = 0;
+        let mut block = chars;
+        let end: *const u8 = chars.add(length);
+        let tag = rt::room!(Simd_u8_16_0);
+        let mask_0x20 = Set_Simd_u8_16_0(tag, 0x20);
+        let mask_0x22 = Set_Simd_u8_16_0(tag, 0x22);
+        let mask_0x5c = Set_Simd_u8_16_0(tag, 0x5c);
+        while block.add(FastJsonStringifier_u8_AppendStringSIMD_u8_stride - 1) < end {
+            'next: {
+                let input = LoadU_Simd_u8_16_0(tag, block);
+                // TODO(floitsch): use operators for the comparisons when they are available
+                // on RISC-V.
+                let has_lt_0x20 = Lt_Vec128_u8_16(input, mask_0x20);
+                let has_0x22 = Eq_Vec128_u8_16(input, mask_0x22);
+                let has_0x5c = Eq_Vec128_u8_16(input, mask_0x5c);
+                let result = Or_u8_16_Mask128_u8_16(Or_u8_16_Mask128_u8_16(has_lt_0x20, has_0x22), has_0x5c);
+                // No character that needs escaping found in block.
+                if AllFalse_Simd_u8_16_0(tag, result) {
+                    break 'next;
+                }
+                needs_escaping = true;
+                let index = FindKnownFirstTrue_Simd_u8_16_0(tag, result);
+                let char_index: usize = (rt::ptr_diff(block, chars) as usize).wrapping_add(index);
+                let advance = Self::AppendEscapedChar_u8(this, chars, length, char_index, uncopied_src_index);
+                uncopied_src_index = char_index.wrapping_add(advance);
+                // Advance to character after the one that was found to need escaping.
+                block = block.add(index.wrapping_add(advance));
+                // Subtract stride as it will be added again at the beginning of the loop.
+                block = block.offset((FastJsonStringifier_u8_AppendStringSIMD_u8_stride as isize).wrapping_neg());
+            }
+            block = block.add(FastJsonStringifier_u8_AppendStringSIMD_u8_stride);
+        }
+        // Handle remaining characters.
+        let start_index = rt::ptr_diff(block, chars) as usize;
+        Self::AppendStringSWAR_u8(this, chars, length, start_index, uncopied_src_index, no_gc) || needs_escaping
+    }
+}
+
+impl FastJsonStringifier_u16 {
+    #[inline(always)]
+    pub unsafe fn AppendStringSIMD_u8(
+        this: *mut Self,
+        chars: *const u8,
+        length: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut needs_escaping: bool = false;
+        let mut uncopied_src_index: usize = 0;
+        let mut block = chars;
+        let end: *const u8 = chars.add(length);
+        let tag = rt::room!(Simd_u8_16_0);
+        let mask_0x20 = Set_Simd_u8_16_0(tag, 0x20);
+        let mask_0x22 = Set_Simd_u8_16_0(tag, 0x22);
+        let mask_0x5c = Set_Simd_u8_16_0(tag, 0x5c);
+        while block.add(FastJsonStringifier_u16_AppendStringSIMD_u8_stride - 1) < end {
+            'next: {
+                let input = LoadU_Simd_u8_16_0(tag, block);
+                // TODO(floitsch): use operators for the comparisons when they are available
+                // on RISC-V.
+                let has_lt_0x20 = Lt_Vec128_u8_16(input, mask_0x20);
+                let has_0x22 = Eq_Vec128_u8_16(input, mask_0x22);
+                let has_0x5c = Eq_Vec128_u8_16(input, mask_0x5c);
+                let result = Or_u8_16_Mask128_u8_16(Or_u8_16_Mask128_u8_16(has_lt_0x20, has_0x22), has_0x5c);
+                // No character that needs escaping found in block.
+                if AllFalse_Simd_u8_16_0(tag, result) {
+                    break 'next;
+                }
+                needs_escaping = true;
+                let index = FindKnownFirstTrue_Simd_u8_16_0(tag, result);
+                let char_index: usize = (rt::ptr_diff(block, chars) as usize).wrapping_add(index);
+                let advance = Self::AppendEscapedChar_u8(this, chars, length, char_index, uncopied_src_index);
+                uncopied_src_index = char_index.wrapping_add(advance);
+                // Advance to character after the one that was found to need escaping.
+                block = block.add(index.wrapping_add(advance));
+                // Subtract stride as it will be added again at the beginning of the loop.
+                block = block.offset((FastJsonStringifier_u16_AppendStringSIMD_u8_stride as isize).wrapping_neg());
+            }
+            block = block.add(FastJsonStringifier_u16_AppendStringSIMD_u8_stride);
+        }
+        // Handle remaining characters.
+        let start_index = rt::ptr_diff(block, chars) as usize;
+        Self::AppendStringSWAR_u8(this, chars, length, start_index, uncopied_src_index, no_gc) || needs_escaping
+    }
+
+    #[inline(always)]
+    pub unsafe fn AppendStringSIMD_u16(
+        this: *mut Self,
+        chars: *const u16,
+        length: usize,
+        no_gc: *const DisallowGarbageCollection,
+    ) -> bool {
+        let mut needs_escaping: bool = false;
+        let mut uncopied_src_index: usize = 0;
+        let mut block = chars;
+        let end: *const u16 = chars.add(length);
+        let tag = rt::room!(Simd_u16_8_0);
+        let mask_0x20 = Set_Simd_u16_8_0(tag, 0x20);
+        let mask_0x22 = Set_Simd_u16_8_0(tag, 0x22);
+        let mask_0x5c = Set_Simd_u16_8_0(tag, 0x5c);
+        let mask_0xf800 = Set_Simd_u16_8_0(tag, 0xf800);
+        let mask_0xd800 = Set_Simd_u16_8_0(tag, 0xd800);
+        while block.add(FastJsonStringifier_u16_AppendStringSIMD_u16_stride - 1) < end {
+            'next: {
+                let input = LoadU_Simd_u16_8_0(tag, block);
+                // TODO(floitsch): use operators for the comparisons when they are available
+                // on RISC-V.
+                let has_lt_0x20 = Lt_Vec128_u16_8(input, mask_0x20);
+                let has_0x22 = Eq_Vec128_u16_8(input, mask_0x22);
+                let has_0x5c = Eq_Vec128_u16_8(input, mask_0x5c);
+                let mut result = Or_u16_8_Mask128_u16_8(Or_u16_8_Mask128_u16_8(has_lt_0x20, has_0x22), has_0x5c);
+                // Checks input >= 0xd800 && input <= 0xdfff.
+                let has_surrogate = Eq_Vec128_u16_8(And_u16_8(input, mask_0xf800), mask_0xd800);
+                result = Or_u16_8_Mask128_u16_8(result, has_surrogate);
+                // No character that needs escaping found in block.
+                if AllFalse_Simd_u16_8_0(tag, result) {
+                    break 'next;
+                }
+                needs_escaping = true;
+                let index = FindKnownFirstTrue_Simd_u16_8_0(tag, result);
+                let char_index: usize = (rt::ptr_diff(block, chars) as usize).wrapping_add(index);
+                let advance = Self::AppendEscapedChar_u16(this, chars, length, char_index, uncopied_src_index);
+                uncopied_src_index = char_index.wrapping_add(advance);
+                // Advance to character after the one that was found to need escaping.
+                block = block.add(index.wrapping_add(advance));
+                // Subtract stride as it will be added again at the beginning of the loop.
+                block = block.offset((FastJsonStringifier_u16_AppendStringSIMD_u16_stride as isize).wrapping_neg());
+            }
+            block = block.add(FastJsonStringifier_u16_AppendStringSIMD_u16_stride);
+        }
+        // Handle remaining characters.
+        let start_index = rt::ptr_diff(block, chars) as usize;
+        Self::AppendStringSWAR_u16(this, chars, length, start_index, uncopied_src_index, no_gc) || needs_escaping
+    }
+}
+
+pub const FastJsonStringifier_u16_AppendStringSIMD_u8_stride: usize = 16;
+
+pub const FastJsonStringifier_u8_AppendStringSIMD_u8_stride: usize = 16;
+
+pub const FastJsonStringifier_u16_AppendStringSIMD_u16_stride: usize = 8;
+
+pub unsafe fn CanUseFastStringifier(replacer: DirectHandle_JSAny, gap: DirectHandle_Object) -> bool {
+    // TODO(pthier): Support gap on fast-path.
+    (*v8_flags.p()).json_stringify_fast_path.to_bool()
+        && IsUndefined(replacer.op_deref().base)
+        && IsUndefined(gap.op_deref())
+}
+
+pub unsafe fn FastJsonStringify(mut isolate: *mut Isolate, object: Handle_JSAny) -> MaybeDirectHandle_Object {
+    let no_gc = DisallowGarbageCollection::new();
+    rt::large!(one_byte_stringifier, FastJsonStringifier_u8);
+    FastJsonStringifier_u8::ctor(one_byte_stringifier, isolate);
+    let _one_byte_stringifier = rt::guard(one_byte_stringifier);
+    rt::large!(two_byte_stringifier, optional_FastJsonStringifier_u16);
+    optional_FastJsonStringifier_u16::ctor(two_byte_stringifier);
+    let _two_byte_stringifier = rt::guard(two_byte_stringifier);
+    let mut result = FastJsonStringifier_u8::SerializeObject(one_byte_stringifier, object.op_deref(), &raw const no_gc);
+    let mut result_is_one_byte: bool = true;
+    if result as i32 == CHANGE_ENCODING as i32 {
+        optional_FastJsonStringifier_u16::emplace_Isolate_ptr_ref_0(two_byte_stringifier, &raw mut isolate);
+        result = FastJsonStringifier_u16::ResumeFrom_u8(
+            optional_FastJsonStringifier_u16::op_arrow(two_byte_stringifier),
+            one_byte_stringifier,
+            &raw const no_gc,
+        );
+        result_is_one_byte = false;
+    }
+    if result as i32 == SUCCESS as i32 {
+        if result_is_one_byte {
+            let length = FastJsonStringifier_u8::ResultLength(one_byte_stringifier);
+            let mut ret_ = DirectHandle_SeqOneByteString::new();
+            if length > String_::kMaxLength as usize {
+                let isolate__ = isolate;
+                Isolate::Throw(
+                    isolate__,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate__)).op_deref(),
+                    std::ptr::null_mut::<MessageLocation>(),
+                    false,
+                );
+                return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
+            }
+            if !FactoryBase_Factory::NewRawOneByteString(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                length as u32,
+                allocation_type::kYoung,
+                AllocationHint::new(),
+            )
+            .To_SeqOneByteString_DirectHandle_SeqOneByteString_ptr(&raw mut ret_)
+            {
+                return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
+            }
+            FastJsonStringifier_u8::CopyResultTo_u8(
+                one_byte_stringifier,
+                SeqOneByteString::GetChars(ret_.op_arrow().op_arrow().op_arrow(), no_gc),
+            );
+            return MaybeDirectHandle_Object::new_SeqOneByteString(ret_);
+        } else {
+            let one_byte_length = FastJsonStringifier_u8::ResultLength(one_byte_stringifier);
+            let two_byte_length =
+                FastJsonStringifier_u16::ResultLength(optional_FastJsonStringifier_u16::op_arrow(two_byte_stringifier));
+            let total_length: usize = one_byte_length.wrapping_add(two_byte_length);
+            let mut ret_ = DirectHandle_SeqTwoByteString::new();
+            if total_length > String_::kMaxLength as usize {
+                let isolate___2 = isolate;
+                Isolate::Throw(
+                    isolate___2,
+                    Factory::NewInvalidStringLengthError(Isolate::factory(isolate___2)).op_deref(),
+                    std::ptr::null_mut::<MessageLocation>(),
+                    false,
+                );
+                return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
+            }
+            if !FactoryBase_Factory::NewRawTwoByteString(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                total_length as u32,
+                allocation_type::kYoung,
+                AllocationHint::new(),
+            )
+            .To_SeqTwoByteString_DirectHandle_SeqTwoByteString_ptr(&raw mut ret_)
+            {
+                return MaybeDirectHandle_Object::new_NullMaybeType(kNullMaybe);
+            }
+            let chars = SeqTwoByteString::GetChars(ret_.op_arrow().op_arrow().op_arrow(), no_gc);
+            if one_byte_length > 0 {
+                FastJsonStringifier_u8::CopyResultTo_u16(one_byte_stringifier, chars);
+            }
+            FastJsonStringifier_u16::CopyResultTo_u16(
+                optional_FastJsonStringifier_u16::op_arrow(two_byte_stringifier),
+                chars.add(one_byte_length),
+            );
+            return MaybeDirectHandle_Object::new_SeqTwoByteString(ret_);
+        }
+    } else if result as i32 == UNDEFINED as i32 {
+        return MaybeDirectHandle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory,
+        ));
+    } else if result as i32 == SLOW_PATH as i32 {
+        // TODO(pthier): Resume instead of restarting.
+        rt::large!(stringifier, JsonStringifier);
+        JsonStringifier::ctor(stringifier, isolate);
+        let _stringifier = rt::guard(stringifier);
+        let undefined = Handle_JSAny::new_Undefined(FactoryBase_Factory::undefined_value(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory
+        ));
+        return JsonStringifier::Stringify(stringifier, object, undefined, Handle_Object::new_JSAny(undefined));
+    }
+    rt::check!(Isolate::has_exception(isolate), V8_Fatal, c"isolate->has_exception()");
+    MaybeDirectHandle_Object::new()
+}
+
+pub unsafe fn JsonStringify(
+    isolate: *mut Isolate,
+    object: Handle_JSAny,
+    replacer: Handle_JSAny,
+    gap: Handle_Object,
+) -> MaybeDirectHandle_Object {
+    if CanUseFastStringifier(DirectHandle_JSAny::new_JSAny(replacer), DirectHandle_Object::new_Object(gap)) {
+        FastJsonStringify(isolate, object)
+    } else {
+        rt::large!(stringifier, JsonStringifier);
+        JsonStringifier::ctor(stringifier, isolate);
+        let _stringifier = rt::guard(stringifier);
+        JsonStringifier::Stringify(stringifier, object, replacer, gap)
+    }
+}

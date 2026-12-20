@@ -1,0 +1,252 @@
+// Copyright 2025 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/wasm/compilation-hints-generation.cc
+
+use crate::imports::{fwrite, log2_f64};
+use crate::lib::span::span_i8;
+use crate::lib::string_view::string_view;
+use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::platform::platform::OS;
+use crate::src::base::platform::wrappers::Fclose;
+use crate::src::base::strings::SNPrintF;
+use crate::src::base::unique_array::{
+    UniqueArray_CallSiteFeedback, UniqueArray_u32, UniqueArray_u8, UniqueCopyOf_ZoneBuffer,
+};
+use crate::src::copies::lib::__vector::vector::{vector_WasmFunction, vector_u32};
+use crate::src::copies::lib::array::array_i8_48;
+use crate::src::copies::lib::unordered_map::{
+    op_eq___hash_map_iterator_9441_ref, unordered_map_u32_FunctionTypeFeedback, unordered_map_u32_vector_u32,
+};
+use crate::src::copies::lib::unordered_set::unordered_set_u32;
+use crate::src::flags::flags::v8_flags;
+use crate::src::utils::utils::PrintF;
+use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode, WasmCodeRefScope};
+use crate::src::wasm::wasm_constants::{
+    kCallTargetsString, kCompilationPriorityString, kInstructionFrequenciesString, kUnknownSectionCode,
+};
+use crate::src::wasm::wasm_module::{CallSiteFeedback, FunctionTypeFeedback, GetWireBytesHash, WasmModule};
+use crate::src::wasm::wasm_module_builder::ZoneBuffer;
+
+pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_module: *mut NativeModule) {
+    let module = NativeModule::module(native_module);
+    let _compilation_hints_mutex_guard =
+        rt::scoped(MutexGuard::new(&raw mut (*(module as *mut WasmModule)).compilation_hints_mutex));
+    let _type_feedback_mutex_guard =
+        rt::scoped(MutexGuard::new(&raw mut (*(module as *mut WasmModule)).type_feedback.mutex));
+    // Emit the compilation-priority section.
+    ZoneBuffer::write_u8(buffer, kUnknownSectionCode as u8);
+    let section_size_offset = ZoneBuffer::reserve_u32v(buffer);
+    let section_body_begin = ZoneBuffer::offset(buffer);
+    ZoneBuffer::write_string(buffer, string_view::__Cr_new_i8_ptr_1bb49(kCompilationPriorityString.p() as *const i8));
+    let mut num_functions: u32 = 0;
+    let num_functions_offset = ZoneBuffer::reserve_u32v(buffer);
+    let mut func_index = (*module).num_imported_functions;
+    while (func_index as usize) < vector_WasmFunction::size(&raw const (*module).functions) {
+        {
+            let mut code_ref_scope = rt::room!(WasmCodeRefScope);
+            WasmCodeRefScope::ctor(&raw mut code_ref_scope);
+            let _code_ref_scope = rt::guard(&raw mut code_ref_scope);
+            let code = NativeModule::GetCode(native_module, func_index);
+            if !code.is_null() {
+                if !WasmCode::is_liftoff(code) {
+                    PrintF(c"You're holding it wrong! Don't call %%GenerateWasmCompilationHints after triggering tier-up!\n".as_ptr(), rt::va!());
+                    rt::check!((*v8_flags.p()).fuzzing.to_bool(), V8_Fatal, c"v8_flags.fuzzing");
+                    return;
+                }
+                // The function was compiled; emit a compilation-priority hint.
+                num_functions = num_functions.wrapping_add(1);
+                ZoneBuffer::write_u32v(buffer, func_index);
+                ZoneBuffer::write_u8(buffer, 0);
+                if unordered_set_u32::contains(
+                    &raw const (*(module as *mut WasmModule)).marked_for_tierup,
+                    &raw const func_index,
+                ) {
+                    // Function was marked for optimization; also emit optimization
+                    // priority.
+                    ZoneBuffer::write_u8(buffer, 2);
+                    ZoneBuffer::write_u32v(buffer, 0);
+                    ZoneBuffer::write_u32v(buffer, 0);
+                } else {
+                    ZoneBuffer::write_u8(buffer, 1);
+                    ZoneBuffer::write_u32v(buffer, 0);
+                }
+            }
+        }
+        func_index = func_index.wrapping_add(1);
+    }
+    ZoneBuffer::patch_u32v(buffer, num_functions_offset, num_functions);
+    ZoneBuffer::patch_u32v(
+        buffer,
+        section_size_offset,
+        ZoneBuffer::offset(buffer).wrapping_sub(section_body_begin) as u32,
+    );
+    // Emit the instruction-frequency section.
+    ZoneBuffer::write_u8(buffer, kUnknownSectionCode as u8);
+    let section_size_offset = ZoneBuffer::reserve_u32v(buffer);
+    let section_body_begin = ZoneBuffer::offset(buffer);
+    ZoneBuffer::write_string(
+        buffer,
+        string_view::__Cr_new_i8_ptr_1bb49(kInstructionFrequenciesString.p() as *const i8),
+    );
+    let mut num_functions: u32 = 0;
+    let num_functions_offset = ZoneBuffer::reserve_u32v(buffer);
+    let feedback: *mut unordered_map_u32_FunctionTypeFeedback =
+        &raw mut (*(module as *mut WasmModule)).type_feedback.feedback_for_function;
+    let mut func_index = (*module).num_imported_functions;
+    while (func_index as usize) < vector_WasmFunction::size(&raw const (*module).functions) {
+        'next: {
+            let it = unordered_map_u32_FunctionTypeFeedback::find(feedback, &raw const func_index);
+            if op_eq___hash_map_iterator_9441_ref(it, unordered_map_u32_FunctionTypeFeedback::end(feedback)) {
+                break 'next;
+            }
+            num_functions = num_functions.wrapping_add(1);
+            ZoneBuffer::write_u32v(buffer, func_index);
+            let feedback_for_function: *mut FunctionTypeFeedback = &raw mut (*it.op_arrow()).second;
+            ZoneBuffer::write_u32v(
+                buffer,
+                UniqueArray_CallSiteFeedback::size(&raw const (*feedback_for_function).feedback_vector) as u32,
+            );
+            let mut slot_index: usize = 0;
+            while slot_index < UniqueArray_CallSiteFeedback::size(&raw const (*feedback_for_function).feedback_vector) {
+                let slot: *mut CallSiteFeedback = UniqueArray_CallSiteFeedback::op_index(
+                    &raw const (*feedback_for_function).feedback_vector,
+                    slot_index,
+                );
+                let mut total_count_at_slot: i32 = 0;
+                for call in 0..CallSiteFeedback::num_cases(slot) {
+                    total_count_at_slot = total_count_at_slot.wrapping_add(CallSiteFeedback::call_count(slot, call));
+                }
+                let offset = *vector_u32::op_index(
+                    unordered_map_u32_vector_u32::__Cr_op_index_u32_ref_4f449(
+                        &raw mut (*(module as *mut WasmModule)).feedback_slots_to_wire_byte_offsets,
+                        &raw const func_index,
+                    ),
+                    slot_index,
+                );
+                let relative_call_count: f64 =
+                    total_count_at_slot as f64 / (*feedback_for_function).num_invocations as f64;
+                let log_relative_call_count: u8 = rt::f64_to_u8(log2_f64(relative_call_count) + 32.0).min(64).max(1);
+                ZoneBuffer::write_u32v(buffer, offset);
+                ZoneBuffer::write_u32v(buffer, 1);
+                ZoneBuffer::write_u8(buffer, log_relative_call_count);
+                slot_index = slot_index.wrapping_add(1);
+            }
+            ZoneBuffer::patch_u32v(
+                buffer,
+                section_size_offset,
+                ZoneBuffer::offset(buffer).wrapping_sub(section_body_begin) as u32,
+            );
+            ZoneBuffer::patch_u32v(buffer, num_functions_offset, num_functions);
+        }
+        func_index = func_index.wrapping_add(1);
+    }
+    // Emit the call-targets section.
+    ZoneBuffer::write_u8(buffer, kUnknownSectionCode as u8);
+    let section_size_offset = ZoneBuffer::reserve_u32v(buffer);
+    let section_body_begin = ZoneBuffer::offset(buffer);
+    ZoneBuffer::write_string(buffer, string_view::__Cr_new_i8_ptr_1bb49(kCallTargetsString.p() as *const i8));
+    let mut num_functions: u32 = 0;
+    let num_functions_offset = ZoneBuffer::reserve_u32v(buffer);
+    let feedback: *mut unordered_map_u32_FunctionTypeFeedback =
+        &raw mut (*(module as *mut WasmModule)).type_feedback.feedback_for_function;
+    let mut func_index = (*module).num_imported_functions;
+    while (func_index as usize) < vector_WasmFunction::size(&raw const (*module).functions) {
+        'next: {
+            let it = unordered_map_u32_FunctionTypeFeedback::find(feedback, &raw const func_index);
+            if op_eq___hash_map_iterator_9441_ref(it, unordered_map_u32_FunctionTypeFeedback::end(feedback)) {
+                break 'next;
+            }
+            num_functions = num_functions.wrapping_add(1);
+            ZoneBuffer::write_u32v(buffer, func_index);
+            let feedback_for_function: *mut FunctionTypeFeedback = &raw mut (*it.op_arrow()).second;
+            let mut num_hints: u32 = 0;
+            let num_hints_offset = ZoneBuffer::reserve_u32v(buffer);
+            let mut slot_index: usize = 0;
+            while slot_index < UniqueArray_CallSiteFeedback::size(&raw const (*feedback_for_function).feedback_vector) {
+                'next2: {
+                    if *UniqueArray_u32::op_index(&raw const (*feedback_for_function).call_targets, slot_index)
+                        != FunctionTypeFeedback::kCallIndirect
+                        && *UniqueArray_u32::op_index(&raw const (*feedback_for_function).call_targets, slot_index)
+                            != FunctionTypeFeedback::kCallRef
+                    {
+                        break 'next2;
+                    }
+                    let slot: *mut CallSiteFeedback = UniqueArray_CallSiteFeedback::op_index(
+                        &raw const (*feedback_for_function).feedback_vector,
+                        slot_index,
+                    );
+                    if CallSiteFeedback::num_cases(slot) == 0 {
+                        break 'next2;
+                    }
+                    num_hints = num_hints.wrapping_add(1);
+                    let mut total_count_at_slot: i32 = 0;
+                    for call in 0..CallSiteFeedback::num_cases(slot) {
+                        total_count_at_slot =
+                            total_count_at_slot.wrapping_add(CallSiteFeedback::call_count(slot, call));
+                    }
+                    let offset = *vector_u32::op_index(
+                        unordered_map_u32_vector_u32::__Cr_op_index_u32_ref_4f449(
+                            &raw mut (*(module as *mut WasmModule)).feedback_slots_to_wire_byte_offsets,
+                            &raw const func_index,
+                        ),
+                        slot_index,
+                    );
+                    ZoneBuffer::write_u32v(buffer, offset);
+                    let hint_size_offset = ZoneBuffer::reserve_u32v(buffer);
+                    let hint_offset = ZoneBuffer::offset(buffer);
+                    let mut call: i32 = 0;
+                    while call < CallSiteFeedback::num_cases(slot) {
+                        ZoneBuffer::write_u32v(buffer, CallSiteFeedback::function_index(slot, call) as u32);
+                        ZoneBuffer::write_u32v(
+                            buffer,
+                            rt::f64_to_u32(rt::math::floor(
+                                CallSiteFeedback::call_count(slot, call) as f64 * 1e02 / total_count_at_slot as f64,
+                            )),
+                        );
+                        call = call.wrapping_add(1);
+                    }
+                    ZoneBuffer::patch_u32v(
+                        buffer,
+                        hint_size_offset,
+                        ZoneBuffer::offset(buffer).wrapping_sub(hint_offset) as u32,
+                    );
+                }
+                slot_index = slot_index.wrapping_add(1);
+            }
+            ZoneBuffer::patch_u32v(buffer, num_hints_offset, num_hints);
+        }
+        func_index = func_index.wrapping_add(1);
+    }
+    ZoneBuffer::patch_u32v(buffer, num_functions_offset, num_functions);
+    ZoneBuffer::patch_u32v(
+        buffer,
+        section_size_offset,
+        ZoneBuffer::offset(buffer).wrapping_sub(section_body_begin) as u32,
+    );
+}
+
+pub unsafe fn WriteCompilationHintsToFile(buffer: *mut ZoneBuffer, native_module: *mut NativeModule) {
+    // Write compilation hints to file.
+    let hash = GetWireBytesHash(NativeModule::wire_bytes(native_module)) as u32;
+    rt::large!(filename, array_i8_48);
+    SNPrintF(span_i8::new_i8_48(filename), c"compilation-hints-wasm-%08x.wasm-no-header".as_ptr(), rt::va!(hash));
+    let mut data = rt::room!(UniqueArray_u8);
+    UniqueCopyOf_ZoneBuffer(&raw mut data, buffer);
+    let _data = rt::guard(&raw mut data);
+    let file = OS::FOpen(array_i8_48::data(filename), c"wb".as_ptr());
+    if !file.is_null() {
+        PrintF(c"Emitting compilation hints to file '%s'\n".as_ptr(), rt::va!(array_i8_48::data(filename)));
+        let written = fwrite(
+            UniqueArray_u8::begin(&raw const data) as *const rt::c_void,
+            1,
+            UniqueArray_u8::size(&raw const data),
+            file,
+        );
+        let _cmp = CmpEQImpl_usize_usize(written, UniqueArray_u8::size(&raw const data));
+        rt::check!(_cmp, V8_Fatal, c"written == data.size()");
+        Fclose(file);
+    }
+}

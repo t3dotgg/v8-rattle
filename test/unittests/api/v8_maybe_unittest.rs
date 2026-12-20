@@ -1,0 +1,228 @@
+// Copyright 2022 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From test/unittests/api/v8-maybe-unittest.cc
+
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::test_::unittests::copies::include::v8_maybe::{Just_Movable, Maybe_Movable, Nothing_Movable};
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_be4f, unique_ptr_7539};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
+    AssertionResult, AssertionResultExpectation,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+};
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
+};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Movable {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MaybeTest_AllowMovableTypes_Test {
+    pub base: Test,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MaybeTest_AllowMovableTypes_Test_vtable {
+    pub destroy: unsafe fn(*mut MaybeTest_AllowMovableTypes_Test),
+    pub delete: unsafe fn(*mut MaybeTest_AllowMovableTypes_Test),
+    pub SetUp: unsafe fn(*mut MaybeTest_AllowMovableTypes_Test),
+    pub TearDown: unsafe fn(*mut MaybeTest_AllowMovableTypes_Test),
+    pub TestBody: unsafe fn(*mut MaybeTest_AllowMovableTypes_Test),
+    pub Setup: unsafe fn(*mut MaybeTest_AllowMovableTypes_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static MaybeTest_AllowMovableTypes_Test_VTABLE: rt::Const<(rt::VTable<MaybeTest_AllowMovableTypes_Test_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: MaybeTest_AllowMovableTypes_Test_vtable {
+            destroy: MaybeTest_AllowMovableTypes_Test::dtor,
+            delete: |p0| unsafe {
+                MaybeTest_AllowMovableTypes_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: MaybeTest_AllowMovableTypes_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl MaybeTest_AllowMovableTypes_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        Test::ctor(this as *mut Test);
+        (*this).base.vptr = &raw const MaybeTest_AllowMovableTypes_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let m1 = Just_Movable(rt::zeroed!(Movable));
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(m1.IsJust()),
+                expected_result: true,
+            };
+            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_3.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view { __data_: c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(), __size_: 45 },
+                        28,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_4.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"m1.IsJust()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_4.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+            }
+        }
+        let m2 = Just_Movable(rt::zeroed!(Movable));
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(m2.IsJust()),
+                expected_result: true,
+            };
+            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_5, Message);
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_7, AssertHelper);
+                    Message::ctor(t_5.p());
+                    let a_6 = t_5.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_7.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view { __data_: c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(), __size_: 45 },
+                        31,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_8.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"m2.IsJust()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_8.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_7.live(), a_6);
+                }
+            }
+        }
+        let m3 = Nothing_Movable();
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(m3.IsNothing()),
+                expected_result: true,
+            };
+            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_9, Message);
+                    rt::temp!(t_12, string);
+                    rt::temp!(t_11, AssertHelper);
+                    Message::ctor(t_9.p());
+                    let a_10 = t_9.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_11.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view { __data_: c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(), __size_: 45 },
+                        34,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_12.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"m3.IsNothing()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_12.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_11.live(), a_10);
+                }
+            }
+        }
+        let mut m4 = Just_Movable(rt::zeroed!(Movable));
+        let mm = Maybe_Movable::FromJust(&raw mut m4);
+    }
+}
+
+pub static MaybeTest_AllowMovableTypes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_MaybeTest_AllowMovableTypes_Test_test_info_() {
+    *MaybeTest_AllowMovableTypes_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_7539);
+        string::ctor_0(t_1.p(), c"MaybeTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"AllowMovableTypes".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    26,
+                );
+                t_2.live()
+            },
+            GetTestTypeId(),
+            SuiteApiResolver_Test::GetSetUpCaseOrSuite(c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(), 26),
+            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+                c"../../test/unittests/api/v8-maybe-unittest.cc".as_ptr(),
+                26,
+            ),
+            unique_ptr_7539::release({
+                *t_4.p() = make_unique_be4f();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl MaybeTest_AllowMovableTypes_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+}

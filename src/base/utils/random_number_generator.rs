@@ -1,0 +1,273 @@
+// Copyright 2013 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/base/utils/random-number-generator.cc, src/base/utils/random-number-generator.h
+
+use crate::lib::__utility::swap::swap_usize;
+use crate::lib::__vector::vector::vector_usize;
+use crate::lib::unordered_set::unordered_set_usize;
+use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
+use crate::src::base::bits::IsPowerOfTwo_i32;
+use crate::src::base::lazy_instance::LazyMutex;
+use crate::src::base::logging::{CmpGEImpl_usize_usize, CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, V8_Fatal};
+use crate::src::base::macros::{bit_cast_isize_usize, bit_cast_usize_isize};
+use crate::src::base::platform::mutex::MutexGuard;
+use crate::src::base::platform::time::{Time, TimeTicks};
+use crate::src::base::platform::wrappers::{Fclose, Fopen};
+
+pub static entropy_mutex: rt::Global<LazyMutex> = rt::Global::zeroed();
+
+pub static entropy_source: rt::Global<Option<unsafe fn(*mut u8, usize) -> bool>> = rt::Global::new(None);
+
+impl RandomNumberGenerator {
+    // static
+    pub unsafe fn SetEntropySource(source: Option<unsafe fn(*mut u8, usize) -> bool>) {
+        let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(entropy_mutex.p())));
+        *entropy_source.p() = source;
+    }
+
+    pub unsafe fn ctor(this: *mut Self) {
+        // Check if embedder supplied an entropy source.
+        {
+            let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::Pointer(entropy_mutex.p())));
+            if !(*entropy_source.p()).is_none() {
+                let mut seed: isize = 0;
+                if rt::known(*entropy_source.p())(&raw mut seed as *mut u8, size_of::<isize>()) {
+                    Self::SetSeed(this, seed);
+                    return;
+                }
+            }
+        }
+        // Gather entropy from /dev/urandom if available.
+        let fp = Fopen(c"/dev/urandom".as_ptr(), c"rb".as_ptr());
+        if !fp.is_null() {
+            let mut seed: isize = 0;
+            let n = fread(&raw mut seed as *mut rt::c_void, size_of::<isize>(), 1, fp);
+            Fclose(fp);
+            if n == 1 {
+                Self::SetSeed(this, seed);
+                return;
+            }
+        }
+        // We cannot assume that random() or rand() were seeded
+        // properly, so instead of relying on random() or rand(),
+        // we just seed our PRNG using timing data as fallback.
+        // This is weak entropy, but it's sufficient, because
+        // it is the responsibility of the embedder to install
+        // an entropy source using v8::V8::SetEntropySource(),
+        // which provides reasonable entropy, see:
+        // https://code.google.com/p/v8/issues/detail?id=2905
+        let mut seed: isize = Time::NowFromSystemTime().base.ToInternalValue() << 24;
+        seed ^= TimeTicks::Now().base.ToInternalValue();
+        Self::SetSeed(this, seed);
+    }
+
+    pub unsafe fn NextInt_i32(this: *mut Self, max: i32) -> i32 {
+        // Fast path if max is a power of 2.
+        if IsPowerOfTwo_i32(max) {
+            return ((max as isize).wrapping_mul(Self::Next(this, 31) as isize) >> 31) as i32;
+        }
+        loop {
+            let rnd = Self::Next(this, 31);
+            let val: i32 = rt::rem(rnd, max);
+            if i32::MAX.wrapping_sub(rnd.wrapping_sub(val)) >= max.wrapping_sub(1) {
+                return val;
+            }
+        }
+    }
+
+    pub unsafe fn NextDouble(this: *mut Self) -> f64 {
+        Self::ToDouble(Self::XorShift128(&raw mut (*this).state0_, &raw mut (*this).state1_))
+    }
+
+    pub unsafe fn NextInt64(this: *mut Self) -> isize {
+        bit_cast_isize_usize(&Self::XorShift128(&raw mut (*this).state0_, &raw mut (*this).state1_))
+    }
+
+    pub unsafe fn NextBytes(this: *mut Self, buffer: *mut rt::c_void, buflen: usize) {
+        for n in 0..buflen {
+            *(buffer as *mut u8).add(n) = Self::Next(this, 8) as u8;
+        }
+    }
+}
+
+pub unsafe fn ComplementSample(ret: *mut vector_usize, set: *const unordered_set_usize, max: usize) {
+    *ret = vector_usize::__Cr_new_ed013();
+    let _result = rt::guard(ret);
+    vector_usize::reserve(ret, max.wrapping_sub(unordered_set_usize::size(set)));
+    let mut i: usize = 0;
+    while i < max {
+        if unordered_set_usize::count(set, &raw const i) == 0 {
+            vector_usize::__Cr_push_back_usize_ref_dd770(ret, &raw const i);
+        }
+        i = i.wrapping_add(1);
+    }
+    _result.forget();
+}
+
+impl RandomNumberGenerator {
+    pub unsafe fn NextSample(ret: *mut vector_usize, this: *mut Self, max: usize, n: usize) {
+        let _cmp = CmpLEImpl_usize_usize(n, max);
+        rt::check!(_cmp, V8_Fatal, c"n <= max");
+        if n == 0 {
+            *ret = vector_usize::__Cr_new_ed013();
+            return;
+        }
+        // Choose to select or exclude, whatever needs fewer generator calls.
+        let smaller_part: usize = max.wrapping_sub(n).min(n);
+        let mut selected = unordered_set_usize::new();
+        let _selected = rt::guard(&raw mut selected);
+        let mut counter: usize = 0;
+        while unordered_set_usize::size(&raw const selected) != smaller_part && counter / 3 < smaller_part {
+            let x: usize = rt::f64_to_usize(Self::NextDouble(this) * max as f64);
+            let _cmp = CmpLTImpl_usize_usize(x, max);
+            rt::check!(_cmp, V8_Fatal, c"x < max");
+            unordered_set_usize::__Cr_insert_usize_ref_a9a43(&raw mut selected, &raw const x);
+            counter = counter.wrapping_add(1);
+        }
+        if unordered_set_usize::size(&raw const selected) == smaller_part {
+            if smaller_part != n {
+                ComplementSample(ret, &raw const selected, max);
+                return;
+            }
+            vector_usize::ctor_3cc6(
+                ret,
+                unordered_set_usize::begin(&raw mut selected),
+                unordered_set_usize::end(&raw mut selected),
+            );
+            return;
+        }
+        // Failed to select numbers in smaller_part * 3 steps, try different approach.
+        Self::NextSampleSlow(ret, this, max, n, &raw const selected);
+    }
+
+    pub unsafe fn NextSampleSlow(
+        ret: *mut vector_usize,
+        this: *mut Self,
+        max: usize,
+        n: usize,
+        excluded: *const unordered_set_usize,
+    ) {
+        let _cmp = CmpGEImpl_usize_usize(max.wrapping_sub(unordered_set_usize::size(excluded)), n);
+        rt::check!(_cmp, V8_Fatal, c"max - excluded.size() >= n");
+        let mut result = vector_usize::__Cr_new_ed013();
+        let _result = rt::guard(&raw mut result);
+        vector_usize::reserve(&raw mut result, max.wrapping_sub(unordered_set_usize::size(excluded)));
+        let mut i: usize = 0;
+        while i < max {
+            if unordered_set_usize::count(excluded, &raw const i) == 0 {
+                vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut result, &raw const i);
+            }
+            i = i.wrapping_add(1);
+        }
+        // Decrease result vector until it contains values to select or exclude,
+        // whatever needs fewer generator calls.
+        let larger_part: usize = max.wrapping_sub(n).max(n);
+        // Excluded set may cause that initial result is already smaller than
+        // larget_part.
+        while vector_usize::__Cr_size_const_9a6d6(&raw const result) != larger_part
+            && vector_usize::__Cr_size_const_9a6d6(&raw const result) > n
+        {
+            let x: usize = rt::f64_to_usize(
+                Self::NextDouble(this) * vector_usize::__Cr_size_const_9a6d6(&raw const result) as f64,
+            );
+            let _cmp = CmpLTImpl_usize_usize(x, vector_usize::__Cr_size_const_9a6d6(&raw const result));
+            rt::check!(_cmp, V8_Fatal, c"x < result.size()");
+            swap_usize(
+                vector_usize::__Cr_op_index_usize_9ebea(&raw mut result, x),
+                vector_usize::__Cr_back_90a77(&raw mut result),
+            );
+            vector_usize::pop_back(&raw mut result);
+        }
+        if vector_usize::__Cr_size_const_9a6d6(&raw const result) != n {
+            {
+                rt::temp!(t_1, unordered_set_usize);
+                unordered_set_usize::ctor___wrap_iter_usize_ptr(
+                    t_1.p(),
+                    vector_usize::__Cr_begin_0d1a4(&raw mut result),
+                    vector_usize::__Cr_end_cc3a1(&raw mut result),
+                );
+                ComplementSample(ret, t_1.live(), max);
+            }
+            return;
+        }
+        *ret = vector_usize::new_vector_usize_ref(&raw mut result);
+    }
+
+    pub unsafe fn Next(this: *mut Self, bits: i32) -> i32 {
+        let random = Self::XorShift128(&raw mut (*this).state0_, &raw mut (*this).state1_);
+        random.wrapping_shr(64i32.wrapping_sub(bits) as u32) as i32
+    }
+
+    pub unsafe fn SetSeed(this: *mut Self, seed: isize) {
+        (*this).initial_seed_ = seed;
+        (*this).state0_ = Self::MurmurHash3(bit_cast_usize_isize(&raw const seed));
+        (*this).state1_ = Self::MurmurHash3(!(*this).state0_);
+        rt::check!((*this).state0_ != 0 || (*this).state1_ != 0, V8_Fatal, c"state0_ != 0 || state1_ != 0");
+    }
+
+    pub unsafe fn MurmurHash3(mut h: usize) -> usize {
+        h ^= h >> 33;
+        h = h.wrapping_mul(0xFF51AFD7ED558CCD);
+        h ^= h >> 33;
+        h = h.wrapping_mul(0xC4CEB9FE1A85EC53);
+        h ^= h >> 33;
+        h
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RandomNumberGenerator {
+    pub initial_seed_: isize,
+    pub state0_: usize,
+    pub state1_: usize,
+}
+
+impl RandomNumberGenerator {
+    #[inline]
+    pub unsafe fn ctor_isize(this: *mut Self, seed: isize) { Self::SetSeed(this, seed); }
+
+    #[inline(always)]
+    pub unsafe fn NextInt(this: *mut Self) -> i32 { Self::Next(this, 32) }
+
+    #[inline(always)]
+    pub unsafe fn NextBool(this: *mut Self) -> bool { Self::Next(this, 1) != 0 }
+
+    #[inline]
+    pub unsafe fn initial_seed(this: *const Self) -> isize { (*this).initial_seed_ }
+
+    // LINT.IfChange(xorshift128)
+    // Static and exposed for external use.
+    #[inline]
+    pub unsafe fn ToDouble(random: usize) -> f64 {
+        // Get a random [0,2**53) integer value (up to MAX_SAFE_INTEGER) by dropping
+        // 11 bits of the state.
+        let random_0_to_2_53 = (random >> 11) as f64;
+        // Map this to [0,1) by division with 2**53.
+        let k2_53: f64 = 9007199254740992.0;
+        random_0_to_2_53 / k2_53
+    }
+
+    // Static and exposed for external use.
+    // Generate random numbers using xorshift128+.
+    #[inline]
+    pub unsafe fn XorShift128(state0: *mut usize, state1: *mut usize) -> usize {
+        let mut s1 = *state0;
+        let s0 = *state1;
+        *state0 = s0;
+        s1 ^= s1 << 23;
+        s1 ^= s1 >> 17;
+        s1 ^= s0;
+        s1 ^= s0 >> 26;
+        *state1 = s1;
+        s0.wrapping_add(s1)
+    }
+
+    #[inline]
+    pub unsafe fn call(this: *mut Self) -> u32 { Self::NextInt(this) as u32 }
+
+    #[inline]
+    pub unsafe fn min() -> u32 { 0 }
+}

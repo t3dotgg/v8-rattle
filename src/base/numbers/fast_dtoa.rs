@@ -1,0 +1,693 @@
+// Copyright 2011 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/base/numbers/fast-dtoa.cc, src/base/numbers/fast-dtoa.h
+
+use crate::lib::span::span_i8;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::numbers::cached_powers::PowersOfTenCache;
+use crate::src::base::numbers::diy_fp::DiyFp;
+use crate::src::base::numbers::double::Double;
+
+// The minimal and maximal target exponent define the range of w's binary
+// exponent, where 'w' is the result of multiplying the input by a cached power
+// of ten.
+//
+// A different range might be chosen on a different platform, to optimize digit
+// generation, but a smaller range requires more powers of ten to be cached.
+pub const kMinimalTargetExponent: i32 = -60;
+
+pub const kMaximalTargetExponent: i32 = -32;
+
+// Adjusts the last digit of the generated number, and screens out generated
+// solutions that may be inaccurate. A solution may be inaccurate if it is
+// outside the safe interval, or if we ctannot prove that it is closer to the
+// input than a neighboring representation of the same length.
+//
+// Input: * buffer containing the digits of too_high / 10^kappa
+//        * the buffer's length
+//        * distance_too_high_w == (too_high - w).f() * unit
+//        * unsafe_interval == (too_high - too_low).f() * unit
+//        * rest = (too_high - buffer * 10^kappa).f() * unit
+//        * ten_kappa = 10^kappa * unit
+//        * unit = the common multiplier
+// Output: returns true if the buffer is guaranteed to contain the closest
+//    representable number to the input.
+//  Modifies the generated digits in the buffer to approach (round towards) w.
+pub unsafe fn RoundWeed(
+    last_digit: *mut i8,
+    distance_too_high_w: usize,
+    unsafe_interval: usize,
+    mut rest: usize,
+    ten_kappa: usize,
+    unit: usize,
+) -> bool {
+    let small_distance: usize = distance_too_high_w.wrapping_sub(unit);
+    let big_distance: usize = distance_too_high_w.wrapping_add(unit);
+    while rest < small_distance
+        && unsafe_interval.wrapping_sub(rest) >= ten_kappa
+        && (rest.wrapping_add(ten_kappa) < small_distance
+            || small_distance.wrapping_sub(rest) >= rest.wrapping_add(ten_kappa).wrapping_sub(small_distance))
+    {
+        *last_digit = (*last_digit).wrapping_sub(1);
+        rest = rest.wrapping_add(ten_kappa);
+    }
+    // We have approached w+ as much as possible. We now test if approaching w-
+    // would require changing the buffer. If yes, then we have two possible
+    // representations close to w, but we cannot decide which one is closer.
+    if rest < big_distance
+        && unsafe_interval.wrapping_sub(rest) >= ten_kappa
+        && (rest.wrapping_add(ten_kappa) < big_distance
+            || big_distance.wrapping_sub(rest) > rest.wrapping_add(ten_kappa).wrapping_sub(big_distance))
+    {
+        return false;
+    }
+    // Weeding test.
+    //   The safe interval is [too_low + 2 ulp; too_high - 2 ulp]
+    //   Since too_low = too_high - unsafe_interval this is equivalent to
+    //      [too_high - unsafe_interval + 4 ulp; too_high - 2 ulp]
+    //   Conceptually we have: rest ~= too_high - buffer
+    2usize.wrapping_mul(unit) <= rest && rest <= unsafe_interval.wrapping_sub(4usize.wrapping_mul(unit))
+}
+
+// Rounds the buffer upwards if the result is closer to v by possibly adding
+// 1 to the buffer. If the precision of the calculation is not sufficient to
+// round correctly, return false.
+// The rounding might shift the whole buffer in which case the kappa is
+// adjusted. For example "99", kappa = 3 might become "10", kappa = 4.
+//
+// If 2*rest > ten_kappa then the buffer needs to be round up.
+// rest can have an error of +/- 1 unit. This function accounts for the
+// imprecision and returns false, if the rounding direction cannot be
+// unambiguously determined.
+//
+// Precondition: rest < ten_kappa.
+pub unsafe fn RoundWeedCounted(
+    buffer: span_i8,
+    length: i32,
+    rest: usize,
+    ten_kappa: usize,
+    unit: usize,
+    kappa: *mut i32,
+) -> bool {
+    // The following tests are done in a specific order to avoid overflows. They
+    // will work correctly with any uint64 values of rest < ten_kappa and unit.
+    //
+    // If the unit is too big, then we don't know which way to round. For example
+    // a unit of 50 means that the real number lies within rest +/- 50. If
+    // 10^kappa == 40 then there is no way to tell which way to round.
+    if unit >= ten_kappa {
+        return false;
+    }
+    // Even if unit is just half the size of 10^kappa we are already completely
+    // lost. (And after the previous test we know that the expression will not
+    // over/underflow.)
+    if ten_kappa.wrapping_sub(unit) <= unit {
+        return false;
+    }
+    // If 2 * (rest + unit) <= 10^kappa we can safely round down.
+    if ten_kappa.wrapping_sub(rest) > rest
+        && ten_kappa.wrapping_sub(2usize.wrapping_mul(rest)) >= 2usize.wrapping_mul(unit)
+    {
+        return true;
+    }
+    // If 2 * (rest - unit) >= 10^kappa, then we can safely round up.
+    if rest > unit && ten_kappa.wrapping_sub(rest.wrapping_sub(unit)) <= rest.wrapping_sub(unit) {
+        // Increment the last digit recursively until we find a non '9' digit.
+        let p_1 = buffer.op_index(length.wrapping_sub(1) as usize);
+        *p_1 = (*p_1).wrapping_add(1);
+        let mut i: i32 = length.wrapping_sub(1);
+        while i > 0 {
+            if *buffer.op_index(i as usize) as i32 != b'0' as i32 + 10 {
+                break;
+            }
+            *buffer.op_index(i as usize) = b'0' as i8;
+            let p_2 = buffer.op_index(i.wrapping_sub(1) as usize);
+            *p_2 = (*p_2).wrapping_add(1);
+            i = i.wrapping_sub(1);
+        }
+        // If the first digit is now '0'+ 10 we had a buffer with all '9's. With the
+        // exception of the first digit all digits are now '0'. Simply switch the
+        // first digit to '1' and adjust the kappa. Example: "99" becomes "10" and
+        // the power (the kappa) is increased.
+        if *buffer.op_index(0) as i32 == b'0' as i32 + 10 {
+            *buffer.op_index(0) = b'1' as i8;
+            *kappa = (*kappa).wrapping_add(1);
+        }
+        return true;
+    }
+    false
+}
+
+pub const kTen4: u32 = 10000;
+
+pub const kTen5: u32 = 100000;
+
+pub const kTen6: u32 = 1000000;
+
+pub const kTen7: u32 = 10000000;
+
+pub const kTen8: u32 = 100000000;
+
+pub const kTen9: u32 = 1000000000;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DivMagic {
+    pub mul: u32,
+    pub shift: u32,
+}
+
+// This table was computed by libdivide. Essentially, the shift is
+// floor(log2(x)), and the mul is 2^(33 + shift) / x, rounded up and truncated
+// to 32 bits.
+pub static div: rt::Const<[DivMagic; 9]> = rt::Const::new([
+    DivMagic { mul: 0, shift: 0 },
+    DivMagic { mul: 0x9999999a, shift: 3 },
+    DivMagic { mul: 0x47ae147b, shift: 6 },
+    DivMagic { mul: 0x0624dd30, shift: 9 },
+    DivMagic { mul: 0xa36e2eb2, shift: 13 },
+    DivMagic { mul: 0x4f8b588f, shift: 16 },
+    DivMagic { mul: 0x0c6f7a0c, shift: 19 },
+    DivMagic { mul: 0xad7f29ac, shift: 23 },
+    DivMagic { mul: 0x5798ee24, shift: 26 },
+]);
+
+// Returns *val / divisor, and does *val %= divisor. d must be the DivMagic
+// corresponding to the divisor.
+//
+// This algorithm is exactly the same as libdivide's branch-free u32 algorithm,
+// except that we add back a branch anyway to support 1.
+//
+// GCC/Clang uses a slightly different algorithm that doesn't need
+// the extra rounding step (and that would allow us to do 1 without
+// a branch), but it requires a pre-shift for the case of 10000,
+// so it ends up slower, at least on x86-64.
+//
+// Note that this is actually a small loss for certain CPUs with
+// a very fast divider (e.g. Zen 3), but a significant win for most
+// others (including the entire Skylake family).
+#[inline]
+pub unsafe fn fast_divmod(val: *mut u32, divisor: u32, d: *const DivMagic) -> u32 {
+    if divisor == 1 {
+        let digit = *val;
+        *val = 0;
+        digit
+    } else {
+        let q = ((*val as usize).wrapping_mul((*d).mul as usize) >> 32) as u32;
+        let t: u32 = ((*val).wrapping_sub(q) >> 1).wrapping_add(q);
+        let digit: u32 = t.wrapping_shr((*d).shift);
+        *val = (*val).wrapping_sub(digit.wrapping_mul(divisor));
+        digit
+    }
+}
+
+// Returns the biggest power of ten that is less than or equal than the given
+// number. We furthermore receive the maximum number of bits 'number' has.
+// If number_bits == 0 then 0^-1 is returned
+// The number of bits must be <= 32.
+// Precondition: number < (1 << (number_bits + 1)).
+#[inline]
+pub unsafe fn BiggestPowerTen(number: u32, number_bits: i32, power: *mut u32, exponent: *mut u32) {
+    match number_bits {
+        32 | 31 | 30 | 29 | 28 | 27 | 26 | 25 | 24 | 23 | 22 | 21 | 20 | 19 | 18 | 17 | 16 | 15 | 14 | 13
+        | 12 | 11 | 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 => 'switch: {
+            'case: {
+                'case2: {
+                    'case3: {
+                        'case4: {
+                            'case5: {
+                                'case6: {
+                                    'case7: {
+                                        'case8: {
+                                            'case9: {
+                                                'case10: {
+                                                    match number_bits {
+                                                        32 | 31 | 30 => {}
+                                                        29 | 28 | 27 => break 'case10,
+                                                        26 | 25 | 24 => break 'case9,
+                                                        23 | 22 | 21 | 20 => break 'case8,
+                                                        19 | 18 | 17 => break 'case7,
+                                                        16 | 15 | 14 => break 'case6,
+                                                        13 | 12 | 11 | 10 => break 'case5,
+                                                        9 | 8 | 7 => break 'case4,
+                                                        6 | 5 | 4 => break 'case3,
+                                                        3 | 2 | 1 => break 'case2,
+                                                        _ => break 'case,
+                                                    }
+                                                    if kTen9 <= number {
+                                                        *power = kTen9;
+                                                        *exponent = 9;
+                                                        break 'switch;
+                                                    }
+                                                }
+                                                if kTen8 <= number {
+                                                    *power = kTen8;
+                                                    *exponent = 8;
+                                                    break 'switch;
+                                                }
+                                            }
+                                            if kTen7 <= number {
+                                                *power = kTen7;
+                                                *exponent = 7;
+                                                break 'switch;
+                                            }
+                                        }
+                                        if kTen6 <= number {
+                                            *power = kTen6;
+                                            *exponent = 6;
+                                            break 'switch;
+                                        }
+                                    }
+                                    if kTen5 <= number {
+                                        *power = kTen5;
+                                        *exponent = 5;
+                                        break 'switch;
+                                    }
+                                }
+                                if kTen4 <= number {
+                                    *power = kTen4;
+                                    *exponent = 4;
+                                    break 'switch;
+                                }
+                            }
+                            if 1000 <= number {
+                                *power = 1000;
+                                *exponent = 3;
+                                break 'switch;
+                            }
+                        }
+                        if 100 <= number {
+                            *power = 100;
+                            *exponent = 2;
+                            break 'switch;
+                        }
+                    }
+                    if 10 <= number {
+                        *power = 10;
+                        *exponent = 1;
+                        break 'switch;
+                    }
+                }
+                if 1 <= number {
+                    *power = 1;
+                    *exponent = 0;
+                    break 'switch;
+                }
+            }
+            *power = 0;
+            *exponent = u32::MAX;
+        }
+        _ => {
+            // Following assignments are here to silence compiler warnings.
+            *power = 0;
+            *exponent = 0;
+            rt::fatal!(V8_Fatal, c"unreachable code");
+        }
+    }
+}
+
+// Generates the digits of input number w.
+// w is a floating-point number (DiyFp), consisting of a significand and an
+// exponent. Its exponent is bounded by kMinimalTargetExponent and
+// kMaximalTargetExponent.
+//       Hence -60 <= w.e() <= -32.
+//
+// Returns false if it fails, in which case the generated digits in the buffer
+// should not be used.
+// Preconditions:
+//  * low, w and high are correct up to 1 ulp (unit in the last place). That
+//    is, their error must be less than a unit of their last digits.
+//  * low.e() == w.e() == high.e()
+//  * low < w < high, and taking into account their error: low~ <= high~
+//  * kMinimalTargetExponent <= w.e() <= kMaximalTargetExponent
+// Postconditions: returns false if procedure fails.
+//   otherwise:
+//     * buffer is not null-terminated, but len contains the number of digits.
+//     * buffer contains the shortest possible decimal digit-sequence
+//       such that LOW < buffer * 10^kappa < HIGH, where LOW and HIGH are the
+//       correct values of low and high (without their error).
+//     * if more than one decimal representation gives the minimal number of
+//       decimal digits then the one closest to W (where W is the correct value
+//       of w) is chosen.
+// Remark: this procedure takes into account the imprecision of its input
+//   numbers. If the precision is not enough to guarantee all the postconditions
+//   then false is returned. This usually happens rarely (~0.5%).
+//
+// Say, for the sake of example, that
+//   w.e() == -48, and w.f() == 0x1234567890ABCDEF
+// w's value can be computed by w.f() * 2^w.e()
+// We can obtain w's integral digits by simply shifting w.f() by -w.e().
+//  -> w's integral part is 0x1234
+//  w's fractional part is therefore 0x567890ABCDEF.
+// Printing w's integral part is easy (simply print 0x1234 in decimal).
+// In order to print its fraction we repeatedly multiply the fraction by 10 and
+// get each digit. Example the first digit after the point would be computed by
+//   (0x567890ABCDEF * 10) >> 48. -> 3
+// The whole thing becomes slightly more complicated because we want to stop
+// once we have enough digits. That is, once the digits inside the buffer
+// represent 'w' we can stop. Everything inside the interval low - high
+// represents w. However we have to pay attention to low, high and w's
+// imprecision.
+pub unsafe fn DigitGen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8, kappa: *mut i32) -> bool {
+    // low, w and high are imprecise, but by less than one ulp (unit in the last
+    // place).
+    // If we remove (resp. add) 1 ulp from low (resp. high) we are certain that
+    // the new numbers are outside of the interval we want the final
+    // representation to lie in.
+    // Inversely adding (resp. removing) 1 ulp from low (resp. high) would yield
+    // numbers that are certain to lie in the interval. We will use this fact
+    // later on.
+    // We will now start by generating the digits within the uncertain
+    // interval. Later we will weed out representations that lie outside the safe
+    // interval and thus _might_ lie outside the correct interval.
+    let mut unit: usize = 1;
+    let too_low = DiyFp::new_usize(low.f().wrapping_sub(unit), low.e());
+    let too_high = DiyFp::new_usize(high.f().wrapping_add(unit), high.e());
+    // too_low and too_high are guaranteed to lie outside the interval we want the
+    // generated number in.
+    let mut unsafe_interval = DiyFp::Minus(too_high, too_low);
+    // We now cut the input number into two parts: the integral digits and the
+    // fractionals. We will not write any decimal separator though, but adapt
+    // kappa instead.
+    // Reminder: we are currently computing the digits (stored inside the buffer)
+    // such that:   too_low < buffer * 10^kappa < too_high
+    // We use too_high for the digit_generation and stop as soon as possible.
+    // If we stop early we effectively round down.
+    let one = DiyFp::new_usize(1usize.wrapping_shl(w.e().wrapping_neg() as u32), w.e());
+    // Division by one is a shift.
+    let mut integrals = too_high.f().wrapping_shr(one.e().wrapping_neg() as u32) as u32;
+    // Modulo by one is an and.
+    let mut fractionals: usize = too_high.f() & one.f().wrapping_sub(1);
+    let mut divisor: u32 = 0;
+    let mut divisor_exponent: u32 = 0;
+    BiggestPowerTen(
+        integrals,
+        DiyFp::kSignificandSize.wrapping_sub(one.e().wrapping_neg()),
+        &raw mut divisor,
+        &raw mut divisor_exponent,
+    );
+    *kappa = divisor_exponent.wrapping_add(1) as i32;
+    // Loop invariant: buffer = too_high / 10^kappa  (integer division)
+    // The invariant holds for the first iteration: kappa has been initialized
+    // with the divisor exponent + 1. And the divisor is the biggest power of ten
+    // that is smaller than integrals.
+    while *kappa > 0 {
+        let digit =
+            fast_divmod(&raw mut integrals, divisor, (div.p() as *const DivMagic).offset(divisor_exponent as isize));
+        **outptr = (b'0' as u32).wrapping_add(digit) as i8;
+        *outptr = (*outptr).add(1);
+        *kappa = (*kappa).wrapping_sub(1);
+        // Note that kappa now equals the exponent of the divisor and that the
+        // invariant thus holds again.
+        let rest: usize = (integrals as usize).wrapping_shl(one.e().wrapping_neg() as u32).wrapping_add(fractionals);
+        // Invariant: too_high = buffer * 10^kappa + DiyFp(rest, one.e())
+        // Reminder: unsafe_interval.e() == one.e()
+        if rest < unsafe_interval.f() {
+            // Rounding down (by not emitting the remaining digits) yields a number
+            // that lies within the unsafe interval.
+            return RoundWeed(
+                (*outptr).sub(1),
+                DiyFp::Minus(too_high, w).f(),
+                unsafe_interval.f(),
+                rest,
+                (divisor as usize).wrapping_shl(one.e().wrapping_neg() as u32),
+                unit,
+            );
+        }
+        if *kappa <= 0 {
+            // Don't bother doing the division below. (The compiler ought to
+            // figure this out itself, but it doesn't.)
+            break;
+        }
+        divisor = divisor / 10;
+        divisor_exponent = divisor_exponent.wrapping_sub(1);
+    }
+    loop {
+        fractionals = fractionals.wrapping_mul(10);
+        unit = unit.wrapping_mul(10);
+        DiyFp::set_f(&raw mut unsafe_interval, unsafe_interval.f().wrapping_mul(10));
+        // Integer division by one.
+        let digit = fractionals.wrapping_shr(one.e().wrapping_neg() as u32) as i32;
+        **outptr = (b'0' as i32).wrapping_add(digit) as i8;
+        *outptr = (*outptr).add(1);
+        fractionals &= one.f().wrapping_sub(1);
+        *kappa = (*kappa).wrapping_sub(1);
+        if fractionals < unsafe_interval.f() {
+            return RoundWeed(
+                (*outptr).sub(1),
+                DiyFp::Minus(too_high, w).f().wrapping_mul(unit),
+                unsafe_interval.f(),
+                fractionals,
+                one.f(),
+                unit,
+            );
+        }
+    }
+}
+
+// Generates (at most) requested_digits of input number w.
+// w is a floating-point number (DiyFp), consisting of a significand and an
+// exponent. Its exponent is bounded by kMinimalTargetExponent and
+// kMaximalTargetExponent.
+//       Hence -60 <= w.e() <= -32.
+//
+// Returns false if it fails, in which case the generated digits in the buffer
+// should not be used.
+// Preconditions:
+//  * w is correct up to 1 ulp (unit in the last place). That
+//    is, its error must be strictly less than a unit of its last digit.
+//  * kMinimalTargetExponent <= w.e() <= kMaximalTargetExponent
+//
+// Postconditions: returns false if procedure fails.
+//   otherwise:
+//     * buffer is not null-terminated, but length contains the number of
+//       digits.
+//     * the representation in buffer is the most precise representation of
+//       requested_digits digits.
+//     * buffer contains at most requested_digits digits of w. If there are less
+//       than requested_digits digits then some trailing '0's have been removed.
+//     * kappa is such that
+//            w = buffer * 10^kappa + eps with |eps| < 10^kappa / 2.
+//
+// Remark: This procedure takes into account the imprecision of its input
+//   numbers. If the precision is not enough to guarantee all the postconditions
+//   then false is returned. This usually happens rarely, but the failure-rate
+//   increases with higher requested_digits.
+pub unsafe fn DigitGenCounted(
+    w: DiyFp,
+    mut requested_digits: i32,
+    buffer: span_i8,
+    length: *mut i32,
+    kappa: *mut i32,
+) -> bool {
+    // w is assumed to have an error less than 1 unit. Whenever w is scaled we
+    // also scale its error.
+    let mut w_error: usize = 1;
+    // We cut the input number into two parts: the integral digits and the
+    // fractional digits. We don't emit any decimal separator, but adapt kappa
+    // instead. Example: instead of writing "1.2" we put "12" into the buffer and
+    // increase kappa by 1.
+    let one = DiyFp::new_usize(1usize.wrapping_shl(w.e().wrapping_neg() as u32), w.e());
+    // Division by one is a shift.
+    let mut integrals = w.f().wrapping_shr(one.e().wrapping_neg() as u32) as u32;
+    // Modulo by one is an and.
+    let mut fractionals: usize = w.f() & one.f().wrapping_sub(1);
+    let mut divisor: u32 = 0;
+    let mut divisor_exponent: u32 = 0;
+    BiggestPowerTen(
+        integrals,
+        DiyFp::kSignificandSize.wrapping_sub(one.e().wrapping_neg()),
+        &raw mut divisor,
+        &raw mut divisor_exponent,
+    );
+    *kappa = divisor_exponent.wrapping_add(1) as i32;
+    *length = 0;
+    // Loop invariant: buffer = w / 10^kappa  (integer division)
+    // The invariant holds for the first iteration: kappa has been initialized
+    // with the divisor exponent + 1. And the divisor is the biggest power of ten
+    // that is smaller than 'integrals'.
+    while *kappa > 0 {
+        let digit =
+            fast_divmod(&raw mut integrals, divisor, (div.p() as *const DivMagic).offset(divisor_exponent as isize));
+        *buffer.op_index(*length as usize) = (b'0' as u32).wrapping_add(digit) as i8;
+        *length = (*length).wrapping_add(1);
+        requested_digits = requested_digits.wrapping_sub(1);
+        *kappa = (*kappa).wrapping_sub(1);
+        // Note that kappa now equals the exponent of the divisor and that the
+        // invariant thus holds again.
+        if requested_digits == 0 {
+            break;
+        }
+        divisor = divisor / 10;
+        divisor_exponent = divisor_exponent.wrapping_sub(1);
+    }
+    if requested_digits == 0 {
+        let rest: usize = (integrals as usize).wrapping_shl(one.e().wrapping_neg() as u32).wrapping_add(fractionals);
+        return RoundWeedCounted(
+            buffer,
+            *length,
+            rest,
+            (divisor as usize).wrapping_shl(one.e().wrapping_neg() as u32),
+            w_error,
+            kappa,
+        );
+    }
+    while requested_digits > 0 && fractionals > w_error {
+        fractionals = fractionals.wrapping_mul(10);
+        w_error = w_error.wrapping_mul(10);
+        // Integer division by one.
+        let digit = fractionals.wrapping_shr(one.e().wrapping_neg() as u32) as i32;
+        *buffer.op_index(*length as usize) = (b'0' as i32).wrapping_add(digit) as i8;
+        *length = (*length).wrapping_add(1);
+        requested_digits = requested_digits.wrapping_sub(1);
+        fractionals &= one.f().wrapping_sub(1);
+        *kappa = (*kappa).wrapping_sub(1);
+    }
+    if requested_digits != 0 {
+        return false;
+    }
+    RoundWeedCounted(buffer, *length, fractionals, one.f(), w_error, kappa)
+}
+
+// Provides a decimal representation of v.
+// Returns true if it succeeds, otherwise the result cannot be trusted.
+// There will be *length digits inside the buffer (not null-terminated).
+// If the function returns true then
+//        v == (double) (buffer * 10^decimal_exponent).
+// The digits in the buffer are the shortest representation possible: no
+// 0.09999999999999999 instead of 0.1. The shorter representation will even be
+// chosen even if the longer one would be closer to v.
+// The last digit will be closest to the actual v. That is, even if several
+// digits might correctly yield 'v' when read again, the closest will be
+// computed.
+pub unsafe fn Grisu3(v: f64, outptr: *mut *mut i8, decimal_exponent: *mut i32) -> bool {
+    let w: DiyFp = Double::new(v).AsNormalizedDiyFp();
+    // boundary_minus and boundary_plus are the boundaries between v and its
+    // closest floating-point neighbors. Any number strictly between
+    // boundary_minus and boundary_plus will round to v when convert to a double.
+    // Grisu3 will never output representations that lie exactly on a boundary.
+    let mut boundary_minus = DiyFp::new();
+    let mut boundary_plus = DiyFp::new();
+    Double::new(v).NormalizedBoundaries(&raw mut boundary_minus, &raw mut boundary_plus);
+    let mut ten_mk = DiyFp::new();
+    let mut mk: i32 = 0;
+    let ten_mk_minimal_binary_exponent: i32 =
+        kMinimalTargetExponent.wrapping_sub(w.e().wrapping_add(DiyFp::kSignificandSize));
+    let ten_mk_maximal_binary_exponent: i32 =
+        kMaximalTargetExponent.wrapping_sub(w.e().wrapping_add(DiyFp::kSignificandSize));
+    PowersOfTenCache::GetCachedPowerForBinaryExponentRange(
+        ten_mk_minimal_binary_exponent,
+        ten_mk_maximal_binary_exponent,
+        &raw mut ten_mk,
+        &raw mut mk,
+    );
+    // The DiyFp::Times procedure rounds its result, and ten_mk is approximated
+    // too. The variable scaled_w (as well as scaled_boundary_minus/plus) are now
+    // off by a small amount.
+    // In fact: scaled_w - w*10^k < 1ulp (unit in the last place) of scaled_w.
+    // In other words: let f = scaled_w.f() and e = scaled_w.e(), then
+    //           (f-1) * 2^e < w*10^k < (f+1) * 2^e
+    let scaled_w = DiyFp::Times(w, ten_mk);
+    // In theory it would be possible to avoid some recomputations by computing
+    // the difference between w and boundary_minus/plus (a power of 2) and to
+    // compute scaled_boundary_minus/plus by subtracting/adding from
+    // scaled_w. However the code becomes much less readable and the speed
+    // enhancements are not terriffic.
+    let scaled_boundary_minus = DiyFp::Times(boundary_minus, ten_mk);
+    let scaled_boundary_plus = DiyFp::Times(boundary_plus, ten_mk);
+    // DigitGen will generate the digits of scaled_w. Therefore we have
+    // v == (double) (scaled_w * 10^-mk).
+    // Set decimal_exponent == -mk and pass it to DigitGen. If scaled_w is not an
+    // integer than it will be updated. For instance if scaled_w == 1.23 then
+    // the buffer will be filled with "123" und the decimal_exponent will be
+    // decreased by 2.
+    let mut kappa: i32 = 0;
+    let result = DigitGen(scaled_boundary_minus, scaled_w, scaled_boundary_plus, outptr, &raw mut kappa);
+    *decimal_exponent = mk.wrapping_neg().wrapping_add(kappa);
+    result
+}
+
+// The "counted" version of grisu3 (see above) only generates requested_digits
+// number of digits. This version does not generate the shortest representation,
+// and with enough requested digits 0.1 will at some point print as 0.9999999...
+// Grisu3 is too imprecise for real halfway cases (1.5 will not work) and
+// therefore the rounding strategy for halfway cases is irrelevant.
+pub unsafe fn Grisu3Counted(
+    v: f64,
+    requested_digits: i32,
+    buffer: span_i8,
+    length: *mut i32,
+    decimal_exponent: *mut i32,
+) -> bool {
+    let w: DiyFp = Double::new(v).AsNormalizedDiyFp();
+    let mut ten_mk = DiyFp::new();
+    let mut mk: i32 = 0;
+    let ten_mk_minimal_binary_exponent: i32 =
+        kMinimalTargetExponent.wrapping_sub(w.e().wrapping_add(DiyFp::kSignificandSize));
+    let ten_mk_maximal_binary_exponent: i32 =
+        kMaximalTargetExponent.wrapping_sub(w.e().wrapping_add(DiyFp::kSignificandSize));
+    PowersOfTenCache::GetCachedPowerForBinaryExponentRange(
+        ten_mk_minimal_binary_exponent,
+        ten_mk_maximal_binary_exponent,
+        &raw mut ten_mk,
+        &raw mut mk,
+    );
+    // The DiyFp::Times procedure rounds its result, and ten_mk is approximated
+    // too. The variable scaled_w (as well as scaled_boundary_minus/plus) are now
+    // off by a small amount.
+    // In fact: scaled_w - w*10^k < 1ulp (unit in the last place) of scaled_w.
+    // In other words: let f = scaled_w.f() and e = scaled_w.e(), then
+    //           (f-1) * 2^e < w*10^k < (f+1) * 2^e
+    let scaled_w = DiyFp::Times(w, ten_mk);
+    // We now have (double) (scaled_w * 10^-mk).
+    // DigitGen will generate the first requested_digits digits of scaled_w and
+    // return together with a kappa such that scaled_w ~= buffer * 10^kappa. (It
+    // will not always be exactly the same since DigitGenCounted only produces a
+    // limited number of digits.)
+    let mut kappa: i32 = 0;
+    let result = DigitGenCounted(scaled_w, requested_digits, buffer, length, &raw mut kappa);
+    *decimal_exponent = mk.wrapping_neg().wrapping_add(kappa);
+    result
+}
+
+pub unsafe fn FastDtoa(
+    v: f64,
+    mode: FastDtoaMode,
+    requested_digits: i32,
+    buffer: span_i8,
+    length: *mut i32,
+    decimal_point: *mut i32,
+) -> bool {
+    let mut result: bool = false;
+    let mut outptr: *mut i8 = buffer.data();
+    let mut decimal_exponent: i32 = 0;
+    match mode {
+        FAST_DTOA_SHORTEST => {
+            result = Grisu3(v, &raw mut outptr, &raw mut decimal_exponent);
+            *length = rt::ptr_diff(outptr, buffer.data()) as i32;
+        }
+        FAST_DTOA_PRECISION => {
+            let mut local_length: i32 = 0;
+            result = Grisu3Counted(v, requested_digits, buffer, &raw mut local_length, &raw mut decimal_exponent);
+            *length = local_length;
+        }
+        _ => {
+            rt::fatal!(V8_Fatal, c"unreachable code");
+        }
+    }
+    if result {
+        *decimal_point = (*length).wrapping_add(decimal_exponent);
+        *buffer.op_index(*length as usize) = 0;
+    }
+    result
+}
+
+pub type FastDtoaMode = u32;
+pub const FAST_DTOA_SHORTEST: FastDtoaMode = 0;
+pub const FAST_DTOA_PRECISION: FastDtoaMode = 1;
+
+// FastDtoa will produce at most kFastDtoaMaximalLength digits. This does not
+// include the terminating '\0' character.
+pub const kFastDtoaMaximalLength: i32 = 17;

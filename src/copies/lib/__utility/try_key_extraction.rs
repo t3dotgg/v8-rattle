@@ -1,0 +1,12200 @@
+//===----------------------------------------------------------------------===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// From third_party/libc++/src/include/__utility/try_key_extraction.h
+
+use crate::copies::lib::__utility::priority_tag::__priority_tag_1;
+use crate::include::v8_platform::TracingController_TraceStateObserver;
+use crate::lib::__memory::shared_ptr::{
+    shared_ptr_AsyncStackTrace, shared_ptr_EvaluateCallback, shared_ptr_NativeModule, shared_ptr_StackFrame,
+    shared_ptr_WasmWrapperHandle,
+};
+use crate::lib::__optional::nullopt_t::nullopt_t;
+use crate::lib::__utility::pair::{
+    pair_0f5f, pair_44d5, pair_4f21, pair_737e, pair_const_i8_ptr_const_i8_ptr, pair_const_string_string, pair_e210,
+    pair_e9ac, pair_string_string,
+};
+use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
+use crate::lib::__utility::priority_tag::__priority_tag_0;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::lib::tuple::{
+    __Cr_tuple_string_ref_3e9f0, __Cr_tuple_string_ref_7c4f5, get_0_string_ref, tuple, tuple_usize_ref,
+};
+use crate::src::ast::ast::{
+    BinaryOperation, Block, CaseClause, Conditional, ConditionalChain, Expression, FunctionLiteral, IfStatement,
+    IterationStatement, JumpStatement, NaryOperation, Suspend, SwitchStatement, Throw, TryCatchStatement,
+    TryFinallyStatement,
+};
+use crate::src::ast::ast_source_ranges::{
+    BinaryOperationSourceRanges, BlockSourceRanges, CaseClauseSourceRanges, ConditionalChainSourceRanges,
+    ConditionalSourceRanges, ExpressionSourceRanges, FunctionLiteralSourceRanges, IfStatementSourceRanges,
+    IterationStatementSourceRanges, JumpStatementSourceRanges, NaryOperationSourceRanges, SuspendSourceRanges,
+    SwitchStatementSourceRanges, ThrowSourceRanges, TryCatchStatementSourceRanges, TryFinallyStatementSourceRanges,
+};
+use crate::src::ast::ast_value_factory::AstRawString;
+use crate::src::ast::modules::{SourceTextModuleDescriptor_AstModuleRequest, SourceTextModuleDescriptor_Entry};
+use crate::src::ast::scopes::Scope;
+use crate::src::ast::variables::Variable;
+use crate::src::base::address_region::AddressRegion;
+use crate::src::base::small_vector::SmallVector_i32_32;
+use crate::src::base::unique_array::UniqueArray_u8;
+use crate::src::base::vector::{Vector_InliningTree_ptr, Vector_u32};
+use crate::src::builtins::builtins::Builtin;
+use crate::src::codegen::signature::FunctionSig;
+use crate::src::common::code_memory_access::{ThreadIsolation_JitAllocation, ThreadIsolation_JitPage};
+use crate::src::common::globals::BranchHint;
+use crate::src::compiler::backend::instruction::{AllocatedOperand, Constant, InstructionOperand, RpoNumber};
+use crate::src::compiler::backend::move_optimizer::{MoveKey, MoveOptimizer_MigrateMoves_Dummy};
+use crate::src::compiler::backend::register_allocator::{
+    LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy, TopLevelLiveRange,
+};
+use crate::src::compiler::branch_elimination::BranchCondition;
+use crate::src::compiler::code_assembler::CodeAssemblerVariable_Impl;
+use crate::src::compiler::compilation_dependencies::CompilationDependency;
+use crate::src::compiler::csa_load_elimination::CsaLoadElimination_FieldInfo;
+use crate::src::compiler::heap_refs::HeapObjectRef;
+use crate::src::compiler::js_inlining_heuristic::JSInliningHeuristic_Candidate;
+use crate::src::compiler::node::Node;
+use crate::src::compiler::persistent_map::{PersistentMap_Node_ptr_FieldInfo, PersistentMap_Node_ptr_FieldOrElementValue};
+use crate::src::compiler::turboshaft::index::{OpIndex, V_Any};
+use crate::src::compiler::turboshaft::operations::Operation;
+use crate::src::compiler::turboshaft::wasm_revec_reducer::StoreLoadInfo_StoreOp;
+use crate::src::compiler::wasm_gc_operator_reducer::NodeWithType;
+use crate::src::compiler::wasm_load_elimination::WasmLoadElimination_FieldOrElementValue;
+use crate::src::copies::lib::__hash_table::{
+    __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_792_611c9,
+    __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_792_eabc4,
+    __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_841_089f8,
+    __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_841_e8c48,
+    __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_81f3c,
+    __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_89f64,
+    __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_841_c7de2,
+    __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_841_d079e,
+    __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_792_a4b5f,
+    __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_792_d37c4,
+    __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_841_9dd86,
+    __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_841_c1b93,
+    __hash_table_00f3___emplace_unique_bafa_Lambda_792, __hash_table_00f3___emplace_unique_bafa_Lambda_841,
+    __hash_table_011e___emplace_unique_0ec5_Lambda_792, __hash_table_011e___emplace_unique_0ec5_Lambda_841,
+    __hash_table_03b1___emplace_unique_1a51_Lambda_792, __hash_table_03b1___emplace_unique_1a51_Lambda_841,
+    __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_792,
+    __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_841,
+    __hash_table_03b9___emplace_unique_dae3_Lambda_792, __hash_table_03b9___emplace_unique_dae3_Lambda_841,
+    __hash_table_070f___emplace_unique_6ca3_Lambda_792, __hash_table_070f___emplace_unique_6ca3_Lambda_841,
+    __hash_table_070f___emplace_unique_ae7c_Lambda_792, __hash_table_070f___emplace_unique_ae7c_Lambda_841,
+    __hash_table_0adc___emplace_unique_b154_Lambda_792, __hash_table_0adc___emplace_unique_b154_Lambda_841,
+    __hash_table_0b07___emplace_unique_usize_u32_ref_Lambda_792,
+    __hash_table_0b07___emplace_unique_usize_u32_ref_Lambda_841, __hash_table_0bbf___emplace_unique_75f9_Lambda_792,
+    __hash_table_0bbf___emplace_unique_75f9_Lambda_841,
+    __hash_table_0cf7___emplace_unique_pair_const_Block_ptr_LoopInfo_Lambda_792,
+    __hash_table_0cf7___emplace_unique_pair_const_Block_ptr_LoopInfo_Lambda_841,
+    __hash_table_0ff6___emplace_unique_2958_Lambda_792, __hash_table_0ff6___emplace_unique_2958_Lambda_841,
+    __hash_table_0ff6___emplace_unique_d689_Lambda_792, __hash_table_0ff6___emplace_unique_d689_Lambda_841,
+    __hash_table_101e___emplace_unique_ea0f_Lambda_792, __hash_table_101e___emplace_unique_ea0f_Lambda_841,
+    __hash_table_1052___emplace_unique_WasmCode_ptr_ref_6eca_Lambda_792,
+    __hash_table_1052___emplace_unique_WasmCode_ptr_ref_6eca_Lambda_841,
+    __hash_table_1052___emplace_unique_c2b4_Lambda_792, __hash_table_1052___emplace_unique_c2b4_Lambda_841,
+    __hash_table_1199___emplace_unique_OpIndex_ref_3fde_Lambda_792,
+    __hash_table_1199___emplace_unique_OpIndex_ref_3fde_Lambda_841,
+    __hash_table_1199___emplace_unique_OpIndex_ref_d04f_Lambda_792,
+    __hash_table_1199___emplace_unique_OpIndex_ref_d04f_Lambda_841,
+    __hash_table_11ef___emplace_unique_i32_ref_ProfileStackTrace_Lambda_792,
+    __hash_table_11ef___emplace_unique_i32_ref_ProfileStackTrace_Lambda_841,
+    __hash_table_1242___emplace_unique_Builtin_ref_i32_ref_Lambda_792,
+    __hash_table_1242___emplace_unique_Builtin_ref_i32_ref_Lambda_841,
+    __hash_table_1242___emplace_unique_dbb0_Lambda_792, __hash_table_1242___emplace_unique_dbb0_Lambda_841,
+    __hash_table_1295___emplace_unique_f449_Lambda_792, __hash_table_1295___emplace_unique_f449_Lambda_841,
+    __hash_table_12b4___emplace_unique_1737_Lambda_792, __hash_table_12b4___emplace_unique_1737_Lambda_841,
+    __hash_table_12b4___emplace_unique_9390_Lambda_792, __hash_table_12b4___emplace_unique_9390_Lambda_841,
+    __hash_table_12b4___emplace_unique_u32_ref_FunctionTypeFeedback_Lambda_792,
+    __hash_table_12b4___emplace_unique_u32_ref_FunctionTypeFeedback_Lambda_841,
+    __hash_table_1382___emplace_unique_dc94_Lambda_792, __hash_table_1382___emplace_unique_dc94_Lambda_841,
+    __hash_table_16e8___emplace_unique_238e_Lambda_792, __hash_table_16e8___emplace_unique_238e_Lambda_841,
+    __hash_table_1832___emplace_unique_8b0a_Lambda_792, __hash_table_1832___emplace_unique_8b0a_Lambda_841,
+    __hash_table_1832___emplace_unique_e888_Lambda_792, __hash_table_1832___emplace_unique_e888_Lambda_841,
+    __hash_table_1832___emplace_unique_i32_ref_vector_u32_Lambda_792,
+    __hash_table_1832___emplace_unique_i32_ref_vector_u32_Lambda_841,
+    __hash_table_1a49___emplace_unique_86d4_Lambda_792, __hash_table_1a49___emplace_unique_86d4_Lambda_841,
+    __hash_table_1a95___emplace_unique_Tagged_HeapObject_ref_Lambda_792,
+    __hash_table_1a95___emplace_unique_Tagged_HeapObject_ref_Lambda_841,
+    __hash_table_1af9___emplace_unique_129b_Lambda_792, __hash_table_1af9___emplace_unique_129b_Lambda_841,
+    __hash_table_1b2b___emplace_unique_i32_ref_Constant_ref_Lambda_792,
+    __hash_table_1b2b___emplace_unique_i32_ref_Constant_ref_Lambda_841,
+    __hash_table_1c7b___emplace_unique_0c7d_Lambda_792, __hash_table_1c7b___emplace_unique_0c7d_Lambda_841,
+    __hash_table_1c7b___emplace_unique_cc5e_Lambda_792, __hash_table_1c7b___emplace_unique_cc5e_Lambda_841,
+    __hash_table_1e0f___emplace_unique_Builtin_ref_CallProbabilities_Lambda_792,
+    __hash_table_1e0f___emplace_unique_Builtin_ref_CallProbabilities_Lambda_841,
+    __hash_table_1e69___emplace_unique_cfc7_Lambda_792, __hash_table_1e69___emplace_unique_cfc7_Lambda_841,
+    __hash_table_1ed3___emplace_unique_77ed_Lambda_792, __hash_table_1ed3___emplace_unique_77ed_Lambda_841,
+    __hash_table_2024___emplace_unique_7679_Lambda_792, __hash_table_2024___emplace_unique_7679_Lambda_841,
+    __hash_table_203c___emplace_unique_eaa0_Lambda_792, __hash_table_203c___emplace_unique_eaa0_Lambda_841,
+    __hash_table_212d___emplace_unique_pair_const_OpIndex_BaseData_Lambda_792,
+    __hash_table_212d___emplace_unique_pair_const_OpIndex_BaseData_Lambda_841,
+    __hash_table_240d___emplace_unique_8067_Lambda_792, __hash_table_240d___emplace_unique_8067_Lambda_841,
+    __hash_table_2529___emplace_unique_930c_Lambda_792, __hash_table_2529___emplace_unique_930c_Lambda_841,
+    __hash_table_252c___emplace_unique_537c_Lambda_792, __hash_table_252c___emplace_unique_537c_Lambda_841,
+    __hash_table_252c___emplace_unique_c2ab_Lambda_792, __hash_table_252c___emplace_unique_c2ab_Lambda_841,
+    __hash_table_2945___emplace_unique_e736_Lambda_792, __hash_table_2945___emplace_unique_e736_Lambda_841,
+    __hash_table_2a24___emplace_unique_WasmCode_ptr_ref_UniqueArray_u8_Lambda_792,
+    __hash_table_2a24___emplace_unique_WasmCode_ptr_ref_UniqueArray_u8_Lambda_841,
+    __hash_table_2a2a___emplace_unique_Tagged_HeapObject_i8_ptr_ref_Lambda_792,
+    __hash_table_2a2a___emplace_unique_Tagged_HeapObject_i8_ptr_ref_Lambda_841,
+    __hash_table_2bfe___emplace_unique_c9df_Lambda_792, __hash_table_2bfe___emplace_unique_c9df_Lambda_841,
+    __hash_table_2ec4___emplace_unique_pair_i32_V8DebuggerId_Lambda_792,
+    __hash_table_2ec4___emplace_unique_pair_i32_V8DebuggerId_Lambda_841,
+    __hash_table_3152___emplace_unique_DeoptFrame_ptr_ref_Lambda_792,
+    __hash_table_3152___emplace_unique_DeoptFrame_ptr_ref_Lambda_841,
+    __hash_table_327a___emplace_unique_238c_Lambda_792, __hash_table_327a___emplace_unique_238c_Lambda_841,
+    __hash_table_35a9___emplace_unique_75ec_Lambda_792, __hash_table_35a9___emplace_unique_75ec_Lambda_841,
+    __hash_table_35a9___emplace_unique_BasicBlock_ptr_ref_Block_ptr_Lambda_792,
+    __hash_table_35a9___emplace_unique_BasicBlock_ptr_ref_Block_ptr_Lambda_841,
+    __hash_table_364f___emplace_unique_InlinedAllocation_ptr_ref_Lambda_792,
+    __hash_table_364f___emplace_unique_InlinedAllocation_ptr_ref_Lambda_841,
+    __hash_table_36f8___emplace_unique_64d2_Lambda_792, __hash_table_36f8___emplace_unique_64d2_Lambda_841,
+    __hash_table_36f8___emplace_unique_8b07_Lambda_792, __hash_table_36f8___emplace_unique_8b07_Lambda_841,
+    __hash_table_377b___emplace_unique_3578_Lambda_792, __hash_table_377b___emplace_unique_3578_Lambda_841,
+    __hash_table_3ef3___emplace_unique_2247_Lambda_792, __hash_table_3ef3___emplace_unique_2247_Lambda_841,
+    __hash_table_3f4f___emplace_unique_97a1_Lambda_792, __hash_table_3f4f___emplace_unique_97a1_Lambda_841,
+    __hash_table_4086___emplace_unique_f52f_Lambda_792, __hash_table_4086___emplace_unique_f52f_Lambda_841,
+    __hash_table_4119___emplace_unique_TraceStateObserver_ptr_ref_Lambda_792,
+    __hash_table_4119___emplace_unique_TraceStateObserver_ptr_ref_Lambda_841,
+    __hash_table_43eb___emplace_unique_cc8b_Lambda_792, __hash_table_43eb___emplace_unique_cc8b_Lambda_841,
+    __hash_table_44bf___emplace_unique_u32_ref_BranchHintMap_Lambda_792,
+    __hash_table_44bf___emplace_unique_u32_ref_BranchHintMap_Lambda_841,
+    __hash_table_4568___emplace_unique_a936_Lambda_792, __hash_table_4568___emplace_unique_a936_Lambda_841,
+    __hash_table_45ab___emplace_unique_Scope_ptr_ref_i32_ref_Lambda_792,
+    __hash_table_45ab___emplace_unique_Scope_ptr_ref_i32_ref_Lambda_841,
+    __hash_table_4784___emplace_unique_3420_Lambda_792, __hash_table_4784___emplace_unique_3420_Lambda_841,
+    __hash_table_485b___emplace_unique_3fa5_Lambda_792, __hash_table_485b___emplace_unique_3fa5_Lambda_841,
+    __hash_table_485b___emplace_unique_ac4c_Lambda_792, __hash_table_485b___emplace_unique_ac4c_Lambda_841,
+    __hash_table_485b___emplace_unique_b303_Lambda_792, __hash_table_485b___emplace_unique_b303_Lambda_841,
+    __hash_table_4873___emplace_unique_45b7_Lambda_792, __hash_table_4873___emplace_unique_45b7_Lambda_841,
+    __hash_table_4976___emplace_unique_Builtin_ref_0501_Lambda_792,
+    __hash_table_4976___emplace_unique_Builtin_ref_0501_Lambda_841, __hash_table_497d___emplace_unique_0dbc_Lambda_792,
+    __hash_table_497d___emplace_unique_0dbc_Lambda_841, __hash_table_4ac0___emplace_unique_0bbe_Lambda_792,
+    __hash_table_4ac0___emplace_unique_0bbe_Lambda_841, __hash_table_4b22___emplace_unique_729d_Lambda_792,
+    __hash_table_4b22___emplace_unique_729d_Lambda_841, __hash_table_4b63___emplace_unique_83c9_Lambda_792,
+    __hash_table_4b63___emplace_unique_83c9_Lambda_841, __hash_table_5439___emplace_unique_4d9e_Lambda_792,
+    __hash_table_5439___emplace_unique_4d9e_Lambda_841, __hash_table_5701___emplace_unique_5925_Lambda_792,
+    __hash_table_5701___emplace_unique_5925_Lambda_841,
+    __hash_table_5b26___emplace_unique_pair_const_usize_const_u8_ptr_Lambda_792,
+    __hash_table_5b26___emplace_unique_pair_const_usize_const_u8_ptr_Lambda_841,
+    __hash_table_5b9a___emplace_unique_const_Operation_ptr_Lambda_792,
+    __hash_table_5b9a___emplace_unique_const_Operation_ptr_Lambda_841,
+    __hash_table_5c9d___emplace_unique_1a78_Lambda_792, __hash_table_5c9d___emplace_unique_1a78_Lambda_841,
+    __hash_table_5e05___emplace_unique_78c3_Lambda_792, __hash_table_5e05___emplace_unique_78c3_Lambda_841,
+    __hash_table_5f4a___emplace_unique_b02c_Lambda_792, __hash_table_5f4a___emplace_unique_b02c_Lambda_841,
+    __hash_table_5fe5___emplace_unique_i32_ref_7b86_Lambda_792,
+    __hash_table_5fe5___emplace_unique_i32_ref_7b86_Lambda_841, __hash_table_6326___emplace_unique_903f_Lambda_792,
+    __hash_table_6326___emplace_unique_903f_Lambda_841, __hash_table_64e0___emplace_unique_0ace_Lambda_792,
+    __hash_table_64e0___emplace_unique_0ace_Lambda_841, __hash_table_660f___emplace_unique_c658_Lambda_792,
+    __hash_table_660f___emplace_unique_c658_Lambda_841,
+    __hash_table_660f___emplace_unique_pair_usize_unique_ptr_i8_array_Lambda_792,
+    __hash_table_660f___emplace_unique_pair_usize_unique_ptr_i8_array_Lambda_841,
+    __hash_table_6669___emplace_unique_3547_Lambda_792, __hash_table_6669___emplace_unique_3547_Lambda_841,
+    __hash_table_6725___emplace_unique_697a_Lambda_792, __hash_table_6725___emplace_unique_697a_Lambda_841,
+    __hash_table_6b60___emplace_unique_usize_ref_u32_Lambda_792,
+    __hash_table_6b60___emplace_unique_usize_ref_u32_Lambda_841, __hash_table_6d31___emplace_unique_6f86_Lambda_792,
+    __hash_table_6d31___emplace_unique_6f86_Lambda_841, __hash_table_6d31___emplace_unique_pair_u32_u32_Lambda_792,
+    __hash_table_6d31___emplace_unique_pair_u32_u32_Lambda_841,
+    __hash_table_6d31___emplace_unique_u32_ref_u32_ref_Lambda_792,
+    __hash_table_6d31___emplace_unique_u32_ref_u32_ref_Lambda_841,
+    __hash_table_6f27___emplace_unique_pair_u32_VirtualObject_ptr_Lambda_792,
+    __hash_table_6f27___emplace_unique_pair_u32_VirtualObject_ptr_Lambda_841,
+    __hash_table_707d___emplace_unique_43e9_Lambda_792, __hash_table_707d___emplace_unique_43e9_Lambda_841,
+    __hash_table_7358___emplace_unique_shared_ptr_WasmWrapperHandle_Lambda_792,
+    __hash_table_7358___emplace_unique_shared_ptr_WasmWrapperHandle_Lambda_841,
+    __hash_table_749a___emplace_unique_6539_Lambda_792, __hash_table_749a___emplace_unique_6539_Lambda_841,
+    __hash_table_789d___emplace_unique_e79d_Lambda_792, __hash_table_789d___emplace_unique_e79d_Lambda_841,
+    __hash_table_7a35___emplace_unique_3957_Lambda_792, __hash_table_7a35___emplace_unique_3957_Lambda_841,
+    __hash_table_7b12___emplace_unique_void_ptr_ref_daea_Lambda_792,
+    __hash_table_7b12___emplace_unique_void_ptr_ref_daea_Lambda_841,
+    __hash_table_7d97___emplace_unique_2923_Lambda_792, __hash_table_7d97___emplace_unique_2923_Lambda_841,
+    __hash_table_8204___emplace_unique_OpIndex_ref_3612_Lambda_792,
+    __hash_table_8204___emplace_unique_OpIndex_ref_3612_Lambda_841,
+    __hash_table_8204___emplace_unique_OpIndex_ref_f78b_Lambda_792,
+    __hash_table_8204___emplace_unique_OpIndex_ref_f78b_Lambda_841, __hash_table_87dd___emplace_unique_29a6_Lambda_792,
+    __hash_table_87dd___emplace_unique_29a6_Lambda_841, __hash_table_87dd___emplace_unique_67a1_Lambda_792,
+    __hash_table_87dd___emplace_unique_67a1_Lambda_841, __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_792,
+    __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_841, __hash_table_89cd___emplace_unique_0514_Lambda_792,
+    __hash_table_89cd___emplace_unique_0514_Lambda_841, __hash_table_8b75___emplace_unique_1b88_Lambda_792,
+    __hash_table_8b75___emplace_unique_1b88_Lambda_841, __hash_table_8b75___emplace_unique_f1f5_Lambda_792,
+    __hash_table_8b75___emplace_unique_f1f5_Lambda_841, __hash_table_911c___emplace_unique_pair_u32_State_Lambda_792,
+    __hash_table_911c___emplace_unique_pair_u32_State_Lambda_841,
+    __hash_table_9120___emplace_unique_Builtin_ref_CallProbability_ref_Lambda_792,
+    __hash_table_9120___emplace_unique_Builtin_ref_CallProbability_ref_Lambda_841,
+    __hash_table_94d4___emplace_unique_BasePage_ptr_ref_8fee_Lambda_792,
+    __hash_table_94d4___emplace_unique_BasePage_ptr_ref_8fee_Lambda_841,
+    __hash_table_9597___emplace_unique_bac3_Lambda_792, __hash_table_9597___emplace_unique_bac3_Lambda_841,
+    __hash_table_95f8___emplace_unique_345b_Lambda_792, __hash_table_95f8___emplace_unique_345b_Lambda_841,
+    __hash_table_9b45___emplace_unique_38c3_Lambda_792, __hash_table_9b45___emplace_unique_38c3_Lambda_841,
+    __hash_table_9b5e___emplace_unique_76b1_Lambda_792, __hash_table_9b5e___emplace_unique_76b1_Lambda_841,
+    __hash_table_9b5e___emplace_unique_a5b5_Lambda_792, __hash_table_9b5e___emplace_unique_a5b5_Lambda_841,
+    __hash_table_9c3e___emplace_unique_ad08_Lambda_792, __hash_table_9c3e___emplace_unique_ad08_Lambda_841,
+    __hash_table_9c60___emplace_unique_shared_ptr_EvaluateCallback_ref_Lambda_792,
+    __hash_table_9c60___emplace_unique_shared_ptr_EvaluateCallback_ref_Lambda_841,
+    __hash_table_9cb6___emplace_unique_Tagged_SourceTextModule_ref_Lambda_792,
+    __hash_table_9cb6___emplace_unique_Tagged_SourceTextModule_ref_Lambda_841,
+    __hash_table_9ebc___emplace_unique_6aee_Lambda_792, __hash_table_9ebc___emplace_unique_6aee_Lambda_841,
+    __hash_table_CanonicalGroup_c1c1___emplace_unique_CanonicalGroup_ref_Lambda_792,
+    __hash_table_CanonicalGroup_c1c1___emplace_unique_CanonicalGroup_ref_Lambda_841,
+    __hash_table_CodeEntry_ptr_0766___emplace_unique_CodeEntry_ptr_ref_Lambda_792,
+    __hash_table_CodeEntry_ptr_0766___emplace_unique_CodeEntry_ptr_ref_Lambda_841,
+    __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_Lambda_792,
+    __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_Lambda_841,
+    __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_ref_Lambda_792,
+    __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_ref_Lambda_841,
+    __hash_table_Handle_String__5826___emplace_unique_Handle_String__ref_Lambda_792,
+    __hash_table_Handle_String__5826___emplace_unique_Handle_String__ref_Lambda_841,
+    __hash_table_Handle_String__624d___emplace_unique_Handle_String__ref_Lambda_792,
+    __hash_table_Handle_String__624d___emplace_unique_Handle_String__ref_Lambda_841,
+    __hash_table_Isolate_ptr_f61a___emplace_unique_Isolate_ptr_ref_Lambda_792,
+    __hash_table_Isolate_ptr_f61a___emplace_unique_Isolate_ptr_ref_Lambda_841,
+    __hash_table_NativeModule_ptr_3da6___emplace_unique_NativeModule_ptr_ref_Lambda_792,
+    __hash_table_NativeModule_ptr_3da6___emplace_unique_NativeModule_ptr_ref_Lambda_841,
+    __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_Lambda_792,
+    __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_Lambda_841,
+    __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_ref_Lambda_792,
+    __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_ref_Lambda_841,
+    __hash_table_Node_ptr_5837___emplace_unique_Node_ptr_ref_Lambda_792,
+    __hash_table_Node_ptr_5837___emplace_unique_Node_ptr_ref_Lambda_841,
+    __hash_table_Node_ptr_ad7a___emplace_unique_Node_ptr_ref_Lambda_792,
+    __hash_table_Node_ptr_ad7a___emplace_unique_Node_ptr_ref_Lambda_841,
+    __hash_table_OpIndex_66dc___emplace_unique_OpIndex_ref_Lambda_792,
+    __hash_table_OpIndex_66dc___emplace_unique_OpIndex_ref_Lambda_841,
+    __hash_table_String16_63bc___emplace_unique_String16_ref_Lambda_792,
+    __hash_table_String16_63bc___emplace_unique_String16_ref_Lambda_841,
+    __hash_table_Tagged_Object_07b9___emplace_unique_Tagged_Object_Lambda_792,
+    __hash_table_Tagged_Object_07b9___emplace_unique_Tagged_Object_Lambda_841,
+    __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_Lambda_792,
+    __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_Lambda_841,
+    __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_ref_Lambda_792,
+    __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_ref_Lambda_841,
+    __hash_table_WeakPtr_ptr_2fcb___emplace_unique_WeakPtr_ptr_Lambda_792,
+    __hash_table_WeakPtr_ptr_2fcb___emplace_unique_WeakPtr_ptr_Lambda_841,
+    __hash_table_a359___emplace_unique_CanonicalSingletonGroup_ref_Lambda_792,
+    __hash_table_a359___emplace_unique_CanonicalSingletonGroup_ref_Lambda_841,
+    __hash_table_a41f___emplace_unique_bb1e_Lambda_792, __hash_table_a41f___emplace_unique_bb1e_Lambda_841,
+    __hash_table_a850___emplace_unique_3b45_Lambda_792, __hash_table_a850___emplace_unique_3b45_Lambda_841,
+    __hash_table_a850___emplace_unique_Isolate_ptr_ref_71e6_Lambda_792,
+    __hash_table_a850___emplace_unique_Isolate_ptr_ref_71e6_Lambda_841,
+    __hash_table_a9f8___emplace_unique_const_MemoryChunk_ptr_Lambda_792,
+    __hash_table_a9f8___emplace_unique_const_MemoryChunk_ptr_Lambda_841,
+    __hash_table_aa25___emplace_unique_i32_ref_vector_Sampler_ptr_Lambda_792,
+    __hash_table_aa25___emplace_unique_i32_ref_vector_Sampler_ptr_Lambda_841,
+    __hash_table_aa70___emplace_unique_9035_Lambda_792, __hash_table_aa70___emplace_unique_9035_Lambda_841,
+    __hash_table_ab3d___emplace_unique_c4af_Lambda_792, __hash_table_ab3d___emplace_unique_c4af_Lambda_841,
+    __hash_table_ab3d___emplace_unique_pair_const_i32_Variable_Lambda_792,
+    __hash_table_ab3d___emplace_unique_pair_const_i32_Variable_Lambda_841,
+    __hash_table_ac36___emplace_unique_pair_const_usize_const_u16_ptr_Lambda_792,
+    __hash_table_ac36___emplace_unique_pair_const_usize_const_u16_ptr_Lambda_841,
+    __hash_table_acd9___emplace_unique_Sample_ptr_unique_ptr_Sample_Lambda_792,
+    __hash_table_acd9___emplace_unique_Sample_ptr_unique_ptr_Sample_Lambda_841,
+    __hash_table_b057___emplace_unique_u32_ref_BranchHint_ref_Lambda_792,
+    __hash_table_b057___emplace_unique_u32_ref_BranchHint_ref_Lambda_841,
+    __hash_table_b105___emplace_unique_i32_ref_usize_Lambda_792,
+    __hash_table_b105___emplace_unique_i32_ref_usize_Lambda_841,
+    __hash_table_b25b___emplace_unique_Handle_HeapObject_ref_Lambda_792,
+    __hash_table_b25b___emplace_unique_Handle_HeapObject_ref_Lambda_841,
+    __hash_table_b4cd___emplace_unique_106c_Lambda_792, __hash_table_b4cd___emplace_unique_106c_Lambda_841,
+    __hash_table_b4cd___emplace_unique_a951_Lambda_792, __hash_table_b4cd___emplace_unique_a951_Lambda_841,
+    __hash_table_b5ba___emplace_unique_a408_Lambda_792, __hash_table_b5ba___emplace_unique_a408_Lambda_841,
+    __hash_table_b6d8___emplace_unique_VirtualObject_ptr_ref_Lambda_792,
+    __hash_table_b6d8___emplace_unique_VirtualObject_ptr_ref_Lambda_841,
+    __hash_table_b6ed___emplace_unique_ae4a_Lambda_792, __hash_table_b6ed___emplace_unique_ae4a_Lambda_841,
+    __hash_table_b91f___emplace_unique_u32_ref_a4a6_Lambda_792,
+    __hash_table_b91f___emplace_unique_u32_ref_a4a6_Lambda_841, __hash_table_bb43___emplace_unique_a55a_Lambda_792,
+    __hash_table_bb43___emplace_unique_a55a_Lambda_841, __hash_table_bb43___emplace_unique_c7e4_Lambda_792,
+    __hash_table_bb43___emplace_unique_c7e4_Lambda_841, __hash_table_bda6___emplace_unique_62b5_Lambda_792,
+    __hash_table_bda6___emplace_unique_62b5_Lambda_841, __hash_table_bdc2___emplace_unique_739a_Lambda_792,
+    __hash_table_bdc2___emplace_unique_739a_Lambda_841,
+    __hash_table_bec4___emplace_unique_i32_ref_set_Builtin_Lambda_792,
+    __hash_table_bec4___emplace_unique_i32_ref_set_Builtin_Lambda_841,
+    __hash_table_c325___emplace_unique_cc7e_Lambda_792, __hash_table_c325___emplace_unique_cc7e_Lambda_841,
+    __hash_table_c338___emplace_unique_0c33_Lambda_792, __hash_table_c338___emplace_unique_0c33_Lambda_841,
+    __hash_table_c338___emplace_unique_string_ref_Builtin_ref_Lambda_792,
+    __hash_table_c338___emplace_unique_string_ref_Builtin_ref_Lambda_841,
+    __hash_table_c4d3___emplace_unique_ae62_Lambda_792, __hash_table_c4d3___emplace_unique_ae62_Lambda_841,
+    __hash_table_c6ac___emplace_unique_18bf_Lambda_792, __hash_table_c6ac___emplace_unique_18bf_Lambda_841,
+    __hash_table_c6ac___emplace_unique_b30a_Lambda_792, __hash_table_c6ac___emplace_unique_b30a_Lambda_841,
+    __hash_table_c7da___emplace_unique_08db_Lambda_792, __hash_table_c7da___emplace_unique_08db_Lambda_841,
+    __hash_table_c84c___emplace_unique_AllocationObserver_ptr_ref_Lambda_792,
+    __hash_table_c84c___emplace_unique_AllocationObserver_ptr_ref_Lambda_841,
+    __hash_table_c9aa___emplace_unique_pair_Handle_String__Handle_Cell_Lambda_792,
+    __hash_table_c9aa___emplace_unique_pair_Handle_String__Handle_Cell_Lambda_841,
+    __hash_table_cb22___emplace_unique_bcff_Lambda_792, __hash_table_cb22___emplace_unique_bcff_Lambda_841,
+    __hash_table_cd96___emplace_unique_NodeBase_ptr_ref_V_Any_ref_Lambda_792,
+    __hash_table_cd96___emplace_unique_NodeBase_ptr_ref_V_Any_ref_Lambda_841,
+    __hash_table_cd96___emplace_unique_ba5e_Lambda_792, __hash_table_cd96___emplace_unique_ba5e_Lambda_841,
+    __hash_table_const_Zone_ptr_c1a8___emplace_unique_Zone_ptr_ref_Lambda_792,
+    __hash_table_const_Zone_ptr_c1a8___emplace_unique_Zone_ptr_ref_Lambda_841,
+    __hash_table_d164___emplace_unique_a3b8_Lambda_792, __hash_table_d164___emplace_unique_a3b8_Lambda_841,
+    __hash_table_d300___emplace_unique_4d3a_Lambda_792, __hash_table_d300___emplace_unique_4d3a_Lambda_841,
+    __hash_table_d3be___emplace_unique_pair_const_void_ptr_usize_Lambda_792,
+    __hash_table_d3be___emplace_unique_pair_const_void_ptr_usize_Lambda_841,
+    __hash_table_d6d7___emplace_unique_pair_const_void_ptr_usize_Lambda_792,
+    __hash_table_d6d7___emplace_unique_pair_const_void_ptr_usize_Lambda_841,
+    __hash_table_d806___emplace_unique_3888_Lambda_792, __hash_table_d806___emplace_unique_3888_Lambda_841,
+    __hash_table_d854___emplace_unique_9d89_Lambda_792, __hash_table_d854___emplace_unique_9d89_Lambda_841,
+    __hash_table_e190___emplace_unique_6a23_Lambda_792, __hash_table_e190___emplace_unique_6a23_Lambda_841,
+    __hash_table_e1fc___emplace_unique_Node_ptr_ref_ZoneVector_Node_ptr_Lambda_792,
+    __hash_table_e1fc___emplace_unique_Node_ptr_ref_ZoneVector_Node_ptr_Lambda_841,
+    __hash_table_e274___emplace_unique_i32_usize_ptr_ref_Lambda_792,
+    __hash_table_e274___emplace_unique_i32_usize_ptr_ref_Lambda_841,
+    __hash_table_e5af___emplace_unique_FunctionSig_ref_db0f_Lambda_792,
+    __hash_table_e5af___emplace_unique_FunctionSig_ref_db0f_Lambda_841,
+    __hash_table_e7d5___emplace_unique_978d_Lambda_792, __hash_table_e7d5___emplace_unique_978d_Lambda_841,
+    __hash_table_e94e___emplace_unique_usize_ref_void_ptr_ref_Lambda_792,
+    __hash_table_e94e___emplace_unique_usize_ref_void_ptr_ref_Lambda_841,
+    __hash_table_ea49___emplace_unique_BasicBlock_ptr_ref_Lambda_792,
+    __hash_table_ea49___emplace_unique_BasicBlock_ptr_ref_Lambda_841,
+    __hash_table_ee0a___emplace_unique_313f_Lambda_792, __hash_table_ee0a___emplace_unique_313f_Lambda_841,
+    __hash_table_ee5b___emplace_unique_49cf_Lambda_792, __hash_table_ee5b___emplace_unique_49cf_Lambda_841,
+    __hash_table_ef08___emplace_unique_9f47_Lambda_792, __hash_table_ef08___emplace_unique_9f47_Lambda_841,
+    __hash_table_ef08___emplace_unique_ea02_Lambda_792, __hash_table_ef08___emplace_unique_ea02_Lambda_841,
+    __hash_table_efee___emplace_unique_0941_Lambda_792, __hash_table_efee___emplace_unique_0941_Lambda_841,
+    __hash_table_f48a___emplace_unique_void_ptr_ref_void_ptr_ptr_ref_Lambda_792,
+    __hash_table_f48a___emplace_unique_void_ptr_ref_void_ptr_ptr_ref_Lambda_841,
+    __hash_table_f5f8___emplace_unique_177b_Lambda_792, __hash_table_f5f8___emplace_unique_177b_Lambda_841,
+    __hash_table_f629___emplace_unique_366b_Lambda_792, __hash_table_f629___emplace_unique_366b_Lambda_841,
+    __hash_table_fd44___emplace_unique_7bc0_Lambda_792, __hash_table_fd44___emplace_unique_7bc0_Lambda_841,
+    __hash_table_fd5f___emplace_unique_f5af_Lambda_792, __hash_table_fd5f___emplace_unique_f5af_Lambda_841,
+    __hash_table_ff4b___emplace_unique_7993_Lambda_792, __hash_table_ff4b___emplace_unique_7993_Lambda_841,
+    __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792,
+    __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_841,
+    __hash_table_ff8a___emplace_unique_CompilationDependency_ptr_ref_Lambda_792,
+    __hash_table_ff8a___emplace_unique_CompilationDependency_ptr_ref_Lambda_841,
+    __hash_table_fffa___emplace_unique_f4bc_Lambda_792, __hash_table_fffa___emplace_unique_f4bc_Lambda_841,
+    __hash_table_i32_hash_i32_f592___emplace_unique_i32_Lambda_792,
+    __hash_table_i32_hash_i32_f592___emplace_unique_i32_Lambda_841,
+    __hash_table_i32_ptr_d7c2___emplace_unique_i32_ptr_ref_Lambda_792,
+    __hash_table_i32_ptr_d7c2___emplace_unique_i32_ptr_ref_Lambda_841,
+    __hash_table_string_e946___emplace_unique_string_ref_Lambda_792,
+    __hash_table_string_e946___emplace_unique_string_ref_Lambda_841,
+    __hash_table_u32_hash_u32_9f31___emplace_unique_i32_ref_Lambda_792,
+    __hash_table_u32_hash_u32_9f31___emplace_unique_i32_ref_Lambda_841,
+    __hash_table_usize_hash_usize_091a___emplace_unique_usize_Lambda_792,
+    __hash_table_usize_hash_usize_091a___emplace_unique_usize_Lambda_841,
+    __hash_table_void_ptr_8737___emplace_unique_void_ptr_ref_Lambda_792,
+    __hash_table_void_ptr_8737___emplace_unique_void_ptr_ref_Lambda_841,
+};
+use crate::src::copies::lib::__memory::unique_ptr::{
+    unique_ptr_4834, unique_ptr_AllocationNode, unique_ptr_DebugSideTable, unique_ptr_IsolateInfo, unique_ptr_Location,
+    unique_ptr_PageMemoryRegion, unique_ptr_Sample, unique_ptr_WasmCode,
+};
+use crate::src::copies::lib::__optional::optional::optional_weak_ptr_NativeModule;
+use crate::src::copies::lib::__tree::{
+    __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1078_22123,
+    __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1078_790c6,
+    __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1090_29a7a,
+    __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1090_eeab6,
+    __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1078_b6845,
+    __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1078_f1243,
+    __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1090_6a1aa,
+    __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1090_ac88a,
+    __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1078_39b39,
+    __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1078_4ecd0,
+    __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1090_b2c49,
+    __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1090_beea2,
+    __tree_02d0___emplace_unique_ValueNode_ptr_ref_NodeUse_Lambda_1078,
+    __tree_02d0___emplace_unique_ValueNode_ptr_ref_NodeUse_Lambda_1090, __tree_082f___emplace_unique_3c2b_Lambda_1078,
+    __tree_082f___emplace_unique_3c2b_Lambda_1090,
+    __tree_082f___emplace_unique_pair_const_void_ptr_HeadAndTail_Lambda_1078,
+    __tree_082f___emplace_unique_pair_const_void_ptr_HeadAndTail_Lambda_1090,
+    __tree_0a02___emplace_unique_String16_ref_unique_ptr_Location_Lambda_1078,
+    __tree_0a02___emplace_unique_String16_ref_unique_ptr_Location_Lambda_1090,
+    __tree_0adf___emplace_unique_9f58_Lambda_1078, __tree_0adf___emplace_unique_9f58_Lambda_1090,
+    __tree_0e2a___emplace_unique_pair_const_usize_RangeStack_Lambda_1078,
+    __tree_0e2a___emplace_unique_pair_const_usize_RangeStack_Lambda_1090,
+    __tree_108d___emplace_unique_7a85_Lambda_1078, __tree_108d___emplace_unique_7a85_Lambda_1090,
+    __tree_10dd___emplace_unique_RootIndex_ref_39aa_Lambda_1078,
+    __tree_10dd___emplace_unique_RootIndex_ref_39aa_Lambda_1090,
+    __tree_1115___emplace_unique_Node_ptr_ref_76c3_Lambda_1078,
+    __tree_1115___emplace_unique_Node_ptr_ref_76c3_Lambda_1090,
+    __tree_1115___emplace_unique_Node_ptr_ref_8d20_Lambda_1078,
+    __tree_1115___emplace_unique_Node_ptr_ref_8d20_Lambda_1090,
+    __tree_1243___emplace_unique_i32_ref_SmiConstant_ptr_ref_Lambda_1078,
+    __tree_1243___emplace_unique_i32_ref_SmiConstant_ptr_ref_Lambda_1090,
+    __tree_141c___emplace_unique_82d9_Lambda_1078, __tree_141c___emplace_unique_82d9_Lambda_1090,
+    __tree_141c___emplace_unique_pair_const_OpIndex_usize_Lambda_1078,
+    __tree_141c___emplace_unique_pair_const_OpIndex_usize_Lambda_1090,
+    __tree_1444___emplace_unique_i32_ref_OsrScopeState_ref_Lambda_1078,
+    __tree_1444___emplace_unique_i32_ref_OsrScopeState_ref_Lambda_1090,
+    __tree_165f___emplace_unique_Handle_SourceTextModule_Lambda_1078,
+    __tree_165f___emplace_unique_Handle_SourceTextModule_Lambda_1090,
+    __tree_16d0___emplace_unique_Tagged_AccessorPair_ref_Lambda_1078,
+    __tree_16d0___emplace_unique_Tagged_AccessorPair_ref_Lambda_1090, __tree_1744___emplace_unique_10e3_Lambda_1078,
+    __tree_1744___emplace_unique_10e3_Lambda_1090, __tree_22e9___emplace_unique_028f_Lambda_1078,
+    __tree_22e9___emplace_unique_028f_Lambda_1090, __tree_22e9___emplace_unique_0f31_Lambda_1078,
+    __tree_22e9___emplace_unique_0f31_Lambda_1090, __tree_22e9___emplace_unique_1746_Lambda_1078,
+    __tree_22e9___emplace_unique_1746_Lambda_1090, __tree_22e9___emplace_unique_9976_Lambda_1078,
+    __tree_22e9___emplace_unique_9976_Lambda_1090, __tree_22e9___emplace_unique_b9f9_Lambda_1078,
+    __tree_22e9___emplace_unique_b9f9_Lambda_1090, __tree_22e9___insert_range_unique_cc9b_Lambda_1186,
+    __tree_22e9___insert_range_unique_cc9b_Lambda_1202, __tree_23e5___emplace_unique_3e91_Lambda_1078,
+    __tree_23e5___emplace_unique_3e91_Lambda_1090, __tree_23e5___emplace_unique_4697_Lambda_1078,
+    __tree_23e5___emplace_unique_4697_Lambda_1090,
+    __tree_25a5___emplace_unique_pair_const_i32_ContextScopeInfo_Lambda_1078,
+    __tree_25a5___emplace_unique_pair_const_i32_ContextScopeInfo_Lambda_1090,
+    __tree_2817___emplace_unique_0aa3_Lambda_1078, __tree_2817___emplace_unique_0aa3_Lambda_1090,
+    __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1078,
+    __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1090,
+    __tree_2d39___emplace_unique_pair_string_string_Lambda_1078,
+    __tree_2d39___emplace_unique_pair_string_string_Lambda_1090, __tree_315e___emplace_unique_e50d_Lambda_1078,
+    __tree_315e___emplace_unique_e50d_Lambda_1090, __tree_32b9___emplace_unique_5dc0_Lambda_1078,
+    __tree_32b9___emplace_unique_5dc0_Lambda_1090, __tree_32b9___emplace_unique_pair_u32_u32_Lambda_1078,
+    __tree_32b9___emplace_unique_pair_u32_u32_Lambda_1090, __tree_32b9___emplace_unique_u32_ref_u32_Lambda_1078,
+    __tree_32b9___emplace_unique_u32_ref_u32_Lambda_1090, __tree_3773___emplace_unique_3aff_Lambda_1078,
+    __tree_3773___emplace_unique_3aff_Lambda_1090, __tree_3773___emplace_unique_4203_Lambda_1078,
+    __tree_3773___emplace_unique_4203_Lambda_1090, __tree_3773___emplace_unique_5bf6_Lambda_1078,
+    __tree_3773___emplace_unique_5bf6_Lambda_1090, __tree_3773___emplace_unique_62d2_Lambda_1078,
+    __tree_3773___emplace_unique_62d2_Lambda_1090, __tree_3773___emplace_unique_77b6_Lambda_1078,
+    __tree_3773___emplace_unique_77b6_Lambda_1090, __tree_3773___emplace_unique_8782_Lambda_1078,
+    __tree_3773___emplace_unique_8782_Lambda_1090, __tree_3773___emplace_unique_883f_Lambda_1078,
+    __tree_3773___emplace_unique_883f_Lambda_1090, __tree_3773___emplace_unique_8a05_Lambda_1078,
+    __tree_3773___emplace_unique_8a05_Lambda_1090, __tree_3773___emplace_unique_Block_ptr_ref_0d04_Lambda_1078,
+    __tree_3773___emplace_unique_Block_ptr_ref_0d04_Lambda_1090,
+    __tree_3773___emplace_unique_Suspend_ptr_ref_30ca_Lambda_1078,
+    __tree_3773___emplace_unique_Suspend_ptr_ref_30ca_Lambda_1090,
+    __tree_3773___emplace_unique_Throw_ptr_ref_02a7_Lambda_1078,
+    __tree_3773___emplace_unique_Throw_ptr_ref_02a7_Lambda_1090, __tree_3773___emplace_unique_a336_Lambda_1078,
+    __tree_3773___emplace_unique_a336_Lambda_1090, __tree_3773___emplace_unique_ae31_Lambda_1078,
+    __tree_3773___emplace_unique_ae31_Lambda_1090, __tree_3773___emplace_unique_b287_Lambda_1078,
+    __tree_3773___emplace_unique_b287_Lambda_1090, __tree_3773___emplace_unique_c396_Lambda_1078,
+    __tree_3773___emplace_unique_c396_Lambda_1090, __tree_3773___emplace_unique_e425_Lambda_1078,
+    __tree_3773___emplace_unique_e425_Lambda_1090, __tree_394d___emplace_unique_7e5a_Lambda_1078,
+    __tree_394d___emplace_unique_7e5a_Lambda_1090, __tree_394d___emplace_unique_81eb_Lambda_1078,
+    __tree_394d___emplace_unique_81eb_Lambda_1090, __tree_3988___emplace_unique_usize_ref_72c2_Lambda_1078,
+    __tree_3988___emplace_unique_usize_ref_72c2_Lambda_1090, __tree_3bfc___emplace_unique_u32_ref_2b5d_Lambda_1078,
+    __tree_3bfc___emplace_unique_u32_ref_2b5d_Lambda_1090, __tree_3bfc___emplace_unique_u32_ref_845d_Lambda_1078,
+    __tree_3bfc___emplace_unique_u32_ref_845d_Lambda_1090,
+    __tree_3d9c___emplace_unique_pair_pair_isize_isize_i32_Lambda_1078,
+    __tree_3d9c___emplace_unique_pair_pair_isize_isize_i32_Lambda_1090,
+    __tree_3e43___emplace_unique_const_AstModuleRequest_ptr_Lambda_1078,
+    __tree_3e43___emplace_unique_const_AstModuleRequest_ptr_Lambda_1090,
+    __tree_40f9___emplace_unique_tuple_ValueNode_ptr_i32_ref_Lambda_1078,
+    __tree_40f9___emplace_unique_tuple_ValueNode_ptr_i32_ref_Lambda_1090,
+    __tree_40f9___insert_range_unique_bcda_Lambda_1186, __tree_40f9___insert_range_unique_bcda_Lambda_1202,
+    __tree_41f9___emplace_unique_a1c7_Lambda_1078, __tree_41f9___emplace_unique_a1c7_Lambda_1090,
+    __tree_42da___emplace_unique_8661_Lambda_1078, __tree_42da___emplace_unique_8661_Lambda_1090,
+    __tree_44a0___emplace_unique_MoveKey_ref_Dummy_Lambda_1078,
+    __tree_44a0___emplace_unique_MoveKey_ref_Dummy_Lambda_1090,
+    __tree_44a0___emplace_unique_pair_const_MoveKey_Dummy_Lambda_1078,
+    __tree_44a0___emplace_unique_pair_const_MoveKey_Dummy_Lambda_1090, __tree_44c8___emplace_unique_f8c4_Lambda_1078,
+    __tree_44c8___emplace_unique_f8c4_Lambda_1090, __tree_4858___emplace_unique_39ec_Lambda_1078,
+    __tree_4858___emplace_unique_39ec_Lambda_1090, __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_Lambda_1078,
+    __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_Lambda_1090,
+    __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_ref_Lambda_1078,
+    __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_ref_Lambda_1090,
+    __tree_48ae___insert_range_unique_ff2c_Lambda_1186, __tree_48ae___insert_range_unique_ff2c_Lambda_1202,
+    __tree_495b___emplace_unique_isize_ref_cacc_Lambda_1078, __tree_495b___emplace_unique_isize_ref_cacc_Lambda_1090,
+    __tree_4b89___emplace_unique_7402_Lambda_1078, __tree_4b89___emplace_unique_7402_Lambda_1090,
+    __tree_4b89___emplace_unique_Tagged_Smi_ref_u32_Lambda_1078,
+    __tree_4b89___emplace_unique_Tagged_Smi_ref_u32_Lambda_1090, __tree_4d58___emplace_unique_7c99_Lambda_1078,
+    __tree_4d58___emplace_unique_7c99_Lambda_1090, __tree_4d58___emplace_unique_u32_ref_8a1a_Lambda_1078,
+    __tree_4d58___emplace_unique_u32_ref_8a1a_Lambda_1090,
+    __tree_4dd3___emplace_hint_unique_usize_unique_ptr_WasmCode_Lambda_1109,
+    __tree_4dd3___emplace_hint_unique_usize_unique_ptr_WasmCode_Lambda_1122,
+    __tree_4e81___emplace_unique_u32_ref_Zone_ptr_ref_Lambda_1078,
+    __tree_4e81___emplace_unique_u32_ref_Zone_ptr_ref_Lambda_1090, __tree_5132___emplace_unique_d98d_Lambda_1078,
+    __tree_5132___emplace_unique_d98d_Lambda_1090, __tree_51c6___emplace_unique_172d_Lambda_1078,
+    __tree_51c6___emplace_unique_172d_Lambda_1090, __tree_52ea___emplace_unique_e2f4_Lambda_1078,
+    __tree_52ea___emplace_unique_e2f4_Lambda_1090, __tree_52ea___emplace_unique_f63e_Lambda_1078,
+    __tree_52ea___emplace_unique_f63e_Lambda_1090, __tree_52ea___emplace_unique_pair_Node_ptr_FieldInfo_Lambda_1078,
+    __tree_52ea___emplace_unique_pair_Node_ptr_FieldInfo_Lambda_1090, __tree_533d___emplace_unique_8082_Lambda_1078,
+    __tree_533d___emplace_unique_8082_Lambda_1090, __tree_5517___emplace_unique_a45e_Lambda_1078,
+    __tree_5517___emplace_unique_a45e_Lambda_1090, __tree_5bbe___emplace_unique_2405_Lambda_1078,
+    __tree_5bbe___emplace_unique_2405_Lambda_1090, __tree_60ba___emplace_unique_f79f_Lambda_1078,
+    __tree_60ba___emplace_unique_f79f_Lambda_1090, __tree_60fd___emplace_unique_4ba7_Lambda_1078,
+    __tree_60fd___emplace_unique_4ba7_Lambda_1090, __tree_6128___emplace_unique_f616_Lambda_1078,
+    __tree_6128___emplace_unique_f616_Lambda_1090, __tree_6390___emplace_unique_04bb_Lambda_1078,
+    __tree_6390___emplace_unique_04bb_Lambda_1090, __tree_6390___emplace_unique_7d92_Lambda_1078,
+    __tree_6390___emplace_unique_7d92_Lambda_1090, __tree_6390___emplace_unique_i32_i32_Lambda_1078,
+    __tree_6390___emplace_unique_i32_i32_Lambda_1090, __tree_6390___emplace_unique_i32_i32_ref_Lambda_1078,
+    __tree_6390___emplace_unique_i32_i32_ref_Lambda_1090, __tree_6390___emplace_unique_pair_const_i32_i32_Lambda_1078,
+    __tree_6390___emplace_unique_pair_const_i32_i32_Lambda_1090, __tree_6390___emplace_unique_u32_ref_i32_Lambda_1078,
+    __tree_6390___emplace_unique_u32_ref_i32_Lambda_1090, __tree_697a___emplace_unique_Key_ref_bc02_Lambda_1078,
+    __tree_697a___emplace_unique_Key_ref_bc02_Lambda_1090,
+    __tree_697a___emplace_unique_Key_ref_nullopt_t_ref_Lambda_1078,
+    __tree_697a___emplace_unique_Key_ref_nullopt_t_ref_Lambda_1090, __tree_6a1b___emplace_unique_a182_Lambda_1078,
+    __tree_6a1b___emplace_unique_a182_Lambda_1090, __tree_6abb___emplace_unique_MoveKey_ref_i32_Lambda_1078,
+    __tree_6abb___emplace_unique_MoveKey_ref_i32_Lambda_1090,
+    __tree_6abb___emplace_unique_pair_const_MoveKey_usize_Lambda_1078,
+    __tree_6abb___emplace_unique_pair_const_MoveKey_usize_Lambda_1090,
+    __tree_6b46___emplace_unique_Node_ptr_ref_2044_Lambda_1078,
+    __tree_6b46___emplace_unique_Node_ptr_ref_2044_Lambda_1090,
+    __tree_6b46___emplace_unique_Node_ptr_ref_3f03_Lambda_1078,
+    __tree_6b46___emplace_unique_Node_ptr_ref_3f03_Lambda_1090,
+    __tree_6cd1___emplace_hint_unique_HeapObjectHeader_ptr_ref_Lambda_1109,
+    __tree_6cd1___emplace_hint_unique_HeapObjectHeader_ptr_ref_Lambda_1122,
+    __tree_6cd1___emplace_unique_HeapObjectHeader_ptr_Lambda_1078,
+    __tree_6cd1___emplace_unique_HeapObjectHeader_ptr_Lambda_1090,
+    __tree_6ecd___emplace_unique_i32_ref_0e90_Lambda_1078, __tree_6ecd___emplace_unique_i32_ref_0e90_Lambda_1090,
+    __tree_6eee___emplace_unique_fe02_Lambda_1078, __tree_6eee___emplace_unique_fe02_Lambda_1090,
+    __tree_6fc1___emplace_unique_pair_string_OrderedStats_Lambda_1078,
+    __tree_6fc1___emplace_unique_pair_string_OrderedStats_Lambda_1090, __tree_72db___emplace_unique_77b6_Lambda_1078,
+    __tree_72db___emplace_unique_77b6_Lambda_1090, __tree_733e___emplace_unique_usize_ref_7a63_Lambda_1078,
+    __tree_733e___emplace_unique_usize_ref_7a63_Lambda_1090,
+    __tree_7559___emplace_unique_usize_ref_HeapConstant_ptr_ref_Lambda_1078,
+    __tree_7559___emplace_unique_usize_ref_HeapConstant_ptr_ref_Lambda_1090,
+    __tree_766f___emplace_unique_pair_InstructionOperand_i32_Lambda_1078,
+    __tree_766f___emplace_unique_pair_InstructionOperand_i32_Lambda_1090,
+    __tree_7884___emplace_unique_pair_Zone_ptr_usize_Lambda_1078,
+    __tree_7884___emplace_unique_pair_Zone_ptr_usize_Lambda_1090, __tree_7a55___emplace_unique_e7e0_Lambda_1078,
+    __tree_7a55___emplace_unique_e7e0_Lambda_1090, __tree_7bd4___emplace_unique_90a4_Lambda_1078,
+    __tree_7bd4___emplace_unique_90a4_Lambda_1090, __tree_7e15___emplace_unique_c4b2_Lambda_1078,
+    __tree_7e15___emplace_unique_c4b2_Lambda_1090, __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_Lambda_1078,
+    __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_Lambda_1090,
+    __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_ref_Lambda_1078,
+    __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_ref_Lambda_1090,
+    __tree_8929___emplace_unique_358e_Lambda_1078, __tree_8929___emplace_unique_358e_Lambda_1090,
+    __tree_8a3e___emplace_unique_69d8_Lambda_1078, __tree_8a3e___emplace_unique_69d8_Lambda_1090,
+    __tree_8b25___emplace_unique_6bcc_Lambda_1078, __tree_8b25___emplace_unique_6bcc_Lambda_1090,
+    __tree_9077___emplace_unique_pair_const_i8_ptr_const_i8_ptr_Lambda_1078,
+    __tree_9077___emplace_unique_pair_const_i8_ptr_const_i8_ptr_Lambda_1090,
+    __tree_9a19___emplace_unique_i32_ref_Int32Constant_ptr_ref_Lambda_1078,
+    __tree_9a19___emplace_unique_i32_ref_Int32Constant_ptr_ref_Lambda_1090,
+    __tree_9bbe___emplace_unique_5e26_Lambda_1078, __tree_9bbe___emplace_unique_5e26_Lambda_1090,
+    __tree_9f6d___emplace_unique_shared_ptr_NativeModule_Lambda_1078,
+    __tree_9f6d___emplace_unique_shared_ptr_NativeModule_Lambda_1090,
+    __tree_9fc5___emplace_unique_usize_JitPage_ptr_ref_Lambda_1078,
+    __tree_9fc5___emplace_unique_usize_JitPage_ptr_ref_Lambda_1090,
+    __tree_9fc5___emplace_unique_usize_ref_JitPage_ptr_ref_Lambda_1078,
+    __tree_9fc5___emplace_unique_usize_ref_JitPage_ptr_ref_Lambda_1090,
+    __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_Lambda_1109,
+    __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_Lambda_1122,
+    __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_ref_Lambda_1109,
+    __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_ref_Lambda_1122,
+    __tree_BasicBlock_ptr_8317___emplace_unique_BasicBlock_ptr_Lambda_1078,
+    __tree_BasicBlock_ptr_8317___emplace_unique_BasicBlock_ptr_Lambda_1090,
+    __tree_BasicBlock_ptr_8317___insert_range_unique_7a3d_Lambda_1186,
+    __tree_BasicBlock_ptr_8317___insert_range_unique_7a3d_Lambda_1202,
+    __tree_Builtin_262a___emplace_unique_Builtin_ref_Lambda_1078,
+    __tree_Builtin_262a___emplace_unique_Builtin_ref_Lambda_1090,
+    __tree_Candidate_5708___emplace_unique_Candidate_ref_Lambda_1078,
+    __tree_Candidate_5708___emplace_unique_Candidate_ref_Lambda_1090,
+    __tree_ElementsKind_2161___emplace_unique_ElementsKind_Lambda_1078,
+    __tree_ElementsKind_2161___emplace_unique_ElementsKind_Lambda_1090,
+    __tree_ElementsKind_2161___emplace_unique_ElementsKind_ref_Lambda_1078,
+    __tree_ElementsKind_2161___emplace_unique_ElementsKind_ref_Lambda_1090,
+    __tree_ElementsKind_2161___insert_range_unique_fe66_Lambda_1186,
+    __tree_ElementsKind_2161___insert_range_unique_fe66_Lambda_1202,
+    __tree_Impl_ptr_1fa0___emplace_unique_Impl_ptr_ref_Lambda_1078,
+    __tree_Impl_ptr_1fa0___emplace_unique_Impl_ptr_ref_Lambda_1090,
+    __tree_Node_ptr_7bf9___emplace_unique_Node_ptr_ref_Lambda_1078,
+    __tree_Node_ptr_7bf9___emplace_unique_Node_ptr_ref_Lambda_1090,
+    __tree_Node_ptr_f7d2___emplace_unique_Node_ptr_ref_Lambda_1078,
+    __tree_Node_ptr_f7d2___emplace_unique_Node_ptr_ref_Lambda_1090,
+    __tree_OpIndex_3013___emplace_unique_OpIndex_ref_Lambda_1078,
+    __tree_OpIndex_3013___emplace_unique_OpIndex_ref_Lambda_1090,
+    __tree_PropertyKey_fe47___emplace_unique_PropertyKey_Lambda_1078,
+    __tree_PropertyKey_fe47___emplace_unique_PropertyKey_Lambda_1090,
+    __tree_PropertyKey_fe47___emplace_unique_PropertyKey_ref_Lambda_1078,
+    __tree_PropertyKey_fe47___emplace_unique_PropertyKey_ref_Lambda_1090,
+    __tree_PropertyKey_fe47___insert_range_unique_a88f_Lambda_1186,
+    __tree_PropertyKey_fe47___insert_range_unique_a88f_Lambda_1202,
+    __tree_RpoNumber_b1c7___emplace_unique_RpoNumber_ref_Lambda_1078,
+    __tree_RpoNumber_b1c7___emplace_unique_RpoNumber_ref_Lambda_1090,
+    __tree_RpoNumber_ec60___emplace_unique_RpoNumber_Lambda_1078,
+    __tree_RpoNumber_ec60___emplace_unique_RpoNumber_Lambda_1090,
+    __tree_Segment_50b2___emplace_unique_Segment_ref_Lambda_1078,
+    __tree_Segment_50b2___emplace_unique_Segment_ref_Lambda_1090,
+    __tree_Segment_7d6c___emplace_unique_Segment_ref_Lambda_1078,
+    __tree_Segment_7d6c___emplace_unique_Segment_ref_Lambda_1090,
+    __tree_Segment_c664___emplace_unique_Segment_ref_Lambda_1078,
+    __tree_Segment_c664___emplace_unique_Segment_ref_Lambda_1090,
+    __tree_Segment_c8a3___emplace_unique_Segment_ref_Lambda_1078,
+    __tree_Segment_c8a3___emplace_unique_Segment_ref_Lambda_1090,
+    __tree_String16_f71d___emplace_hint_unique_String16_ref_Lambda_1109,
+    __tree_String16_f71d___emplace_hint_unique_String16_ref_Lambda_1122,
+    __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_Lambda_1078,
+    __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_Lambda_1090,
+    __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_ref_Lambda_1078,
+    __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_ref_Lambda_1090,
+    __tree_ValueNode_ptr_6a81___insert_range_unique_72f4_Lambda_1186,
+    __tree_ValueNode_ptr_6a81___insert_range_unique_72f4_Lambda_1202,
+    __tree_Variable_ptr_6773___emplace_unique_Variable_ptr_Lambda_1078,
+    __tree_Variable_ptr_6773___emplace_unique_Variable_ptr_Lambda_1090,
+    __tree_WeakCallbackItem_8269___emplace_unique_WeakCallbackItem_ref_Lambda_1078,
+    __tree_WeakCallbackItem_8269___emplace_unique_WeakCallbackItem_ref_Lambda_1090,
+    __tree_a276___emplace_unique_76fe_Lambda_1078, __tree_a276___emplace_unique_76fe_Lambda_1090,
+    __tree_a684___emplace_unique_e5ae_Lambda_1078, __tree_a684___emplace_unique_e5ae_Lambda_1090,
+    __tree_a684___emplace_unique_u32_ref_bool_ref_Lambda_1078,
+    __tree_a684___emplace_unique_u32_ref_bool_ref_Lambda_1090,
+    __tree_a883___emplace_unique_pair_const_usize_WasmCodePointer_Lambda_1078,
+    __tree_a883___emplace_unique_pair_const_usize_WasmCodePointer_Lambda_1090,
+    __tree_a94c___emplace_unique_73f9_Lambda_1078, __tree_a94c___emplace_unique_73f9_Lambda_1090,
+    __tree_a958___emplace_unique_a4cb_Lambda_1078, __tree_a958___emplace_unique_a4cb_Lambda_1090,
+    __tree_a9e4___emplace_unique_b5b3_Lambda_1078, __tree_a9e4___emplace_unique_b5b3_Lambda_1090,
+    __tree_a9f2___emplace_unique_989c_Lambda_1078, __tree_a9f2___emplace_unique_989c_Lambda_1090,
+    __tree_abb5___emplace_unique_8c6f_Lambda_1078, __tree_abb5___emplace_unique_8c6f_Lambda_1090,
+    __tree_abb5___emplace_unique_fa73_Lambda_1078, __tree_abb5___emplace_unique_fa73_Lambda_1090,
+    __tree_ad24___emplace_unique_4fc4_Lambda_1078, __tree_ad24___emplace_unique_4fc4_Lambda_1090,
+    __tree_adf9___emplace_unique_00ff_Lambda_1078, __tree_adf9___emplace_unique_00ff_Lambda_1090,
+    __tree_b11a___emplace_unique_1803_Lambda_1078, __tree_b11a___emplace_unique_1803_Lambda_1090,
+    __tree_b11a___emplace_unique_9e2a_Lambda_1078, __tree_b11a___emplace_unique_9e2a_Lambda_1090,
+    __tree_b4ae___emplace_unique_9a3a_Lambda_1078, __tree_b4ae___emplace_unique_9a3a_Lambda_1090,
+    __tree_b5e7___emplace_unique_248c_Lambda_1078, __tree_b5e7___emplace_unique_248c_Lambda_1090,
+    __tree_b65c___emplace_unique_0a5a_Lambda_1078, __tree_b65c___emplace_unique_0a5a_Lambda_1090,
+    __tree_b65c___emplace_unique_aacc_Lambda_1078, __tree_b65c___emplace_unique_aacc_Lambda_1090,
+    __tree_b74c___emplace_unique_218d_Lambda_1078, __tree_b74c___emplace_unique_218d_Lambda_1090,
+    __tree_b74c___emplace_unique_TopLevelLiveRange_ptr_ref_Dummy_Lambda_1078,
+    __tree_b74c___emplace_unique_TopLevelLiveRange_ptr_ref_Dummy_Lambda_1090,
+    __tree_bbbf___emplace_unique_2997_Lambda_1078, __tree_bbbf___emplace_unique_2997_Lambda_1090,
+    __tree_bccf___emplace_unique_9183_Lambda_1078, __tree_bccf___emplace_unique_9183_Lambda_1090,
+    __tree_bccf___emplace_unique_ca87_Lambda_1078, __tree_bccf___emplace_unique_ca87_Lambda_1090,
+    __tree_bd99___emplace_unique_pair_const_i32_BasicBlock_ptr_Lambda_1078,
+    __tree_bd99___emplace_unique_pair_const_i32_BasicBlock_ptr_Lambda_1090,
+    __tree_c0e8___emplace_unique_2b65_Lambda_1078, __tree_c0e8___emplace_unique_2b65_Lambda_1090,
+    __tree_c0e8___emplace_unique_859f_Lambda_1078, __tree_c0e8___emplace_unique_859f_Lambda_1090,
+    __tree_c114___emplace_unique_pair_const_i32_CaseClause_ptr_Lambda_1078,
+    __tree_c114___emplace_unique_pair_const_i32_CaseClause_ptr_Lambda_1090,
+    __tree_c15b___emplace_unique_1945_Lambda_1078, __tree_c15b___emplace_unique_1945_Lambda_1090,
+    __tree_c4d6___emplace_unique_pair_u32_NameMap_Lambda_1078,
+    __tree_c4d6___emplace_unique_pair_u32_NameMap_Lambda_1090,
+    __tree_c6c1___emplace_unique_StoreLoadInfo_StoreOp_ref_Lambda_1078,
+    __tree_c6c1___emplace_unique_StoreLoadInfo_StoreOp_ref_Lambda_1090, __tree_c811___emplace_unique_9907_Lambda_1078,
+    __tree_c811___emplace_unique_9907_Lambda_1090, __tree_c97f___emplace_unique_0668_Lambda_1078,
+    __tree_c97f___emplace_unique_0668_Lambda_1090, __tree_c97f___emplace_unique_6d43_Lambda_1078,
+    __tree_c97f___emplace_unique_6d43_Lambda_1090, __tree_c9f0___emplace_unique_6016_Lambda_1078,
+    __tree_c9f0___emplace_unique_6016_Lambda_1090, __tree_c9f0___emplace_unique_6b7a_Lambda_1078,
+    __tree_c9f0___emplace_unique_6b7a_Lambda_1090,
+    __tree_ca2a___emplace_hint_unique_usize_ref_JitAllocation_ref_Lambda_1109,
+    __tree_ca2a___emplace_hint_unique_usize_ref_JitAllocation_ref_Lambda_1122,
+    __tree_ca2a___emplace_unique_usize_ref_JitAllocation_Lambda_1078,
+    __tree_ca2a___emplace_unique_usize_ref_JitAllocation_Lambda_1090,
+    __tree_ca2a___insert_range_unique_192b_Lambda_1186, __tree_ca2a___insert_range_unique_192b_Lambda_1202,
+    __tree_cc9d___emplace_unique_u8_ref_i32_Lambda_1078, __tree_cc9d___emplace_unique_u8_ref_i32_Lambda_1090,
+    __tree_cf6a___emplace_unique_8064_Lambda_1078, __tree_cf6a___emplace_unique_8064_Lambda_1090,
+    __tree_const_Block_ptr_46e2___emplace_unique_Block_ptr_ref_Lambda_1078,
+    __tree_const_Block_ptr_46e2___emplace_unique_Block_ptr_ref_Lambda_1090,
+    __tree_d122___emplace_unique_1260_Lambda_1078, __tree_d122___emplace_unique_1260_Lambda_1090,
+    __tree_d122___emplace_unique_TopLevelLiveRange_ptr_i32_Lambda_1078,
+    __tree_d122___emplace_unique_TopLevelLiveRange_ptr_i32_Lambda_1090, __tree_d122___emplace_unique_adc8_Lambda_1078,
+    __tree_d122___emplace_unique_adc8_Lambda_1090, __tree_d276___emplace_unique_b51f_Lambda_1078,
+    __tree_d276___emplace_unique_b51f_Lambda_1090, __tree_d3a3___emplace_unique_676c_Lambda_1078,
+    __tree_d3a3___emplace_unique_676c_Lambda_1090, __tree_d3a8___emplace_unique_InstructionOperand_ref_Lambda_1078,
+    __tree_d3a8___emplace_unique_InstructionOperand_ref_Lambda_1090,
+    __tree_d3a8___insert_range_unique_cb77_Lambda_1186, __tree_d3a8___insert_range_unique_cb77_Lambda_1202,
+    __tree_d40f___emplace_unique_5881_Lambda_1078, __tree_d40f___emplace_unique_5881_Lambda_1090,
+    __tree_d41f___emplace_unique_pair_string_PhaseStats_Lambda_1078,
+    __tree_d41f___emplace_unique_pair_string_PhaseStats_Lambda_1090,
+    __tree_d519___emplace_unique_isize_ref_IntPtrConstant_ptr_ref_Lambda_1078,
+    __tree_d519___emplace_unique_isize_ref_IntPtrConstant_ptr_ref_Lambda_1090,
+    __tree_d801___emplace_unique_10c2_Lambda_1078, __tree_d801___emplace_unique_10c2_Lambda_1090,
+    __tree_d801___emplace_unique_a2c8_Lambda_1078, __tree_d801___emplace_unique_a2c8_Lambda_1090,
+    __tree_d801___emplace_unique_c50d_Lambda_1078, __tree_d801___emplace_unique_c50d_Lambda_1090,
+    __tree_d895___emplace_unique_5db1_Lambda_1078, __tree_d895___emplace_unique_5db1_Lambda_1090,
+    __tree_dc5d___emplace_unique_u32_ref_CompilationPriority_Lambda_1078,
+    __tree_dc5d___emplace_unique_u32_ref_CompilationPriority_Lambda_1090,
+    __tree_dc92___emplace_unique_usize_ref_08e5_Lambda_1078, __tree_dc92___emplace_unique_usize_ref_08e5_Lambda_1090,
+    __tree_dd07___emplace_unique_4c3b_Lambda_1078, __tree_dd07___emplace_unique_4c3b_Lambda_1090,
+    __tree_dd07___emplace_unique_97df_Lambda_1078, __tree_dd07___emplace_unique_97df_Lambda_1090,
+    __tree_dd27___emplace_unique_2f2c_Lambda_1078, __tree_dd27___emplace_unique_2f2c_Lambda_1090,
+    __tree_dd37___emplace_unique_void_ptr_ptr_ref_mutrtcvoid_Lambda_1078,
+    __tree_dd37___emplace_unique_void_ptr_ptr_ref_mutrtcvoid_Lambda_1090,
+    __tree_e066___emplace_unique_7308_Lambda_1078, __tree_e066___emplace_unique_7308_Lambda_1090,
+    __tree_e066___emplace_unique_9b00_Lambda_1078, __tree_e066___emplace_unique_9b00_Lambda_1090,
+    __tree_e08b___emplace_unique_f21e_Lambda_1078, __tree_e08b___emplace_unique_f21e_Lambda_1090,
+    __tree_e23b___emplace_unique_ccdd_Lambda_1078, __tree_e23b___emplace_unique_ccdd_Lambda_1090,
+    __tree_e27c___emplace_unique_ValueNode_ptr_ref_Range_ref_Lambda_1078,
+    __tree_e27c___emplace_unique_ValueNode_ptr_ref_Range_ref_Lambda_1090,
+    __tree_e423___emplace_unique_i32_ref_28a3_Lambda_1078, __tree_e423___emplace_unique_i32_ref_28a3_Lambda_1090,
+    __tree_e423___emplace_unique_i32_ref_395c_Lambda_1078, __tree_e423___emplace_unique_i32_ref_395c_Lambda_1090,
+    __tree_e43e___emplace_unique_8fc5_Lambda_1078, __tree_e43e___emplace_unique_8fc5_Lambda_1090,
+    __tree_e626___emplace_unique_7764_Lambda_1078, __tree_e626___emplace_unique_7764_Lambda_1090,
+    __tree_e684___emplace_unique_usize_ref_usize_ref_Lambda_1078,
+    __tree_e684___emplace_unique_usize_ref_usize_ref_Lambda_1090,
+    __tree_f258___emplace_unique_u8_ptr_PageMemoryRegion_ptr_ref_Lambda_1078,
+    __tree_f258___emplace_unique_u8_ptr_PageMemoryRegion_ptr_ref_Lambda_1090,
+    __tree_f2f9___emplace_hint_unique_usize_WasmCode_ptr_ref_Lambda_1109,
+    __tree_f2f9___emplace_hint_unique_usize_WasmCode_ptr_ref_Lambda_1122,
+    __tree_f4a3___emplace_unique_pair_u32_i32_Lambda_1078, __tree_f4a3___emplace_unique_pair_u32_i32_Lambda_1090,
+    __tree_f569___emplace_unique_const_MemoryChunk_ptr_Lambda_1078,
+    __tree_f569___emplace_unique_const_MemoryChunk_ptr_Lambda_1090, __tree_f63c___emplace_unique_9fd9_Lambda_1078,
+    __tree_f63c___emplace_unique_9fd9_Lambda_1090,
+    __tree_f9f2___emplace_unique_u32_ref_Uint32Constant_ptr_ref_Lambda_1078,
+    __tree_f9f2___emplace_unique_u32_ref_Uint32Constant_ptr_ref_Lambda_1090,
+    __tree_f9ff___emplace_unique_InlinedAllocation_ptr_ref_Lambda_1078,
+    __tree_f9ff___emplace_unique_InlinedAllocation_ptr_ref_Lambda_1090,
+    __tree_f9ff___insert_range_unique_2465_Lambda_1186, __tree_f9ff___insert_range_unique_2465_Lambda_1202,
+    __tree_fa61___emplace_unique_pair_i32_PhiMapValue_ptr_Lambda_1078,
+    __tree_fa61___emplace_unique_pair_i32_PhiMapValue_ptr_Lambda_1090,
+    __tree_ffef___emplace_unique_pair_u32_WireBytesRef_Lambda_1078,
+    __tree_ffef___emplace_unique_pair_u32_WireBytesRef_Lambda_1090,
+    __tree_i32_less_i32_ZoneIntAllocator___emplace_unique_i32_ref_Lambda_1078,
+    __tree_i32_less_i32_ZoneIntAllocator___emplace_unique_i32_ref_Lambda_1090,
+    __tree_i32_less_i32_allocator_i32___emplace_unique_i32_ref_Lambda_1078,
+    __tree_i32_less_i32_allocator_i32___emplace_unique_i32_ref_Lambda_1090,
+    __tree_string_f36e___emplace_unique_string_Lambda_1078, __tree_string_f36e___emplace_unique_string_Lambda_1090,
+    __tree_string_f36e___emplace_unique_string_ref_Lambda_1078,
+    __tree_string_f36e___emplace_unique_string_ref_Lambda_1090,
+    __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda_1186,
+    __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda_1202,
+    __tree_string_view_1a31___insert_range_unique_6427_Lambda_1186,
+    __tree_string_view_1a31___insert_range_unique_6427_Lambda_1202,
+    __tree_u16_less_u16_allocator_u16___emplace_unique_u16_Lambda_1078,
+    __tree_u16_less_u16_allocator_u16___emplace_unique_u16_Lambda_1090,
+    __tree_u16_less_u16_allocator_u16___emplace_unique_u16_ref_Lambda_1078,
+    __tree_u16_less_u16_allocator_u16___emplace_unique_u16_ref_Lambda_1090,
+    __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1186,
+    __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1202,
+    __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_Lambda_1078,
+    __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_Lambda_1090,
+    __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_ref_Lambda_1078,
+    __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_ref_Lambda_1090,
+    __tree_u32_less_u32_allocator_u32___emplace_unique_u32_ref_Lambda_1078,
+    __tree_u32_less_u32_allocator_u32___emplace_unique_u32_ref_Lambda_1090,
+    __tree_usize_less_usize_allocator_usize___emplace_unique_usize_ref_Lambda_1078,
+    __tree_usize_less_usize_allocator_usize___emplace_unique_usize_ref_Lambda_1090,
+    __tree_void_ptr_60f7___emplace_unique_void_ptr_ref_Lambda_1078,
+    __tree_void_ptr_60f7___emplace_unique_void_ptr_ref_Lambda_1090,
+};
+use crate::src::copies::lib::__utility::pair::{
+    __Cr_pair_3228_f3228, __Cr_pair_5efe_35efe, __Cr_pair_Node_ptr_FieldInfo_6e49c,
+    __Cr_pair_const_Node_ptr_FieldInfo_6db4b, __Cr_pair_const_OpIndex_BaseData_6c8c3,
+    __Cr_pair_const_void_ptr_usize_3db30, __Cr_pair_const_void_ptr_usize_ee42e, __Cr_pair_e2ed_6e2ed, pair_000b,
+    pair_001d, pair_0047, pair_0056, pair_00cb, pair_0288, pair_028e, pair_02e9, pair_0312, pair_0374, pair_03a8,
+    pair_057c, pair_05c7, pair_069e, pair_06ad, pair_06e9, pair_0776, pair_0a81, pair_0af1, pair_0b09, pair_0b5c,
+    pair_0b89, pair_0c75, pair_0cf4, pair_0d29, pair_0d35, pair_0e86, pair_0f21, pair_117a, pair_126d, pair_132e,
+    pair_1405, pair_145a, pair_1627, pair_16bb, pair_1749, pair_1753, pair_17c5, pair_19a7, pair_1bf7, pair_1c08,
+    pair_1cc1, pair_1cd4, pair_1cf2, pair_1d99, pair_1e97, pair_1fb2, pair_1fef, pair_20bc, pair_24d8, pair_250c,
+    pair_2510, pair_251f, pair_2536, pair_2539, pair_256c, pair_25c0, pair_25f2, pair_2700, pair_2762, pair_28a1,
+    pair_2a48, pair_2b02, pair_2d07, pair_2d99, pair_2ed6, pair_3021, pair_303e, pair_3054, pair_30a8, pair_334a,
+    pair_334e, pair_3394, pair_3502, pair_351e, pair_35f1, pair_3699, pair_36b4, pair_3712, pair_37e1, pair_3833,
+    pair_38a5, pair_38a7, pair_3995, pair_39a2, pair_3a48, pair_3b3d, pair_3c94, pair_3c95, pair_3de9, pair_3df1,
+    pair_3dfe, pair_3e89, pair_3e9f, pair_3f56, pair_3f5b, pair_40c7, pair_41f3, pair_4285, pair_42be, pair_4378,
+    pair_4475, pair_454e, pair_4601, pair_4620, pair_489d, pair_48cd, pair_48df, pair_4902, pair_4930, pair_4a1c,
+    pair_4a6c, pair_4ae2, pair_4caf, pair_4cd1, pair_4ce2, pair_4cee, pair_4e3e, pair_4e86, pair_4eb5, pair_5285,
+    pair_545e, pair_55a2, pair_560d, pair_564c, pair_5712, pair_5713, pair_571f, pair_5823, pair_5830, pair_5847,
+    pair_5b20, pair_5c4a, pair_5e46, pair_5e52, pair_5edd, pair_60c8, pair_6102, pair_6115, pair_6364, pair_639f,
+    pair_63a0, pair_643c, pair_6727, pair_67bc, pair_6893, pair_68db, pair_691b, pair_69f5, pair_6ae5, pair_6b73,
+    pair_6b87, pair_6cb2, pair_6d4d, pair_6d7b, pair_6e68, pair_6f57, pair_6fff, pair_702a, pair_707b, pair_70af,
+    pair_7170, pair_71a1, pair_7414, pair_7485, pair_75ed, pair_7652, pair_76e5, pair_7737, pair_7847, pair_78d7,
+    pair_7915, pair_7a26, pair_7b08, pair_7c0b, pair_7cba, pair_7d92, pair_7e29, pair_7e41, pair_7e48, pair_7e95,
+    pair_7ea4, pair_80ff, pair_82b9, pair_830a, pair_8389, pair_8604, pair_8699, pair_86aa, pair_87d1, pair_8981,
+    pair_8a59, pair_8f56, pair_927e, pair_9286, pair_928b, pair_9387, pair_939f, pair_94a0, pair_95cd, pair_96c3,
+    pair_970d, pair_9755, pair_983c, pair_9877, pair_99d8, pair_9bcd, pair_9e45, pair_9f41, pair_9fbc,
+    pair_Handle_String__Handle_Cell, pair_InstructionOperand_i32, pair_Isolate_ptr_3e0a, pair_NativeModule_ptr_039e,
+    pair_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_usize, pair_Tagged_Map_JSObjectFieldStats, pair_ThreadId_66c4,
+    pair_Zone_ptr_usize, pair_a073, pair_a097, pair_a0ea, pair_a1fa, pair_a1fc, pair_a2bc, pair_a31a, pair_a331,
+    pair_a38b, pair_a5b0, pair_a79a, pair_a863, pair_a9c3, pair_a9d7, pair_ab05, pair_ab32, pair_ab58, pair_ab7c,
+    pair_abfa, pair_ac0b, pair_ac44, pair_ac77, pair_acab, pair_acb1, pair_ade4, pair_af2b, pair_b036, pair_b117,
+    pair_b12d, pair_b1c8, pair_b297, pair_b29e, pair_b2c0, pair_b398, pair_b464, pair_b577, pair_b5c7, pair_b5d4,
+    pair_b610, pair_b6e3, pair_b7e3, pair_b7fa, pair_b838, pair_b85f, pair_b979, pair_ba66, pair_bb54, pair_bbf4,
+    pair_bd12, pair_bdea, pair_bf57, pair_bf97, pair_c171, pair_c1be, pair_c2a6, pair_c303, pair_c41b, pair_c44d,
+    pair_c4ed, pair_c5d6, pair_c6a1, pair_c924, pair_ca67, pair_ca6b, pair_caea, pair_cbe3, pair_cdfc, pair_ce5e,
+    pair_cf81, pair_cfb2, pair_const_Block_ptr_IterationCount, pair_const_Block_ptr_LoopInfo,
+    pair_const_Isolate_ptr_HeadAndTail, pair_const_MapRef_ZoneVector_MapRef, pair_const_MoveKey_Dummy,
+    pair_const_MoveKey_usize, pair_const_Node_ptr_89b7, pair_const_Node_ptr_e8ba, pair_const_OpIndex_OpIndex,
+    pair_const_OpIndex_usize, pair_const_RpoNumber_2ac4, pair_const_TopLevelLiveRange_ptr_Vote,
+    pair_const_TopLevelLiveRange_ptr_i32, pair_const_Vector_const_u32_Tree_ptr, pair_const_i32_534b,
+    pair_const_i32_5d17, pair_const_i32_71f1, pair_const_i32_BasicBlock_ptr, pair_const_i32_CaseClause_ptr,
+    pair_const_i32_ContextScopeInfo, pair_const_i32_Variable, pair_const_i32_i32, pair_const_string_d470,
+    pair_const_string_efc8, pair_const_string_unique_ptr_Calendar, pair_const_usize_JitAllocation,
+    pair_const_usize_RangeStack, pair_const_usize_WasmCodePointer, pair_const_usize_const_u16_ptr,
+    pair_const_usize_const_u8_ptr, pair_const_void_ptr_HeadAndTail, pair_const_void_ptr_c98d, pair_d089, pair_d462,
+    pair_d50d, pair_d535, pair_d537, pair_d60e, pair_d675, pair_d6ca, pair_d755, pair_d906, pair_d9ff, pair_da69,
+    pair_da70, pair_db49, pair_db64, pair_dd51, pair_dd52, pair_dddb, pair_de53, pair_de84, pair_deb1, pair_df50,
+    pair_e027, pair_e054, pair_e0b7, pair_e15d, pair_e17f, pair_e20e, pair_e22d, pair_e2bc, pair_e2ef, pair_e2f2,
+    pair_e6ea, pair_e935, pair_e950, pair_ea30, pair_ea87, pair_eb63, pair_ecbd, pair_ee7b, pair_ef69, pair_f057,
+    pair_f06c, pair_f0e0, pair_f0ff, pair_f2c3, pair_f2f5, pair_f5cd, pair_f5ee, pair_f83c, pair_f8f9, pair_f9ca,
+    pair_fbf0, pair_fc52, pair_fd08, pair_fd0b, pair_fd27, pair_fe2d, pair_ff9a, pair_i32_4fab, pair_i32_7c1b,
+    pair_i32_PhiMapValue_ptr, pair_i32_V8DebuggerId, pair_pair_isize_isize_i32, pair_string_OrderedStats,
+    pair_string_PhaseStats, pair_u32_NameMap, pair_u32_State, pair_u32_VirtualObject_ptr, pair_u32_WireBytesRef,
+    pair_u32_i32, pair_u32_u32, pair_usize_6e67, pair_usize_unique_ptr_i8_array,
+};
+use crate::src::copies::lib::__vector::vector::{ProfileStackTrace, vector_Sampler_ptr, vector_u32};
+use crate::src::copies::lib::set::set_Builtin;
+use crate::src::copies::lib::tuple::{
+    __Cr_get_0_BasicBlock_ptr_ref_tuple_BasicBlock_ptr_ref_ref_1086_34b28,
+    __Cr_get_0_BasicBlock_ptr_ref_tuple_BasicBlock_ptr_ref_ref_1086_7fad1,
+    __Cr_get_0_DeoptFrame_ptr_ref_tuple_DeoptFrame_ptr_ref_ref_1086_cc706,
+    __Cr_get_0_DeoptFrame_ptr_ref_tuple_DeoptFrame_ptr_ref_ref_1086_eabaf,
+    __Cr_get_0_InlinedAllocation_ptr_ref_tuple_InlinedAllocation_ptr_ref_ref_1086_041dc,
+    __Cr_get_0_InstanceType_ref_tuple_InstanceType_ref_ref_1086_22baf,
+    __Cr_get_0_InstanceType_ref_tuple_InstanceType_ref_ref_1086_5c0d2,
+    __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_73fe1,
+    __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_93ef9,
+    __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_b1b1a,
+    __Cr_get_0_MutablePage_ptr_ref_tuple_MutablePage_ptr_ref_ref_1086_8e1bf,
+    __Cr_get_0_MutablePage_ptr_ref_tuple_MutablePage_ptr_ref_ref_1086_ce0fc,
+    __Cr_get_0_NativeModule_ptr_ref_tuple_NativeModule_ptr_ref_ref_1086_eb1c1,
+    __Cr_get_0_NativeModule_ptr_ref_tuple_NativeModule_ptr_ref_ref_1086_f8da6,
+    __Cr_get_0_OpIndex_ref_tuple_OpIndex_ref_ref_1086_77c75, __Cr_get_0_OpIndex_ref_tuple_OpIndex_ref_ref_1086_e1b19,
+    __Cr_get_0_RpoNumber_ref_tuple_RpoNumber_ref_ref_1086_41559,
+    __Cr_get_0_RpoNumber_ref_tuple_RpoNumber_ref_ref_1086_c4f78,
+    __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_681eb,
+    __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd, __Cr_get_0_f64_ref_tuple_f64_ref_ref_1086_e5024,
+    __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e, __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2,
+    __Cr_get_0_pair_usize_usize_ref_tuple_pair_usize_usize_ref_ref_1086_a4a74,
+    __Cr_get_0_pair_usize_usize_ref_tuple_pair_usize_usize_ref_ref_1086_bc6d3,
+    __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51, __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_0c033,
+    __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf, __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_89ab4,
+    __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_95035, __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __Cr_tuple_BasicBlock_ptr_ref_9716d, __Cr_tuple_DeoptFrame_ptr_ref_04a3a, __Cr_tuple_DeoptFrame_ptr_ref_69220,
+    __Cr_tuple_InlinedAllocation_ptr_ref_f4f60, __Cr_tuple_InstanceType_ref_1225a, __Cr_tuple_InstanceType_ref_6dc79,
+    __Cr_tuple_Isolate_ptr_ref_5cd55, __Cr_tuple_Isolate_ptr_ref_e982f, __Cr_tuple_Isolate_ptr_ref_f22b8,
+    __Cr_tuple_MutablePage_ptr_ref_78e7d, __Cr_tuple_MutablePage_ptr_ref_d103a, __Cr_tuple_NativeModule_ptr_ref_15857,
+    __Cr_tuple_NativeModule_ptr_ref_92fb5, __Cr_tuple_OpIndex_ref_4861b, __Cr_tuple_OpIndex_ref_edc3d,
+    __Cr_tuple_RpoNumber_ref_3ef85, __Cr_tuple_RpoNumber_ref_d1976, __Cr_tuple_String16_ref_3f7ca,
+    __Cr_tuple_String16_ref_e014f, __Cr_tuple_f64_ref_2e889, __Cr_tuple_f64_ref_72697, __Cr_tuple_i32_ref_42602,
+    __Cr_tuple_i32_ref_7cb02, __Cr_tuple_pair_usize_usize_ref_ad768, __Cr_tuple_pair_usize_usize_ref_de7e6,
+    __Cr_tuple_u32_ref_08377, __Cr_tuple_u32_ref_e6c8d, __Cr_tuple_usize_ref_25bb7, __Cr_tuple_usize_ref_70780,
+    get_0_AsyncCompileJob_ptr_ref, get_0_Builtin_ref, get_0_Bytecode_ref, get_0_Capture_ptr_ref,
+    get_0_CodeEntryAndPosition_ref, get_0_Handle_HeapObject_ref, get_0_Impl_ptr_ref, get_0_ImportWrapperCacheKey_ref,
+    get_0_InstructionOperand_ref, get_0_JSDispatchHandle_ref, get_0_Label_ptr_ref, get_0_LoadOp_ptr_ref,
+    get_0_MemoryChunk_ptr_ref, get_0_NodeBase_ptr_ref, get_0_Node_ptr_ref, get_0_Simd128ReplaceLaneOp_ptr_ref,
+    get_0_StackEntryWrapperCacheKey_ref, get_0_Tagged_Smi_ref, get_0_TopLevelLiveRange_ptr_ref,
+    get_0_V8DebuggerAgentImpl_ptr_ref, get_0_V8RuntimeAgentImpl_ptr_ref, get_0_VirtualObject_ptr_ref,
+    get_0_WasmCode_ptr_ref, get_0_isize_ref, get_0_pair_i32_String16_ref, get_0_pair_i32_i32_ref,
+    get_0_pair_i32_i8_ref, get_0_pair_isize_i8_ref, get_0_tuple_ValueNode_ptr_i32_ref, get_0_void_ptr_ref, tuple_8fad,
+    tuple_AsyncCompileJob_ptr_ref, tuple_Builtin_ref, tuple_Bytecode_ref, tuple_Capture_ptr_ref,
+    tuple_CodeEntryAndPosition_ref, tuple_Handle_HeapObject_ref, tuple_Impl_ptr_ref, tuple_ImportWrapperCacheKey_ref,
+    tuple_InstructionOperand_ref, tuple_Isolate_ptr_ref_f986, tuple_JSDispatchHandle_ref, tuple_Label_ptr_ref,
+    tuple_LoadOp_ptr_ref, tuple_MemoryChunk_ptr_ref, tuple_NodeBase_ptr_ref, tuple_Node_ptr_ref,
+    tuple_Simd128ReplaceLaneOp_ptr_ref, tuple_StackEntryWrapperCacheKey_ref, tuple_Tagged_Smi_ref,
+    tuple_TopLevelLiveRange_ptr_ref, tuple_V8DebuggerAgentImpl_ptr_ref, tuple_V8RuntimeAgentImpl_ptr_ref,
+    tuple_ValueNode_ptr_i32, tuple_VirtualObject_ptr_ref, tuple_WasmCode_ptr_ref, tuple_ZoneList_i32_ptr_ref,
+    tuple_Zone_ptr_ref, tuple_isize_ref, tuple_pair_i32_String16_ref, tuple_pair_i32_i32_ref, tuple_pair_i32_i8_ref,
+    tuple_pair_isize_i8_ref, tuple_string_ref, tuple_tuple_ValueNode_ptr_i32_ref, tuple_void_ptr_ref,
+};
+use crate::src::copies::lib::unordered_map::{CallProbabilities, unordered_map_i32_set_Builtin};
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::handles::{
+    Handle_FixedUInt16Array, Handle_HeapObject, Handle_Module, Handle_SourceTextModule, Handle_String_,
+};
+use crate::src::heap::allocation_observer::AllocationObserver;
+use crate::src::heap::base_page::BasePage;
+use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
+use crate::src::heap::cppgc_internal::marking_worklists::MarkingWorklists_WeakCallbackItem;
+use crate::src::heap::cppgc_internal::page_memory::PageMemoryRegion;
+use crate::src::heap::memory_chunk::MemoryChunk;
+use crate::src::inspector::injected_script::InjectedScript_ProtocolPromiseHandler;
+use crate::src::inspector::string_16::String16;
+use crate::src::inspector::v8_debugger::V8Debugger_CachedStackFrameKey;
+use crate::src::maglev::maglev_basic_block::BasicBlock;
+use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder_OsrPrewalk_OsrScopeState;
+use crate::src::maglev::maglev_ir::{
+    DeoptFrame, Float64Constant, HeapConstant, HoleyFloat64Constant, InlinedAllocation, Int32Constant, IntPtrConstant,
+    NodeBase, PropertyKey, RootConstant, SmiConstant, TaggedIndexConstant, TrustedConstant, Uint32Constant, ValueNode,
+    VirtualObject,
+};
+use crate::src::maglev::maglev_pre_regalloc_codegen_processors::LiveRangeAndNextUseProcessor_NodeUse;
+use crate::src::maglev::maglev_range::Range;
+use crate::src::objects::elements_kind::ElementsKind;
+use crate::src::objects::tagged::{
+    Tagged_AbstractCode, Tagged_AccessorPair, Tagged_EphemeronHashTable, Tagged_HeapObject, Tagged_JSPrototype,
+    Tagged_Object, Tagged_SharedFunctionInfo, Tagged_Smi, Tagged_SourceTextModule,
+};
+use crate::src::profiler::heap_snapshot_generator::V8HeapExplorer_NativeContextTagInfo;
+use crate::src::profiler::profile_generator::CodeEntry;
+use crate::src::profiler::sampling_heap_profiler::SamplingHeapProfiler_Sample;
+use crate::src::regexp::regexp_ast::Tree;
+use crate::src::roots::roots::RootIndex;
+use crate::src::sandbox::segmented_table::{
+    SegmentedTable_63dc_Segment, SegmentedTable_6649_Segment, SegmentedTable_JSDispatchEntry_536870912_Segment,
+    SegmentedTable_f810_Segment,
+};
+use crate::src::snapshot::references::SerializerReference;
+use crate::src::snapshot::sort_builtins::{CallProbability, Cluster};
+use crate::src::wasm::branch_hint_map::BranchHintMap;
+use crate::src::wasm::canonical_types::{TypeCanonicalizer_CanonicalGroup, TypeCanonicalizer_CanonicalSingletonGroup};
+use crate::src::wasm::value_type::ModuleTypeIndex;
+use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
+use crate::src::wasm::wasm_engine::NativeModuleCache_Key;
+use crate::src::wasm::wasm_module::{CompilationPriority, FunctionTypeFeedback};
+use crate::src::zone::zone::Zone;
+use crate::src::zone::zone_containers::{
+    ZoneVector_PackNode_ptr, ZoneVector_ShufflePackNode_ptr, internal_ZoneVector_Node_ptr_45226,
+};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_i32_Hash_i32_e113;
+use crate::third_party::inspector_protocol::crdtp::dispatch::DomainDispatcher_WeakPtr;
+
+pub unsafe fn __try_key_extraction_impl_const_string_b42e(
+    p1: __priority_tag_0,
+    p2: __tree_9077___emplace_unique_pair_const_i8_ptr_const_i8_ptr_Lambda_1078,
+    __without_key: __tree_9077___emplace_unique_pair_const_i8_ptr_const_i8_ptr_Lambda_1090,
+    __args: *mut pair_const_i8_ptr_const_i8_ptr,
+) -> pair_bf97 {
+    __tree_9077___emplace_unique_pair_const_i8_ptr_const_i8_ptr_Lambda_1090::call(&raw const __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_impl_const_string_07c8(
+    p1: __priority_tag_0,
+    p2: __tree_315e___emplace_unique_e50d_Lambda_1078,
+    __without_key: __tree_315e___emplace_unique_e50d_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_5: *mut tuple_string_ref,
+    __args_6: *mut tuple,
+) -> pair_6f57 {
+    __tree_315e___emplace_unique_e50d_Lambda_1090::call(&raw const __without_key, __args, __args_5, __args_6)
+}
+
+pub unsafe fn __try_key_extraction_impl_const_u8_ptr_5335(
+    p1: __priority_tag_0,
+    p2: __tree_f258___emplace_unique_u8_ptr_PageMemoryRegion_ptr_ref_Lambda_1078,
+    __without_key: __tree_f258___emplace_unique_u8_ptr_PageMemoryRegion_ptr_ref_Lambda_1090,
+    __args: *mut *mut u8,
+    __args_5: *mut *mut PageMemoryRegion,
+) -> pair_a0ea {
+    __tree_f258___emplace_unique_u8_ptr_PageMemoryRegion_ptr_ref_Lambda_1090::call(
+        &raw const __without_key,
+        __args,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_a536(
+    p1: __priority_tag_0,
+    p2: __hash_table_1052___emplace_unique_WasmCode_ptr_ref_6eca_Lambda_792,
+    __without_key: __hash_table_1052___emplace_unique_WasmCode_ptr_ref_6eca_Lambda_841,
+    __args: *mut *mut WasmCode,
+    __args_5: *mut unique_ptr_DebugSideTable,
+) -> pair_a097 {
+    __hash_table_1052___emplace_unique_WasmCode_ptr_ref_6eca_Lambda_841::call(
+        &raw const __without_key,
+        __args,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_3e2d(
+    p1: __priority_tag_0,
+    p2: __tree_6390___emplace_unique_u32_ref_i32_Lambda_1078,
+    __without_key: __tree_6390___emplace_unique_u32_ref_i32_Lambda_1090,
+    __args: *mut u32,
+    __args_5: *mut i32,
+) -> pair_d6ca {
+    __tree_6390___emplace_unique_u32_ref_i32_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_b73d(
+    p1: __priority_tag_0,
+    p2: __hash_table_5439___emplace_unique_4d9e_Lambda_792,
+    __without_key: __hash_table_5439___emplace_unique_4d9e_Lambda_841,
+    __args: *mut Tagged_SharedFunctionInfo,
+    __args_5: *mut Tagged_AbstractCode,
+) -> pair_cdfc {
+    __hash_table_5439___emplace_unique_4d9e_Lambda_841::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_e360(
+    p1: __priority_tag_0,
+    p2: __hash_table_1832___emplace_unique_i32_ref_vector_u32_Lambda_792,
+    __without_key: __hash_table_1832___emplace_unique_i32_ref_vector_u32_Lambda_841,
+    __args: *const i32,
+    __args_5: *mut vector_u32,
+) -> pair_16bb {
+    __hash_table_1832___emplace_unique_i32_ref_vector_u32_Lambda_841::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_0c22(
+    p1: __priority_tag_0,
+    p2: __hash_table_e274___emplace_unique_i32_usize_ptr_ref_Lambda_792,
+    __without_key: __hash_table_e274___emplace_unique_i32_usize_ptr_ref_Lambda_841,
+    __args: *mut i32,
+    __args_5: *mut *mut usize,
+) -> pair_02e9 {
+    __hash_table_e274___emplace_unique_i32_usize_ptr_ref_Lambda_841::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_ef79(
+    p1: __priority_tag_0,
+    p2: __hash_table_u32_hash_u32_9f31___emplace_unique_i32_ref_Lambda_792,
+    __without_key: __hash_table_u32_hash_u32_9f31___emplace_unique_i32_ref_Lambda_841,
+    __args: *mut i32,
+) -> pair_c2a6 {
+    __hash_table_u32_hash_u32_9f31___emplace_unique_i32_ref_Lambda_841::call(&raw const __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_impl_Vector_const_u32_c114(
+    p1: __priority_tag_0,
+    p2: __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_ref_Lambda_1078,
+    __without_key: __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_ref_Lambda_1090,
+    __args: *mut Vector_u32,
+    __args_5: *mut *mut Tree,
+) -> pair_b610 {
+    __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_ref_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_Vector_const_u32_f6dc(
+    p1: __priority_tag_0,
+    p2: __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_Lambda_1078,
+    __without_key: __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_Lambda_1090,
+    __args: *mut Vector_u32,
+    __args_5: *mut *mut Tree,
+) -> pair_b610 {
+    __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_102d(
+    p1: __priority_tag_0,
+    p2: __hash_table_485b___emplace_unique_3fa5_Lambda_792,
+    __without_key: __hash_table_485b___emplace_unique_3fa5_Lambda_841,
+    __args: *mut Tagged_JSPrototype,
+    __args_5: *mut V8HeapExplorer_NativeContextTagInfo,
+) -> pair_1fb2 {
+    __hash_table_485b___emplace_unique_3fa5_Lambda_841::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_5a4a(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_5bf6_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_5bf6_Lambda_1090,
+    __args: *mut *mut BinaryOperation,
+    __args_5: *mut *mut BinaryOperationSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_5bf6_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_677d(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_Block_ptr_ref_0d04_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_Block_ptr_ref_0d04_Lambda_1090,
+    __args: *mut *mut Block,
+    __args_5: *mut *mut BlockSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_Block_ptr_ref_0d04_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_855f(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_8782_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_8782_Lambda_1090,
+    __args: *mut *mut CaseClause,
+    __args_5: *mut *mut CaseClauseSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_8782_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_0604(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_ae31_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_ae31_Lambda_1090,
+    __args: *mut *mut Conditional,
+    __args_5: *mut *mut ConditionalSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_ae31_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_78be(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_77b6_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_77b6_Lambda_1090,
+    __args: *mut *mut ConditionalChain,
+    __args_5: *mut *mut ConditionalChainSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_77b6_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_e8a3(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_4203_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_4203_Lambda_1090,
+    __args: *mut *mut Expression,
+    __args_5: *mut *mut ExpressionSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_4203_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_2da6(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_883f_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_883f_Lambda_1090,
+    __args: *mut *mut FunctionLiteral,
+    __args_5: *mut *mut FunctionLiteralSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_883f_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_fdac(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_b287_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_b287_Lambda_1090,
+    __args: *mut *mut IfStatement,
+    __args_5: *mut *mut IfStatementSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_b287_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_ea04(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_62d2_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_62d2_Lambda_1090,
+    __args: *mut *mut IterationStatement,
+    __args_5: *mut *mut IterationStatementSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_62d2_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_733d(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_3aff_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_3aff_Lambda_1090,
+    __args: *mut *mut JumpStatement,
+    __args_5: *mut *mut JumpStatementSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_3aff_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_3da3(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_a336_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_a336_Lambda_1090,
+    __args: *mut *mut NaryOperation,
+    __args_5: *mut *mut NaryOperationSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_a336_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_4388(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_Suspend_ptr_ref_30ca_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_Suspend_ptr_ref_30ca_Lambda_1090,
+    __args: *mut *mut Suspend,
+    __args_5: *mut *mut SuspendSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_Suspend_ptr_ref_30ca_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_1bc3(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_8a05_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_8a05_Lambda_1090,
+    __args: *mut *mut SwitchStatement,
+    __args_5: *mut *mut SwitchStatementSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_8a05_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_687f(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_Throw_ptr_ref_02a7_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_Throw_ptr_ref_02a7_Lambda_1090,
+    __args: *mut *mut Throw,
+    __args_5: *mut *mut ThrowSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_Throw_ptr_ref_02a7_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_53e4(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_e425_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_e425_Lambda_1090,
+    __args: *mut *mut TryCatchStatement,
+    __args_5: *mut *mut TryCatchStatementSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_e425_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_ZoneObject_ptr_ec7c(
+    p1: __priority_tag_0,
+    p2: __tree_3773___emplace_unique_c396_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_c396_Lambda_1090,
+    __args: *mut *mut TryFinallyStatement,
+    __args_5: *mut *mut TryFinallyStatementSourceRanges,
+) -> pair_2536 {
+    __tree_3773___emplace_unique_c396_Lambda_1090::call(&raw const __without_key, __args, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_impl_u16_d5d4(
+    p1: __priority_tag_1,
+    __with_key: __tree_u16_less_u16_allocator_u16___emplace_unique_u16_ref_Lambda_1078,
+    p3: __tree_u16_less_u16_allocator_u16___emplace_unique_u16_ref_Lambda_1090,
+    __arg: *mut u16,
+) -> pair_564c {
+    __tree_u16_less_u16_allocator_u16___emplace_unique_u16_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_u16_07ac(
+    p1: __priority_tag_1,
+    __with_key: __tree_u16_less_u16_allocator_u16___emplace_unique_u16_Lambda_1078,
+    p3: __tree_u16_less_u16_allocator_u16___emplace_unique_u16_Lambda_1090,
+    __arg: *mut u16,
+) -> pair_564c {
+    __tree_u16_less_u16_allocator_u16___emplace_unique_u16_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_u16_void_Lambda_Lambda_u16_ref_0(
+    p1: __priority_tag_1,
+    __with_key: __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1186,
+    p3: __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1202,
+    __arg: *const u16,
+) {
+    __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1186::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    );
+}
+
+pub unsafe fn __try_key_extraction_impl_b800(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_a9f8___emplace_unique_const_MemoryChunk_ptr_Lambda_792,
+    p3: __hash_table_a9f8___emplace_unique_const_MemoryChunk_ptr_Lambda_841,
+    __arg: *mut *const MemoryChunk,
+) -> pair_d906 {
+    __hash_table_a9f8___emplace_unique_const_MemoryChunk_ptr_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_8e95(
+    p1: __priority_tag_1,
+    __with_key: __tree_f569___emplace_unique_const_MemoryChunk_ptr_Lambda_1078,
+    p3: __tree_f569___emplace_unique_const_MemoryChunk_ptr_Lambda_1090,
+    __arg: *mut *const MemoryChunk,
+) -> pair_ee7b {
+    __tree_f569___emplace_unique_const_MemoryChunk_ptr_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_2e5c(
+    p1: __priority_tag_1,
+    __with_key: __tree_3e43___emplace_unique_const_AstModuleRequest_ptr_Lambda_1078,
+    p3: __tree_3e43___emplace_unique_const_AstModuleRequest_ptr_Lambda_1090,
+    __arg: *mut *const SourceTextModuleDescriptor_AstModuleRequest,
+) -> pair_da70 {
+    __tree_3e43___emplace_unique_const_AstModuleRequest_ptr_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_const_Zone_ptr_dbf8(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_const_Zone_ptr_c1a8___emplace_unique_Zone_ptr_ref_Lambda_792,
+    p3: __hash_table_const_Zone_ptr_c1a8___emplace_unique_Zone_ptr_ref_Lambda_841,
+    __arg: *const *const Zone,
+) -> pair_6364 {
+    __hash_table_const_Zone_ptr_c1a8___emplace_unique_Zone_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_bfee(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ff8a___emplace_unique_CompilationDependency_ptr_ref_Lambda_792,
+    p3: __hash_table_ff8a___emplace_unique_CompilationDependency_ptr_ref_Lambda_841,
+    __arg: *const *const CompilationDependency,
+) -> pair_3f56 {
+    __hash_table_ff8a___emplace_unique_CompilationDependency_ptr_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_const_Block_ptr_4672(
+    p1: __priority_tag_1,
+    __with_key: __tree_const_Block_ptr_46e2___emplace_unique_Block_ptr_ref_Lambda_1078,
+    p3: __tree_const_Block_ptr_46e2___emplace_unique_Block_ptr_ref_Lambda_1090,
+    __arg: *const *const crate::src::compiler::turboshaft::graph::Block,
+) -> pair_05c7 {
+    __tree_const_Block_ptr_46e2___emplace_unique_Block_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_b68f(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_5b9a___emplace_unique_const_Operation_ptr_Lambda_792,
+    p3: __hash_table_5b9a___emplace_unique_const_Operation_ptr_Lambda_841,
+    __arg: *mut *const Operation,
+) -> pair_3021 {
+    __hash_table_5b9a___emplace_unique_const_Operation_ptr_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_8750(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ea49___emplace_unique_BasicBlock_ptr_ref_Lambda_792,
+    p3: __hash_table_ea49___emplace_unique_BasicBlock_ptr_ref_Lambda_841,
+    __arg: *const *const BasicBlock,
+) -> pair_06e9 {
+    __hash_table_ea49___emplace_unique_BasicBlock_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_41f5(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_3152___emplace_unique_DeoptFrame_ptr_ref_Lambda_792,
+    p3: __hash_table_3152___emplace_unique_DeoptFrame_ptr_ref_Lambda_841,
+    __arg: *const *const DeoptFrame,
+) -> pair_3f5b {
+    __hash_table_3152___emplace_unique_DeoptFrame_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_b208(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b6d8___emplace_unique_VirtualObject_ptr_ref_Lambda_792,
+    p3: __hash_table_b6d8___emplace_unique_VirtualObject_ptr_ref_Lambda_841,
+    __arg: *const *const VirtualObject,
+) -> pair_0d29 {
+    __hash_table_b6d8___emplace_unique_VirtualObject_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_915b(
+    p1: __priority_tag_1,
+    __with_key: __tree_6cd1___emplace_unique_HeapObjectHeader_ptr_Lambda_1078,
+    p3: __tree_6cd1___emplace_unique_HeapObjectHeader_ptr_Lambda_1090,
+    __arg: *mut *mut HeapObjectHeader,
+) -> pair_8981 {
+    __tree_6cd1___emplace_unique_HeapObjectHeader_ptr_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_8009(
+    p1: __priority_tag_1,
+    __with_key: __tree_6cd1___emplace_hint_unique_HeapObjectHeader_ptr_ref_Lambda_1109,
+    p3: __tree_6cd1___emplace_hint_unique_HeapObjectHeader_ptr_ref_Lambda_1122,
+    __arg: *const *mut HeapObjectHeader,
+) -> pair_8981 {
+    __tree_6cd1___emplace_hint_unique_HeapObjectHeader_ptr_ref_Lambda_1109::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_WeakCallbackItem_877d(
+    p1: __priority_tag_1,
+    __with_key: __tree_WeakCallbackItem_8269___emplace_unique_WeakCallbackItem_ref_Lambda_1078,
+    p3: __tree_WeakCallbackItem_8269___emplace_unique_WeakCallbackItem_ref_Lambda_1090,
+    __arg: *const MarkingWorklists_WeakCallbackItem,
+) -> pair_ca67 {
+    __tree_WeakCallbackItem_8269___emplace_unique_WeakCallbackItem_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_ptr_cff1(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_i32_ptr_d7c2___emplace_unique_i32_ptr_ref_Lambda_792,
+    p3: __hash_table_i32_ptr_d7c2___emplace_unique_i32_ptr_ref_Lambda_841,
+    __arg: *const *mut i32,
+) -> pair_db49 {
+    __hash_table_i32_ptr_d7c2___emplace_unique_i32_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_50c6(
+    p1: __priority_tag_1,
+    __with_key: __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_792_d37c4,
+    p3: __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_841_9dd86,
+    __arg: *const i32,
+) -> pair_8a59 {
+    __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_792_d37c4::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_fc5c(
+    p1: __priority_tag_1,
+    __with_key: __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_792_a4b5f,
+    p3: __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_841_c1b93,
+    __arg: *mut i32,
+) -> pair_8a59 {
+    __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_792_a4b5f::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_a094(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_i32_hash_i32_f592___emplace_unique_i32_Lambda_792,
+    p3: __hash_table_i32_hash_i32_f592___emplace_unique_i32_Lambda_841,
+    __arg: *mut i32,
+) -> pair_8a59 {
+    __hash_table_i32_hash_i32_f592___emplace_unique_i32_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_ba0d(
+    p1: __priority_tag_1,
+    __with_key: __tree_i32_less_i32_ZoneIntAllocator___emplace_unique_i32_ref_Lambda_1078,
+    p3: __tree_i32_less_i32_ZoneIntAllocator___emplace_unique_i32_ref_Lambda_1090,
+    __arg: *const i32,
+) -> pair_de53 {
+    __tree_i32_less_i32_ZoneIntAllocator___emplace_unique_i32_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_077a(
+    p1: __priority_tag_1,
+    __with_key: __tree_i32_less_i32_allocator_i32___emplace_unique_i32_ref_Lambda_1078,
+    p3: __tree_i32_less_i32_allocator_i32___emplace_unique_i32_ref_Lambda_1090,
+    __arg: *const i32,
+) -> pair_de53 {
+    __tree_i32_less_i32_allocator_i32___emplace_unique_i32_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_48f0(
+    p1: __priority_tag_1,
+    __with_key: __tree_9f6d___emplace_unique_shared_ptr_NativeModule_Lambda_1078,
+    p3: __tree_9f6d___emplace_unique_shared_ptr_NativeModule_Lambda_1090,
+    __arg: *mut shared_ptr_NativeModule,
+) -> pair_a9d7 {
+    __tree_9f6d___emplace_unique_shared_ptr_NativeModule_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_1a27(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_7358___emplace_unique_shared_ptr_WasmWrapperHandle_Lambda_792,
+    p3: __hash_table_7358___emplace_unique_shared_ptr_WasmWrapperHandle_Lambda_841,
+    __arg: *mut shared_ptr_WasmWrapperHandle,
+) -> pair_5edd {
+    __hash_table_7358___emplace_unique_shared_ptr_WasmWrapperHandle_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_7ffb(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9c60___emplace_unique_shared_ptr_EvaluateCallback_ref_Lambda_792,
+    p3: __hash_table_9c60___emplace_unique_shared_ptr_EvaluateCallback_ref_Lambda_841,
+    __arg: *const shared_ptr_EvaluateCallback,
+) -> pair_acb1 {
+    __hash_table_9c60___emplace_unique_shared_ptr_EvaluateCallback_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_2045(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_string_e946___emplace_unique_string_ref_Lambda_792,
+    p3: __hash_table_string_e946___emplace_unique_string_ref_Lambda_841,
+    __arg: *const string,
+) -> pair_737e {
+    __hash_table_string_e946___emplace_unique_string_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_string_f189(
+    p1: __priority_tag_1,
+    __with_key: __tree_string_f36e___emplace_unique_string_ref_Lambda_1078,
+    p3: __tree_string_f36e___emplace_unique_string_ref_Lambda_1090,
+    __arg: *const string,
+) -> pair_44d5 {
+    __tree_string_f36e___emplace_unique_string_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_string_29f4(
+    p1: __priority_tag_1,
+    __with_key: __tree_string_f36e___emplace_unique_string_Lambda_1078,
+    p3: __tree_string_f36e___emplace_unique_string_Lambda_1090,
+    __arg: *mut string,
+) -> pair_44d5 {
+    __tree_string_f36e___emplace_unique_string_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_string_void_d12d(
+    p1: __priority_tag_1,
+    __with_key: __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda_1186,
+    p3: __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda_1202,
+    __arg: *const string,
+) {
+    __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda_1186::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    );
+}
+
+pub unsafe fn __try_key_extraction_impl_string_view_void_c2a8(
+    p1: __priority_tag_1,
+    __with_key: __tree_string_view_1a31___insert_range_unique_6427_Lambda_1186,
+    p3: __tree_string_view_1a31___insert_range_unique_6427_Lambda_1202,
+    __arg: *const string_view,
+) {
+    __tree_string_view_1a31___insert_range_unique_6427_Lambda_1186::call(&raw const __with_key, __arg, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_95fa(
+    p1: __priority_tag_1,
+    __with_key: __tree_40f9___emplace_unique_tuple_ValueNode_ptr_i32_ref_Lambda_1078,
+    p3: __tree_40f9___emplace_unique_tuple_ValueNode_ptr_i32_ref_Lambda_1090,
+    __arg: *const tuple_ValueNode_ptr_i32,
+) -> pair_5823 {
+    __tree_40f9___emplace_unique_tuple_ValueNode_ptr_i32_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_8bc6(
+    p1: __priority_tag_1,
+    __with_key: __tree_40f9___insert_range_unique_bcda_Lambda_1186,
+    p3: __tree_40f9___insert_range_unique_bcda_Lambda_1202,
+    __arg: *const tuple_ValueNode_ptr_i32,
+) {
+    __tree_40f9___insert_range_unique_bcda_Lambda_1186::call(&raw const __with_key, __arg, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_a91e(
+    p1: __priority_tag_1,
+    __with_key: __tree_u32_less_u32_allocator_u32___emplace_unique_u32_ref_Lambda_1078,
+    p3: __tree_u32_less_u32_allocator_u32___emplace_unique_u32_ref_Lambda_1090,
+    __arg: *const u32,
+) -> pair_7414 {
+    __tree_u32_less_u32_allocator_u32___emplace_unique_u32_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_d30c(
+    p1: __priority_tag_1,
+    __with_key: __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_ref_Lambda_1078,
+    p3: __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_ref_Lambda_1090,
+    __arg: *const u32,
+) -> pair_7414 {
+    __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_f593(
+    p1: __priority_tag_1,
+    __with_key: __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_Lambda_1078,
+    p3: __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_Lambda_1090,
+    __arg: *mut u32,
+) -> pair_7414 {
+    __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_76db(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_usize_hash_usize_091a___emplace_unique_usize_Lambda_792,
+    p3: __hash_table_usize_hash_usize_091a___emplace_unique_usize_Lambda_841,
+    __arg: *mut usize,
+) -> pair_0f5f {
+    __hash_table_usize_hash_usize_091a___emplace_unique_usize_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_778c(
+    p1: __priority_tag_1,
+    __with_key: __tree_usize_less_usize_allocator_usize___emplace_unique_usize_ref_Lambda_1078,
+    p3: __tree_usize_less_usize_allocator_usize___emplace_unique_usize_ref_Lambda_1090,
+    __arg: *const usize,
+) -> pair_9877 {
+    __tree_usize_less_usize_allocator_usize___emplace_unique_usize_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_5506(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4119___emplace_unique_TraceStateObserver_ptr_ref_Lambda_792,
+    p3: __hash_table_4119___emplace_unique_TraceStateObserver_ptr_ref_Lambda_841,
+    __arg: *const *mut TracingController_TraceStateObserver,
+) -> pair_fbf0 {
+    __hash_table_4119___emplace_unique_TraceStateObserver_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_AddressRegion_e4e0(
+    p1: __priority_tag_1,
+    __with_key: __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_ref_Lambda_1109,
+    p3: __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_ref_Lambda_1122,
+    __arg: *const AddressRegion,
+) -> pair_069e {
+    __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_ref_Lambda_1109::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_AddressRegion_fd8d(
+    p1: __priority_tag_1,
+    __with_key: __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_Lambda_1109,
+    p3: __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_Lambda_1122,
+    __arg: *mut AddressRegion,
+) -> pair_069e {
+    __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_Lambda_1109::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_84e9(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c84c___emplace_unique_AllocationObserver_ptr_ref_Lambda_792,
+    p3: __hash_table_c84c___emplace_unique_AllocationObserver_ptr_ref_Lambda_841,
+    __arg: *const *mut AllocationObserver,
+) -> pair_06ad {
+    __hash_table_c84c___emplace_unique_AllocationObserver_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_a2c5(
+    p1: __priority_tag_1,
+    __with_key: __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_81f3c,
+    p3: __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_841_c7de2,
+    __arg: *const Builtin,
+) -> pair_1753 {
+    __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_81f3c::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_e1f1(
+    p1: __priority_tag_1,
+    __with_key: __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_89f64,
+    p3: __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_841_d079e,
+    __arg: *mut Builtin,
+) -> pair_1753 {
+    __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_89f64::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_6541(
+    p1: __priority_tag_1,
+    __with_key: __tree_Builtin_262a___emplace_unique_Builtin_ref_Lambda_1078,
+    p3: __tree_Builtin_262a___emplace_unique_Builtin_ref_Lambda_1090,
+    __arg: *mut Builtin,
+) -> pair_f0ff {
+    __tree_Builtin_262a___emplace_unique_Builtin_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_CodeEntry_ptr_5ca2(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_CodeEntry_ptr_0766___emplace_unique_CodeEntry_ptr_ref_Lambda_792,
+    p3: __hash_table_CodeEntry_ptr_0766___emplace_unique_CodeEntry_ptr_ref_Lambda_841,
+    __arg: *const *mut CodeEntry,
+) -> pair_256c {
+    __hash_table_CodeEntry_ptr_0766___emplace_unique_CodeEntry_ptr_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_ElementsKind_386d(
+    p1: __priority_tag_1,
+    __with_key: __tree_ElementsKind_2161___emplace_unique_ElementsKind_ref_Lambda_1078,
+    p3: __tree_ElementsKind_2161___emplace_unique_ElementsKind_ref_Lambda_1090,
+    __arg: *const ElementsKind,
+) -> pair_1749 {
+    __tree_ElementsKind_2161___emplace_unique_ElementsKind_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_ElementsKind_571b(
+    p1: __priority_tag_1,
+    __with_key: __tree_ElementsKind_2161___emplace_unique_ElementsKind_Lambda_1078,
+    p3: __tree_ElementsKind_2161___emplace_unique_ElementsKind_Lambda_1090,
+    __arg: *mut ElementsKind,
+) -> pair_1749 {
+    __tree_ElementsKind_2161___emplace_unique_ElementsKind_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_ElementsKind_9650(
+    p1: __priority_tag_1,
+    __with_key: __tree_ElementsKind_2161___insert_range_unique_fe66_Lambda_1186,
+    p3: __tree_ElementsKind_2161___insert_range_unique_fe66_Lambda_1202,
+    __arg: *const ElementsKind,
+) {
+    __tree_ElementsKind_2161___insert_range_unique_fe66_Lambda_1186::call(&raw const __with_key, __arg, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_d3de(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b25b___emplace_unique_Handle_HeapObject_ref_Lambda_792,
+    p3: __hash_table_b25b___emplace_unique_Handle_HeapObject_ref_Lambda_841,
+    __arg: *const Handle_HeapObject,
+) -> pair_ab7c {
+    __hash_table_b25b___emplace_unique_Handle_HeapObject_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Handle_Module_2a3c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_ref_Lambda_792,
+    p3: __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_ref_Lambda_841,
+    __arg: *const Handle_Module,
+) -> pair_de84 {
+    __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Handle_Module_881b(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_Lambda_792,
+    p3: __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_Lambda_841,
+    __arg: *mut Handle_Module,
+) -> pair_de84 {
+    __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_2fee(
+    p1: __priority_tag_1,
+    __with_key: __tree_165f___emplace_unique_Handle_SourceTextModule_Lambda_1078,
+    p3: __tree_165f___emplace_unique_Handle_SourceTextModule_Lambda_1090,
+    __arg: *mut Handle_SourceTextModule,
+) -> pair_028e {
+    __tree_165f___emplace_unique_Handle_SourceTextModule_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Handle_String__e0bd(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Handle_String__5826___emplace_unique_Handle_String__ref_Lambda_792,
+    p3: __hash_table_Handle_String__5826___emplace_unique_Handle_String__ref_Lambda_841,
+    __arg: *const Handle_String_,
+) -> pair_e2f2 {
+    __hash_table_Handle_String__5826___emplace_unique_Handle_String__ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Handle_String__fd91(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Handle_String__624d___emplace_unique_Handle_String__ref_Lambda_792,
+    p3: __hash_table_Handle_String__624d___emplace_unique_Handle_String__ref_Lambda_841,
+    __arg: *const Handle_String_,
+) -> pair_e2f2 {
+    __hash_table_Handle_String__624d___emplace_unique_Handle_String__ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_7f3c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Isolate_ptr_f61a___emplace_unique_Isolate_ptr_ref_Lambda_792,
+    p3: __hash_table_Isolate_ptr_f61a___emplace_unique_Isolate_ptr_ref_Lambda_841,
+    __arg: *const *mut Isolate,
+) -> pair_691b {
+    __hash_table_Isolate_ptr_f61a___emplace_unique_Isolate_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Segment_d91e(
+    p1: __priority_tag_1,
+    __with_key: __tree_Segment_c664___emplace_unique_Segment_ref_Lambda_1078,
+    p3: __tree_Segment_c664___emplace_unique_Segment_ref_Lambda_1090,
+    __arg: *const SegmentedTable_f810_Segment,
+) -> pair_983c {
+    __tree_Segment_c664___emplace_unique_Segment_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Segment_88a2(
+    p1: __priority_tag_1,
+    __with_key: __tree_Segment_7d6c___emplace_unique_Segment_ref_Lambda_1078,
+    p3: __tree_Segment_7d6c___emplace_unique_Segment_ref_Lambda_1090,
+    __arg: *const SegmentedTable_63dc_Segment,
+) -> pair_4285 {
+    __tree_Segment_7d6c___emplace_unique_Segment_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Segment_bf8b(
+    p1: __priority_tag_1,
+    __with_key: __tree_Segment_c8a3___emplace_unique_Segment_ref_Lambda_1078,
+    p3: __tree_Segment_c8a3___emplace_unique_Segment_ref_Lambda_1090,
+    __arg: *const SegmentedTable_JSDispatchEntry_536870912_Segment,
+) -> pair_f2c3 {
+    __tree_Segment_c8a3___emplace_unique_Segment_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Segment_d923(
+    p1: __priority_tag_1,
+    __with_key: __tree_Segment_50b2___emplace_unique_Segment_ref_Lambda_1078,
+    p3: __tree_Segment_50b2___emplace_unique_Segment_ref_Lambda_1090,
+    __arg: *const SegmentedTable_6649_Segment,
+) -> pair_c1be {
+    __tree_Segment_50b2___emplace_unique_Segment_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_5734(
+    p1: __priority_tag_1,
+    __with_key: __tree_16d0___emplace_unique_Tagged_AccessorPair_ref_Lambda_1078,
+    p3: __tree_16d0___emplace_unique_Tagged_AccessorPair_ref_Lambda_1090,
+    __arg: *const Tagged_AccessorPair,
+) -> pair_3394 {
+    __tree_16d0___emplace_unique_Tagged_AccessorPair_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_66cc(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1a95___emplace_unique_Tagged_HeapObject_ref_Lambda_792,
+    p3: __hash_table_1a95___emplace_unique_Tagged_HeapObject_ref_Lambda_841,
+    __arg: *const Tagged_HeapObject,
+) -> pair_7e95 {
+    __hash_table_1a95___emplace_unique_Tagged_HeapObject_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_0fb5(
+    p1: __priority_tag_1,
+    __with_key: __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_792_eabc4,
+    p3: __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_841_089f8,
+    __arg: *const Tagged_HeapObject,
+) -> pair_7e95 {
+    __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_792_eabc4::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_d823(
+    p1: __priority_tag_1,
+    __with_key: __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_792_611c9,
+    p3: __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_841_e8c48,
+    __arg: *mut Tagged_HeapObject,
+) -> pair_7e95 {
+    __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_792_611c9::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Tagged_Object_1248(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Tagged_Object_07b9___emplace_unique_Tagged_Object_Lambda_792,
+    p3: __hash_table_Tagged_Object_07b9___emplace_unique_Tagged_Object_Lambda_841,
+    __arg: *mut Tagged_Object,
+) -> pair_b85f {
+    __hash_table_Tagged_Object_07b9___emplace_unique_Tagged_Object_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_9c17(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9cb6___emplace_unique_Tagged_SourceTextModule_ref_Lambda_792,
+    p3: __hash_table_9cb6___emplace_unique_Tagged_SourceTextModule_ref_Lambda_841,
+    __arg: *const Tagged_SourceTextModule,
+) -> pair_b7e3 {
+    __hash_table_9cb6___emplace_unique_Tagged_SourceTextModule_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Variable_ptr_c53b(
+    p1: __priority_tag_1,
+    __with_key: __tree_Variable_ptr_6773___emplace_unique_Variable_ptr_Lambda_1078,
+    p3: __tree_Variable_ptr_6773___emplace_unique_Variable_ptr_Lambda_1090,
+    __arg: *mut *mut Variable,
+) -> pair_03a8 {
+    __tree_Variable_ptr_6773___emplace_unique_Variable_ptr_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Impl_ptr_40d1(
+    p1: __priority_tag_1,
+    __with_key: __tree_Impl_ptr_1fa0___emplace_unique_Impl_ptr_ref_Lambda_1078,
+    p3: __tree_Impl_ptr_1fa0___emplace_unique_Impl_ptr_ref_Lambda_1090,
+    __arg: *const *mut CodeAssemblerVariable_Impl,
+) -> pair_f9ca {
+    __tree_Impl_ptr_1fa0___emplace_unique_Impl_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_4879(
+    p1: __priority_tag_1,
+    __with_key: __tree_d3a8___emplace_unique_InstructionOperand_ref_Lambda_1078,
+    p3: __tree_d3a8___emplace_unique_InstructionOperand_ref_Lambda_1090,
+    __arg: *const InstructionOperand,
+) -> pair_5285 {
+    __tree_d3a8___emplace_unique_InstructionOperand_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_930e(
+    p1: __priority_tag_1,
+    __with_key: __tree_d3a8___insert_range_unique_cb77_Lambda_1186,
+    p3: __tree_d3a8___insert_range_unique_cb77_Lambda_1202,
+    __arg: *const InstructionOperand,
+) {
+    __tree_d3a8___insert_range_unique_cb77_Lambda_1186::call(&raw const __with_key, __arg, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_Candidate_41e1(
+    p1: __priority_tag_1,
+    __with_key: __tree_Candidate_5708___emplace_unique_Candidate_ref_Lambda_1078,
+    p3: __tree_Candidate_5708___emplace_unique_Candidate_ref_Lambda_1090,
+    __arg: *const JSInliningHeuristic_Candidate,
+) -> pair_76e5 {
+    __tree_Candidate_5708___emplace_unique_Candidate_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_ab95(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_Lambda_792,
+    p3: __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_Lambda_841,
+    __arg: *mut *mut Node,
+) -> pair_d675 {
+    __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_a648(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Node_ptr_5837___emplace_unique_Node_ptr_ref_Lambda_792,
+    p3: __hash_table_Node_ptr_5837___emplace_unique_Node_ptr_ref_Lambda_841,
+    __arg: *const *mut Node,
+) -> pair_d675 {
+    __hash_table_Node_ptr_5837___emplace_unique_Node_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_9d53(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_ref_Lambda_792,
+    p3: __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_ref_Lambda_841,
+    __arg: *const *mut Node,
+) -> pair_d675 {
+    __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_1015(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_Node_ptr_ad7a___emplace_unique_Node_ptr_ref_Lambda_792,
+    p3: __hash_table_Node_ptr_ad7a___emplace_unique_Node_ptr_ref_Lambda_841,
+    __arg: *const *mut Node,
+) -> pair_d675 {
+    __hash_table_Node_ptr_ad7a___emplace_unique_Node_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_8de6(
+    p1: __priority_tag_1,
+    __with_key: __tree_Node_ptr_7bf9___emplace_unique_Node_ptr_ref_Lambda_1078,
+    p3: __tree_Node_ptr_7bf9___emplace_unique_Node_ptr_ref_Lambda_1090,
+    __arg: *const *mut Node,
+) -> pair_ac44 {
+    __tree_Node_ptr_7bf9___emplace_unique_Node_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_56e3(
+    p1: __priority_tag_1,
+    __with_key: __tree_Node_ptr_f7d2___emplace_unique_Node_ptr_ref_Lambda_1078,
+    p3: __tree_Node_ptr_f7d2___emplace_unique_Node_ptr_ref_Lambda_1090,
+    __arg: *const *mut Node,
+) -> pair_ac44 {
+    __tree_Node_ptr_f7d2___emplace_unique_Node_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_RpoNumber_b32a(
+    p1: __priority_tag_1,
+    __with_key: __tree_RpoNumber_b1c7___emplace_unique_RpoNumber_ref_Lambda_1078,
+    p3: __tree_RpoNumber_b1c7___emplace_unique_RpoNumber_ref_Lambda_1090,
+    __arg: *const RpoNumber,
+) -> pair_4eb5 {
+    __tree_RpoNumber_b1c7___emplace_unique_RpoNumber_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_RpoNumber_47c8(
+    p1: __priority_tag_1,
+    __with_key: __tree_RpoNumber_ec60___emplace_unique_RpoNumber_Lambda_1078,
+    p3: __tree_RpoNumber_ec60___emplace_unique_RpoNumber_Lambda_1090,
+    __arg: *mut RpoNumber,
+) -> pair_4eb5 {
+    __tree_RpoNumber_ec60___emplace_unique_RpoNumber_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_4853(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_OpIndex_66dc___emplace_unique_OpIndex_ref_Lambda_792,
+    p3: __hash_table_OpIndex_66dc___emplace_unique_OpIndex_ref_Lambda_841,
+    __arg: *const OpIndex,
+) -> pair_e0b7 {
+    __hash_table_OpIndex_66dc___emplace_unique_OpIndex_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_cbc3(
+    p1: __priority_tag_1,
+    __with_key: __tree_OpIndex_3013___emplace_unique_OpIndex_ref_Lambda_1078,
+    p3: __tree_OpIndex_3013___emplace_unique_OpIndex_ref_Lambda_1090,
+    __arg: *const OpIndex,
+) -> pair_3a48 {
+    __tree_OpIndex_3013___emplace_unique_OpIndex_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_ddd2(
+    p1: __priority_tag_1,
+    __with_key: __tree_c6c1___emplace_unique_StoreLoadInfo_StoreOp_ref_Lambda_1078,
+    p3: __tree_c6c1___emplace_unique_StoreLoadInfo_StoreOp_ref_Lambda_1090,
+    __arg: *const StoreLoadInfo_StoreOp,
+) -> pair_c5d6 {
+    __tree_c6c1___emplace_unique_StoreLoadInfo_StoreOp_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_BasicBlock_ptr_cf4e(
+    p1: __priority_tag_1,
+    __with_key: __tree_BasicBlock_ptr_8317___emplace_unique_BasicBlock_ptr_Lambda_1078,
+    p3: __tree_BasicBlock_ptr_8317___emplace_unique_BasicBlock_ptr_Lambda_1090,
+    __arg: *mut *mut BasicBlock,
+) -> pair_6727 {
+    __tree_BasicBlock_ptr_8317___emplace_unique_BasicBlock_ptr_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_BasicBlock_ptr_e32f(
+    p1: __priority_tag_1,
+    __with_key: __tree_BasicBlock_ptr_8317___insert_range_unique_7a3d_Lambda_1186,
+    p3: __tree_BasicBlock_ptr_8317___insert_range_unique_7a3d_Lambda_1202,
+    __arg: *const *mut BasicBlock,
+) {
+    __tree_BasicBlock_ptr_8317___insert_range_unique_7a3d_Lambda_1186::call(&raw const __with_key, __arg, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_35f5(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_364f___emplace_unique_InlinedAllocation_ptr_ref_Lambda_792,
+    p3: __hash_table_364f___emplace_unique_InlinedAllocation_ptr_ref_Lambda_841,
+    __arg: *const *mut InlinedAllocation,
+) -> pair_1cf2 {
+    __hash_table_364f___emplace_unique_InlinedAllocation_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_79a9(
+    p1: __priority_tag_1,
+    __with_key: __tree_f9ff___emplace_unique_InlinedAllocation_ptr_ref_Lambda_1078,
+    p3: __tree_f9ff___emplace_unique_InlinedAllocation_ptr_ref_Lambda_1090,
+    __arg: *const *mut InlinedAllocation,
+) -> pair_e950 {
+    __tree_f9ff___emplace_unique_InlinedAllocation_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_4eb6(
+    p1: __priority_tag_1,
+    __with_key: __tree_f9ff___insert_range_unique_2465_Lambda_1186,
+    p3: __tree_f9ff___insert_range_unique_2465_Lambda_1202,
+    __arg: *const *mut InlinedAllocation,
+) {
+    __tree_f9ff___insert_range_unique_2465_Lambda_1186::call(&raw const __with_key, __arg, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_PropertyKey_b19c(
+    p1: __priority_tag_1,
+    __with_key: __tree_PropertyKey_fe47___emplace_unique_PropertyKey_ref_Lambda_1078,
+    p3: __tree_PropertyKey_fe47___emplace_unique_PropertyKey_ref_Lambda_1090,
+    __arg: *const PropertyKey,
+) -> pair_7c0b {
+    __tree_PropertyKey_fe47___emplace_unique_PropertyKey_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_PropertyKey_303e(
+    p1: __priority_tag_1,
+    __with_key: __tree_PropertyKey_fe47___emplace_unique_PropertyKey_Lambda_1078,
+    p3: __tree_PropertyKey_fe47___emplace_unique_PropertyKey_Lambda_1090,
+    __arg: *mut PropertyKey,
+) -> pair_7c0b {
+    __tree_PropertyKey_fe47___emplace_unique_PropertyKey_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_PropertyKey_void_0236(
+    p1: __priority_tag_1,
+    __with_key: __tree_PropertyKey_fe47___insert_range_unique_a88f_Lambda_1186,
+    p3: __tree_PropertyKey_fe47___insert_range_unique_a88f_Lambda_1202,
+    __arg: *const PropertyKey,
+) {
+    __tree_PropertyKey_fe47___insert_range_unique_a88f_Lambda_1186::call(&raw const __with_key, __arg, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_ValueNode_ptr_6e4c(
+    p1: __priority_tag_1,
+    __with_key: __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_Lambda_1078,
+    p3: __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_Lambda_1090,
+    __arg: *mut *mut ValueNode,
+) -> pair_19a7 {
+    __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_ValueNode_ptr_298f(
+    p1: __priority_tag_1,
+    __with_key: __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_ref_Lambda_1078,
+    p3: __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_ref_Lambda_1090,
+    __arg: *const *mut ValueNode,
+) -> pair_19a7 {
+    __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_ValueNode_ptr_190b(
+    p1: __priority_tag_1,
+    __with_key: __tree_ValueNode_ptr_6a81___insert_range_unique_72f4_Lambda_1186,
+    p3: __tree_ValueNode_ptr_6a81___insert_range_unique_72f4_Lambda_1202,
+    __arg: *const *mut ValueNode,
+) {
+    __tree_ValueNode_ptr_6a81___insert_range_unique_72f4_Lambda_1186::call(&raw const __with_key, __arg, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_NativeModule_ptr_5f18(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_NativeModule_ptr_3da6___emplace_unique_NativeModule_ptr_ref_Lambda_792,
+    p3: __hash_table_NativeModule_ptr_3da6___emplace_unique_NativeModule_ptr_ref_Lambda_841,
+    __arg: *const *mut NativeModule,
+) -> pair_0d35 {
+    __hash_table_NativeModule_ptr_3da6___emplace_unique_NativeModule_ptr_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_CanonicalGroup_915c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_CanonicalGroup_c1c1___emplace_unique_CanonicalGroup_ref_Lambda_792,
+    p3: __hash_table_CanonicalGroup_c1c1___emplace_unique_CanonicalGroup_ref_Lambda_841,
+    __arg: *mut TypeCanonicalizer_CanonicalGroup,
+) -> pair_d537 {
+    __hash_table_CanonicalGroup_c1c1___emplace_unique_CanonicalGroup_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_a6eb(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_a359___emplace_unique_CanonicalSingletonGroup_ref_Lambda_792,
+    p3: __hash_table_a359___emplace_unique_CanonicalSingletonGroup_ref_Lambda_841,
+    __arg: *mut TypeCanonicalizer_CanonicalSingletonGroup,
+) -> pair_7d92 {
+    __hash_table_a359___emplace_unique_CanonicalSingletonGroup_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_WasmCode_ptr_d76b(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_Lambda_792,
+    p3: __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_Lambda_841,
+    __arg: *mut *mut WasmCode,
+) -> pair_d535 {
+    __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_WasmCode_ptr_ba5d(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_ref_Lambda_792,
+    p3: __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_ref_Lambda_841,
+    __arg: *const *mut WasmCode,
+) -> pair_d535 {
+    __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_WeakPtr_ptr_247e(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_WeakPtr_ptr_2fcb___emplace_unique_WeakPtr_ptr_Lambda_792,
+    p3: __hash_table_WeakPtr_ptr_2fcb___emplace_unique_WeakPtr_ptr_Lambda_841,
+    __arg: *mut *mut DomainDispatcher_WeakPtr,
+) -> pair_a79a {
+    __hash_table_WeakPtr_ptr_2fcb___emplace_unique_WeakPtr_ptr_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_1e58(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_String16_63bc___emplace_unique_String16_ref_Lambda_792,
+    p3: __hash_table_String16_63bc___emplace_unique_String16_ref_Lambda_841,
+    __arg: *const String16,
+) -> pair_b036 {
+    __hash_table_String16_63bc___emplace_unique_String16_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_5510(
+    p1: __priority_tag_1,
+    __with_key: __tree_String16_f71d___emplace_hint_unique_String16_ref_Lambda_1109,
+    p3: __tree_String16_f71d___emplace_hint_unique_String16_ref_Lambda_1122,
+    __arg: *const String16,
+) -> pair_cbe3 {
+    __tree_String16_f71d___emplace_hint_unique_String16_ref_Lambda_1109::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_void_ptr_18ba(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_void_ptr_8737___emplace_unique_void_ptr_ref_Lambda_792,
+    p3: __hash_table_void_ptr_8737___emplace_unique_void_ptr_ref_Lambda_841,
+    __arg: *const *mut rt::c_void,
+) -> pair_dd51 {
+    __hash_table_void_ptr_8737___emplace_unique_void_ptr_ref_Lambda_792::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_void_ptr_13ac(
+    p1: __priority_tag_1,
+    __with_key: __tree_void_ptr_60f7___emplace_unique_void_ptr_ref_Lambda_1078,
+    p3: __tree_void_ptr_60f7___emplace_unique_void_ptr_ref_Lambda_1090,
+    __arg: *const *mut rt::c_void,
+) -> pair_c44d {
+    __tree_void_ptr_60f7___emplace_unique_void_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_b40c(
+    p1: __priority_tag_1,
+    __with_key: __tree_c15b___emplace_unique_1945_Lambda_1078,
+    p3: __tree_c15b___emplace_unique_1945_Lambda_1090,
+    __arg: *mut pair_e054,
+) -> pair_e20e {
+    __tree_c15b___emplace_unique_1945_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_7472(
+    p1: __priority_tag_1,
+    __with_key: __tree_6a1b___emplace_unique_a182_Lambda_1078,
+    p3: __tree_6a1b___emplace_unique_a182_Lambda_1090,
+    __arg: *mut pair_e2bc,
+) -> pair_7cba {
+    __tree_6a1b___emplace_unique_a182_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_const_Block_ptr_1360(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1295___emplace_unique_f449_Lambda_792,
+    p3: __hash_table_1295___emplace_unique_f449_Lambda_841,
+    __arg: *mut pair_const_Block_ptr_IterationCount,
+) -> pair_ea87 {
+    __hash_table_1295___emplace_unique_f449_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_const_Block_ptr_9738(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_0cf7___emplace_unique_pair_const_Block_ptr_LoopInfo_Lambda_792,
+    p3: __hash_table_0cf7___emplace_unique_pair_const_Block_ptr_LoopInfo_Lambda_841,
+    __arg: *mut pair_const_Block_ptr_LoopInfo,
+) -> pair_000b {
+    __hash_table_0cf7___emplace_unique_pair_const_Block_ptr_LoopInfo_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_const_void_ptr_1446(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_95f8___emplace_unique_345b_Lambda_792,
+    p3: __hash_table_95f8___emplace_unique_345b_Lambda_841,
+    __arg: *mut pair_const_void_ptr_c98d,
+) -> pair_0af1 {
+    __hash_table_95f8___emplace_unique_345b_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_const_void_ptr_c708(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_d6d7___emplace_unique_pair_const_void_ptr_usize_Lambda_792,
+    p3: __hash_table_d6d7___emplace_unique_pair_const_void_ptr_usize_Lambda_841,
+    __arg: *mut __Cr_pair_const_void_ptr_usize_ee42e,
+) -> pair_2762 {
+    __hash_table_d6d7___emplace_unique_pair_const_void_ptr_usize_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_aa57(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_0ff6___emplace_unique_d689_Lambda_792,
+    p3: __hash_table_0ff6___emplace_unique_d689_Lambda_841,
+    __arg: *mut pair_i32_7c1b,
+) -> pair_334e {
+    __hash_table_0ff6___emplace_unique_d689_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_c228(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_aa70___emplace_unique_9035_Lambda_792,
+    p3: __hash_table_aa70___emplace_unique_9035_Lambda_841,
+    __arg: *mut pair_i32_4fab,
+) -> pair_057c {
+    __hash_table_aa70___emplace_unique_9035_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_a729(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_749a___emplace_unique_6539_Lambda_792,
+    p3: __hash_table_749a___emplace_unique_6539_Lambda_841,
+    __arg: *mut pair_const_i32_534b,
+) -> pair_b577 {
+    __hash_table_749a___emplace_unique_6539_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_85ae(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_7a35___emplace_unique_3957_Lambda_792,
+    p3: __hash_table_7a35___emplace_unique_3957_Lambda_841,
+    __arg: *mut pair_const_i32_71f1,
+) -> pair_0f21 {
+    __hash_table_7a35___emplace_unique_3957_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_ea86(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1ed3___emplace_unique_77ed_Lambda_792,
+    p3: __hash_table_1ed3___emplace_unique_77ed_Lambda_841,
+    __arg: *mut pair_const_i32_5d17,
+) -> pair_7ea4 {
+    __hash_table_1ed3___emplace_unique_77ed_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_7dcc(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ab3d___emplace_unique_pair_const_i32_Variable_Lambda_792,
+    p3: __hash_table_ab3d___emplace_unique_pair_const_i32_Variable_Lambda_841,
+    __arg: *mut pair_const_i32_Variable,
+) -> pair_1cc1 {
+    __hash_table_ab3d___emplace_unique_pair_const_i32_Variable_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_d64a(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_2ec4___emplace_unique_pair_i32_V8DebuggerId_Lambda_792,
+    p3: __hash_table_2ec4___emplace_unique_pair_i32_V8DebuggerId_Lambda_841,
+    __arg: *mut pair_i32_V8DebuggerId,
+) -> pair_830a {
+    __hash_table_2ec4___emplace_unique_pair_i32_V8DebuggerId_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_2c64(
+    p1: __priority_tag_1,
+    __with_key: __tree_6390___emplace_unique_pair_const_i32_i32_Lambda_1078,
+    p3: __tree_6390___emplace_unique_pair_const_i32_i32_Lambda_1090,
+    __arg: *mut pair_const_i32_i32,
+) -> pair_d6ca {
+    __tree_6390___emplace_unique_pair_const_i32_i32_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_8ce7(
+    p1: __priority_tag_1,
+    __with_key: __tree_c114___emplace_unique_pair_const_i32_CaseClause_ptr_Lambda_1078,
+    p3: __tree_c114___emplace_unique_pair_const_i32_CaseClause_ptr_Lambda_1090,
+    __arg: *mut pair_const_i32_CaseClause_ptr,
+) -> pair_63a0 {
+    __tree_c114___emplace_unique_pair_const_i32_CaseClause_ptr_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_59f8(
+    p1: __priority_tag_1,
+    __with_key: __tree_bd99___emplace_unique_pair_const_i32_BasicBlock_ptr_Lambda_1078,
+    p3: __tree_bd99___emplace_unique_pair_const_i32_BasicBlock_ptr_Lambda_1090,
+    __arg: *mut pair_const_i32_BasicBlock_ptr,
+) -> pair_6102 {
+    __tree_bd99___emplace_unique_pair_const_i32_BasicBlock_ptr_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_8564(
+    p1: __priority_tag_1,
+    __with_key: __tree_fa61___emplace_unique_pair_i32_PhiMapValue_ptr_Lambda_1078,
+    p3: __tree_fa61___emplace_unique_pair_i32_PhiMapValue_ptr_Lambda_1090,
+    __arg: *mut pair_i32_PhiMapValue_ptr,
+) -> pair_7652 {
+    __tree_fa61___emplace_unique_pair_i32_PhiMapValue_ptr_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_1096(
+    p1: __priority_tag_1,
+    __with_key: __tree_25a5___emplace_unique_pair_const_i32_ContextScopeInfo_Lambda_1078,
+    p3: __tree_25a5___emplace_unique_pair_const_i32_ContextScopeInfo_Lambda_1090,
+    __arg: *mut pair_const_i32_ContextScopeInfo,
+) -> pair_a863 {
+    __tree_25a5___emplace_unique_pair_const_i32_ContextScopeInfo_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_pair_isize_isize_c943(
+    p1: __priority_tag_1,
+    __with_key: __tree_3d9c___emplace_unique_pair_pair_isize_isize_i32_Lambda_1078,
+    p3: __tree_3d9c___emplace_unique_pair_pair_isize_isize_i32_Lambda_1090,
+    __arg: *mut pair_pair_isize_isize_i32,
+) -> pair_d60e {
+    __tree_3d9c___emplace_unique_pair_pair_isize_isize_i32_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_2c3c(
+    p1: __priority_tag_1,
+    __with_key: __tree_41f9___emplace_unique_a1c7_Lambda_1078,
+    p3: __tree_41f9___emplace_unique_a1c7_Lambda_1090,
+    __arg: *mut pair_28a1,
+) -> pair_6893 {
+    __tree_41f9___emplace_unique_a1c7_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_string_ab0f(
+    p1: __priority_tag_1,
+    __with_key: __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1078,
+    p3: __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1090,
+    __arg: *mut pair_const_string_string,
+) -> pair_4f21 {
+    __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_2660(
+    p1: __priority_tag_1,
+    __with_key: __tree_2d39___emplace_unique_pair_string_string_Lambda_1078,
+    p3: __tree_2d39___emplace_unique_pair_string_string_Lambda_1090,
+    __arg: *mut pair_string_string,
+) -> pair_4f21 {
+    __tree_2d39___emplace_unique_pair_string_string_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_497d(
+    p1: __priority_tag_1,
+    __with_key: __tree_abb5___emplace_unique_8c6f_Lambda_1078,
+    p3: __tree_abb5___emplace_unique_8c6f_Lambda_1090,
+    __arg: *mut pair_const_string_unique_ptr_Calendar,
+) -> pair_3712 {
+    __tree_abb5___emplace_unique_8c6f_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_string_8e1f(
+    p1: __priority_tag_1,
+    __with_key: __tree_394d___emplace_unique_81eb_Lambda_1078,
+    p3: __tree_394d___emplace_unique_81eb_Lambda_1090,
+    __arg: *mut pair_const_string_d470,
+) -> pair_643c {
+    __tree_394d___emplace_unique_81eb_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_string_54ae(
+    p1: __priority_tag_1,
+    __with_key: __tree_b65c___emplace_unique_0a5a_Lambda_1078,
+    p3: __tree_b65c___emplace_unique_0a5a_Lambda_1090,
+    __arg: *mut pair_const_string_efc8,
+) -> pair_f8f9 {
+    __tree_b65c___emplace_unique_0a5a_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_string_ee32(
+    p1: __priority_tag_1,
+    __with_key: __tree_6fc1___emplace_unique_pair_string_OrderedStats_Lambda_1078,
+    p3: __tree_6fc1___emplace_unique_pair_string_OrderedStats_Lambda_1090,
+    __arg: *mut pair_string_OrderedStats,
+) -> pair_8f56 {
+    __tree_6fc1___emplace_unique_pair_string_OrderedStats_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_1758(
+    p1: __priority_tag_1,
+    __with_key: __tree_d41f___emplace_unique_pair_string_PhaseStats_Lambda_1078,
+    p3: __tree_d41f___emplace_unique_pair_string_PhaseStats_Lambda_1090,
+    __arg: *mut pair_string_PhaseStats,
+) -> pair_68db {
+    __tree_d41f___emplace_unique_pair_string_PhaseStats_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_6a16(
+    p1: __priority_tag_1,
+    __with_key: __tree_2817___emplace_unique_0aa3_Lambda_1078,
+    p3: __tree_2817___emplace_unique_0aa3_Lambda_1090,
+    __arg: *mut pair_707b,
+) -> pair_c303 {
+    __tree_2817___emplace_unique_0aa3_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_e521(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_6d31___emplace_unique_pair_u32_u32_Lambda_792,
+    p3: __hash_table_6d31___emplace_unique_pair_u32_u32_Lambda_841,
+    __arg: *mut pair_u32_u32,
+) -> pair_6d7b {
+    __hash_table_6d31___emplace_unique_pair_u32_u32_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_2526(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_911c___emplace_unique_pair_u32_State_Lambda_792,
+    p3: __hash_table_911c___emplace_unique_pair_u32_State_Lambda_841,
+    __arg: *mut pair_u32_State,
+) -> pair_d50d {
+    __hash_table_911c___emplace_unique_pair_u32_State_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_ca48(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_6f27___emplace_unique_pair_u32_VirtualObject_ptr_Lambda_792,
+    p3: __hash_table_6f27___emplace_unique_pair_u32_VirtualObject_ptr_Lambda_841,
+    __arg: *mut pair_u32_VirtualObject_ptr,
+) -> pair_334a {
+    __hash_table_6f27___emplace_unique_pair_u32_VirtualObject_ptr_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_1634(
+    p1: __priority_tag_1,
+    __with_key: __tree_f4a3___emplace_unique_pair_u32_i32_Lambda_1078,
+    p3: __tree_f4a3___emplace_unique_pair_u32_i32_Lambda_1090,
+    __arg: *mut pair_u32_i32,
+) -> pair_3df1 {
+    __tree_f4a3___emplace_unique_pair_u32_i32_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_4a27(
+    p1: __priority_tag_1,
+    __with_key: __tree_32b9___emplace_unique_pair_u32_u32_Lambda_1078,
+    p3: __tree_32b9___emplace_unique_pair_u32_u32_Lambda_1090,
+    __arg: *mut pair_u32_u32,
+) -> pair_8699 {
+    __tree_32b9___emplace_unique_pair_u32_u32_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_ad14(
+    p1: __priority_tag_1,
+    __with_key: __tree_c4d6___emplace_unique_pair_u32_NameMap_Lambda_1078,
+    p3: __tree_c4d6___emplace_unique_pair_u32_NameMap_Lambda_1090,
+    __arg: *mut pair_u32_NameMap,
+) -> pair_2539 {
+    __tree_c4d6___emplace_unique_pair_u32_NameMap_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_d145(
+    p1: __priority_tag_1,
+    __with_key: __tree_ffef___emplace_unique_pair_u32_WireBytesRef_Lambda_1078,
+    p3: __tree_ffef___emplace_unique_pair_u32_WireBytesRef_Lambda_1090,
+    __arg: *mut pair_u32_WireBytesRef,
+) -> pair_db64 {
+    __tree_ffef___emplace_unique_pair_u32_WireBytesRef_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_f67a(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_5b26___emplace_unique_pair_const_usize_const_u8_ptr_Lambda_792,
+    p3: __hash_table_5b26___emplace_unique_pair_const_usize_const_u8_ptr_Lambda_841,
+    __arg: *mut pair_const_usize_const_u8_ptr,
+) -> pair_4ce2 {
+    __hash_table_5b26___emplace_unique_pair_const_usize_const_u8_ptr_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_4cc1(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ac36___emplace_unique_pair_const_usize_const_u16_ptr_Lambda_792,
+    p3: __hash_table_ac36___emplace_unique_pair_const_usize_const_u16_ptr_Lambda_841,
+    __arg: *mut pair_const_usize_const_u16_ptr,
+) -> pair_6115 {
+    __hash_table_ac36___emplace_unique_pair_const_usize_const_u16_ptr_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_4796(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_660f___emplace_unique_pair_usize_unique_ptr_i8_array_Lambda_792,
+    p3: __hash_table_660f___emplace_unique_pair_usize_unique_ptr_i8_array_Lambda_841,
+    __arg: *mut pair_usize_unique_ptr_i8_array,
+) -> pair_f0e0 {
+    __hash_table_660f___emplace_unique_pair_usize_unique_ptr_i8_array_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_90bf(
+    p1: __priority_tag_1,
+    __with_key: __tree_a9e4___emplace_unique_b5b3_Lambda_1078,
+    p3: __tree_a9e4___emplace_unique_b5b3_Lambda_1090,
+    __arg: *mut pair_usize_6e67,
+) -> pair_bbf4 {
+    __tree_a9e4___emplace_unique_b5b3_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_55b0(
+    p1: __priority_tag_1,
+    __with_key: __tree_0e2a___emplace_unique_pair_const_usize_RangeStack_Lambda_1078,
+    p3: __tree_0e2a___emplace_unique_pair_const_usize_RangeStack_Lambda_1090,
+    __arg: *mut pair_const_usize_RangeStack,
+) -> pair_3699 {
+    __tree_0e2a___emplace_unique_pair_const_usize_RangeStack_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_f8c3(
+    p1: __priority_tag_1,
+    __with_key: __tree_a883___emplace_unique_pair_const_usize_WasmCodePointer_Lambda_1078,
+    p3: __tree_a883___emplace_unique_pair_const_usize_WasmCodePointer_Lambda_1090,
+    __arg: *mut pair_const_usize_WasmCodePointer,
+) -> pair_5e46 {
+    __tree_a883___emplace_unique_pair_const_usize_WasmCodePointer_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_void_d554(
+    p1: __priority_tag_1,
+    __with_key: __tree_ca2a___insert_range_unique_192b_Lambda_1186,
+    p3: __tree_ca2a___insert_range_unique_192b_Lambda_1202,
+    __arg: *mut pair_const_usize_JitAllocation,
+) {
+    __tree_ca2a___insert_range_unique_192b_Lambda_1186::call(&raw const __with_key, &raw const (*__arg).first, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_bc4b(
+    p1: __priority_tag_1,
+    __with_key: __tree_c0e8___emplace_unique_859f_Lambda_1078,
+    p3: __tree_c0e8___emplace_unique_859f_Lambda_1090,
+    __arg: *mut pair_Isolate_ptr_3e0a,
+) -> pair_ef69 {
+    __tree_c0e8___emplace_unique_859f_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_ThreadId_2e54(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_cb22___emplace_unique_bcff_Lambda_792,
+    p3: __hash_table_cb22___emplace_unique_bcff_Lambda_841,
+    __arg: *mut pair_ThreadId_66c4,
+) -> pair_37e1 {
+    __hash_table_cb22___emplace_unique_bcff_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Vector_const_u32_c583(
+    p1: __priority_tag_1,
+    __with_key: __tree_48ae___insert_range_unique_ff2c_Lambda_1186,
+    p3: __tree_48ae___insert_range_unique_ff2c_Lambda_1202,
+    __arg: *mut pair_const_Vector_const_u32_Tree_ptr,
+) {
+    __tree_48ae___insert_range_unique_ff2c_Lambda_1186::call(&raw const __with_key, &raw const (*__arg).first, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_Handle_Module_edcf(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_e190___emplace_unique_6a23_Lambda_792,
+    p3: __hash_table_e190___emplace_unique_6a23_Lambda_841,
+    __arg: *mut pair_0776,
+) -> pair_250c {
+    __hash_table_e190___emplace_unique_6a23_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Handle_String__36b3(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c9aa___emplace_unique_pair_Handle_String__Handle_Cell_Lambda_792,
+    p3: __hash_table_c9aa___emplace_unique_pair_Handle_String__Handle_Cell_Lambda_841,
+    __arg: *mut pair_Handle_String__Handle_Cell,
+) -> pair_1627 {
+    __hash_table_c9aa___emplace_unique_pair_Handle_String__Handle_Cell_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_f90c(
+    p1: __priority_tag_1,
+    __with_key: __tree_c97f___emplace_unique_6d43_Lambda_1078,
+    p3: __tree_c97f___emplace_unique_6d43_Lambda_1090,
+    __arg: *const pair_const_Isolate_ptr_HeadAndTail,
+) -> pair_41f3 {
+    __tree_c97f___emplace_unique_6d43_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_4575(
+    p1: __priority_tag_1,
+    __with_key: __tree_c97f___emplace_unique_0668_Lambda_1078,
+    p3: __tree_c97f___emplace_unique_0668_Lambda_1090,
+    __arg: *mut pair_const_Isolate_ptr_HeadAndTail,
+) -> pair_41f3 {
+    __tree_c97f___emplace_unique_0668_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_9e7e(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_070f___emplace_unique_ae7c_Lambda_792,
+    p3: __hash_table_070f___emplace_unique_ae7c_Lambda_841,
+    __arg: *mut pair_0cf4,
+) -> pair_d462 {
+    __hash_table_070f___emplace_unique_ae7c_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_bd3b(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_6326___emplace_unique_903f_Lambda_792,
+    p3: __hash_table_6326___emplace_unique_903f_Lambda_841,
+    __arg: *mut pair_b12d,
+) -> pair_bd12 {
+    __hash_table_6326___emplace_unique_903f_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Tagged_Map_13b7(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_bda6___emplace_unique_62b5_Lambda_792,
+    p3: __hash_table_bda6___emplace_unique_62b5_Lambda_841,
+    __arg: *mut pair_Tagged_Map_JSObjectFieldStats,
+) -> pair_4cd1 {
+    __hash_table_bda6___emplace_unique_62b5_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Zone_ptr_8d5f(
+    p1: __priority_tag_1,
+    __with_key: __tree_7884___emplace_unique_pair_Zone_ptr_usize_Lambda_1078,
+    p3: __tree_7884___emplace_unique_pair_Zone_ptr_usize_Lambda_1090,
+    __arg: *mut pair_Zone_ptr_usize,
+) -> pair_1c08 {
+    __tree_7884___emplace_unique_pair_Zone_ptr_usize_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_MoveKey_4253(
+    p1: __priority_tag_1,
+    __with_key: __tree_44a0___emplace_unique_pair_const_MoveKey_Dummy_Lambda_1078,
+    p3: __tree_44a0___emplace_unique_pair_const_MoveKey_Dummy_Lambda_1090,
+    __arg: *mut pair_const_MoveKey_Dummy,
+) -> pair_3995 {
+    __tree_44a0___emplace_unique_pair_const_MoveKey_Dummy_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_MoveKey_8262(
+    p1: __priority_tag_1,
+    __with_key: __tree_6abb___emplace_unique_pair_const_MoveKey_usize_Lambda_1078,
+    p3: __tree_6abb___emplace_unique_pair_const_MoveKey_usize_Lambda_1090,
+    __arg: *mut pair_const_MoveKey_usize,
+) -> pair_87d1 {
+    __tree_6abb___emplace_unique_pair_const_MoveKey_usize_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_FeedbackSource_0142(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_789d___emplace_unique_e79d_Lambda_792,
+    p3: __hash_table_789d___emplace_unique_e79d_Lambda_841,
+    __arg: *mut pair_cfb2,
+) -> pair_6ae5 {
+    __hash_table_789d___emplace_unique_e79d_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_4ed2(
+    p1: __priority_tag_1,
+    __with_key: __tree_7bd4___emplace_unique_90a4_Lambda_1078,
+    p3: __tree_7bd4___emplace_unique_90a4_Lambda_1090,
+    __arg: *mut pair_25c0,
+) -> pair_82b9 {
+    __tree_7bd4___emplace_unique_90a4_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_c0a8(
+    p1: __priority_tag_1,
+    __with_key: __tree_766f___emplace_unique_pair_InstructionOperand_i32_Lambda_1078,
+    p3: __tree_766f___emplace_unique_pair_InstructionOperand_i32_Lambda_1090,
+    __arg: *mut pair_InstructionOperand_i32,
+) -> pair_eb63 {
+    __tree_766f___emplace_unique_pair_InstructionOperand_i32_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_a4b6(
+    p1: __priority_tag_1,
+    __with_key: __tree_22e9___emplace_unique_9976_Lambda_1078,
+    p3: __tree_22e9___emplace_unique_9976_Lambda_1090,
+    __arg: *const pair_1e97,
+) -> pair_abfa {
+    __tree_22e9___emplace_unique_9976_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_2856(
+    p1: __priority_tag_1,
+    __with_key: __tree_22e9___emplace_unique_028f_Lambda_1078,
+    p3: __tree_22e9___emplace_unique_028f_Lambda_1090,
+    __arg: *mut pair_4378,
+) -> pair_abfa {
+    __tree_22e9___emplace_unique_028f_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_a49a(
+    p1: __priority_tag_1,
+    __with_key: __tree_22e9___emplace_unique_b9f9_Lambda_1078,
+    p3: __tree_22e9___emplace_unique_b9f9_Lambda_1090,
+    __arg: *mut pair_ca6b,
+) -> pair_abfa {
+    __tree_22e9___emplace_unique_b9f9_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_5c6f(
+    p1: __priority_tag_1,
+    __with_key: __tree_22e9___emplace_unique_0f31_Lambda_1078,
+    p3: __tree_22e9___emplace_unique_0f31_Lambda_1090,
+    __arg: *mut pair_7e41,
+) -> pair_abfa {
+    __tree_22e9___emplace_unique_0f31_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_41ec(
+    p1: __priority_tag_1,
+    __with_key: __tree_22e9___insert_range_unique_cc9b_Lambda_1186,
+    p3: __tree_22e9___insert_range_unique_cc9b_Lambda_1202,
+    __arg: *const pair_1e97,
+) {
+    __tree_22e9___insert_range_unique_cc9b_Lambda_1186::call(&raw const __with_key, &raw const (*__arg).first, __arg);
+}
+
+pub unsafe fn __try_key_extraction_impl_MapRef_9281(
+    p1: __priority_tag_1,
+    __with_key: __tree_60ba___emplace_unique_f79f_Lambda_1078,
+    p3: __tree_60ba___emplace_unique_f79f_Lambda_1090,
+    __arg: *mut pair_const_MapRef_ZoneVector_MapRef,
+) -> pair_0b5c {
+    __tree_60ba___emplace_unique_f79f_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_50bc(
+    p1: __priority_tag_1,
+    __with_key: __tree_d801___emplace_unique_c50d_Lambda_1078,
+    p3: __tree_d801___emplace_unique_c50d_Lambda_1090,
+    __arg: *mut pair_Node_ptr_ZoneCompactSet_MapRef,
+) -> pair_48df {
+    __tree_d801___emplace_unique_c50d_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_d6c9(
+    p1: __priority_tag_1,
+    __with_key: __tree_d801___emplace_unique_a2c8_Lambda_1078,
+    p3: __tree_d801___emplace_unique_a2c8_Lambda_1090,
+    __arg: *mut pair_const_Node_ptr_89b7,
+) -> pair_48df {
+    __tree_d801___emplace_unique_a2c8_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_bce1(
+    p1: __priority_tag_1,
+    __with_key: __tree_60fd___emplace_unique_4ba7_Lambda_1078,
+    p3: __tree_60fd___emplace_unique_4ba7_Lambda_1090,
+    __arg: *mut pair_const_Node_ptr_e8ba,
+) -> pair_001d {
+    __tree_60fd___emplace_unique_4ba7_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_b561(
+    p1: __priority_tag_1,
+    __with_key: __tree_52ea___emplace_unique_pair_Node_ptr_FieldInfo_Lambda_1078,
+    p3: __tree_52ea___emplace_unique_pair_Node_ptr_FieldInfo_Lambda_1090,
+    __arg: *mut __Cr_pair_Node_ptr_FieldInfo_6e49c,
+) -> pair_145a {
+    __tree_52ea___emplace_unique_pair_Node_ptr_FieldInfo_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_d5e3(
+    p1: __priority_tag_1,
+    __with_key: __tree_52ea___emplace_unique_f63e_Lambda_1078,
+    p3: __tree_52ea___emplace_unique_f63e_Lambda_1090,
+    __arg: *mut __Cr_pair_const_Node_ptr_FieldInfo_6db4b,
+) -> pair_145a {
+    __tree_52ea___emplace_unique_f63e_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_bf4a(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4784___emplace_unique_3420_Lambda_792,
+    p3: __hash_table_4784___emplace_unique_3420_Lambda_841,
+    __arg: *mut pair_454e,
+) -> pair_b398 {
+    __hash_table_4784___emplace_unique_3420_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_RpoNumber_1145(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_5e05___emplace_unique_78c3_Lambda_792,
+    p3: __hash_table_5e05___emplace_unique_78c3_Lambda_841,
+    __arg: *mut pair_const_RpoNumber_2ac4,
+) -> pair_e935 {
+    __hash_table_5e05___emplace_unique_78c3_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_f36b(
+    p1: __priority_tag_1,
+    __with_key: __tree_b74c___emplace_unique_218d_Lambda_1078,
+    p3: __tree_b74c___emplace_unique_218d_Lambda_1090,
+    __arg: *mut pair_d755,
+) -> pair_0288 {
+    __tree_b74c___emplace_unique_218d_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_8127(
+    p1: __priority_tag_1,
+    __with_key: __tree_dd07___emplace_unique_4c3b_Lambda_1078,
+    p3: __tree_dd07___emplace_unique_4c3b_Lambda_1090,
+    __arg: *mut pair_const_TopLevelLiveRange_ptr_Vote,
+) -> pair_0374 {
+    __tree_dd07___emplace_unique_4c3b_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_5e0b(
+    p1: __priority_tag_1,
+    __with_key: __tree_d122___emplace_unique_1260_Lambda_1078,
+    p3: __tree_d122___emplace_unique_1260_Lambda_1090,
+    __arg: *mut pair_const_TopLevelLiveRange_ptr_i32,
+) -> pair_71a1 {
+    __tree_d122___emplace_unique_1260_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_6d51(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_212d___emplace_unique_pair_const_OpIndex_BaseData_Lambda_792,
+    p3: __hash_table_212d___emplace_unique_pair_const_OpIndex_BaseData_Lambda_841,
+    __arg: *mut __Cr_pair_const_OpIndex_BaseData_6c8c3,
+) -> pair_acab {
+    __hash_table_212d___emplace_unique_pair_const_OpIndex_BaseData_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_5953(
+    p1: __priority_tag_1,
+    __with_key: __tree_141c___emplace_unique_pair_const_OpIndex_usize_Lambda_1078,
+    p3: __tree_141c___emplace_unique_pair_const_OpIndex_usize_Lambda_1090,
+    __arg: *mut pair_const_OpIndex_usize,
+) -> pair_0312 {
+    __tree_141c___emplace_unique_pair_const_OpIndex_usize_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_c89b(
+    p1: __priority_tag_1,
+    __with_key: __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_ref_Lambda_1078,
+    p3: __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_ref_Lambda_1090,
+    __arg: *const pair_const_OpIndex_OpIndex,
+) -> pair_c4ed {
+    __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_ref_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_5c50(
+    p1: __priority_tag_1,
+    __with_key: __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_Lambda_1078,
+    p3: __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_Lambda_1090,
+    __arg: *mut pair_const_OpIndex_OpIndex,
+) -> pair_c4ed {
+    __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_e189(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c325___emplace_unique_cc7e_Lambda_792,
+    p3: __hash_table_c325___emplace_unique_cc7e_Lambda_841,
+    __arg: *mut pair_df50,
+) -> pair_0e86 {
+    __hash_table_c325___emplace_unique_cc7e_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_7483(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_3ef3___emplace_unique_2247_Lambda_792,
+    p3: __hash_table_3ef3___emplace_unique_2247_Lambda_841,
+    __arg: *mut pair_70af,
+) -> pair_24d8 {
+    __hash_table_3ef3___emplace_unique_2247_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_ValueNode_ptr_cc6c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_240d___emplace_unique_8067_Lambda_792,
+    p3: __hash_table_240d___emplace_unique_8067_Lambda_841,
+    __arg: *mut pair_5713,
+) -> pair_40c7 {
+    __hash_table_240d___emplace_unique_8067_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_ValueNode_ptr_89d6(
+    p1: __priority_tag_1,
+    __with_key: __tree_adf9___emplace_unique_00ff_Lambda_1078,
+    p3: __tree_adf9___emplace_unique_00ff_Lambda_1090,
+    __arg: *mut pair_303e,
+) -> pair_571f {
+    __tree_adf9___emplace_unique_00ff_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_NativeModule_ptr_2fe7(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c6ac___emplace_unique_b30a_Lambda_792,
+    p3: __hash_table_c6ac___emplace_unique_b30a_Lambda_841,
+    __arg: *mut pair_NativeModule_ptr_039e,
+) -> pair_86aa {
+    __hash_table_c6ac___emplace_unique_b30a_Lambda_792::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_void_ptr_1fd8(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_d3be___emplace_unique_pair_const_void_ptr_usize_Lambda_792,
+    p3: __hash_table_d3be___emplace_unique_pair_const_void_ptr_usize_Lambda_841,
+    __arg: *mut __Cr_pair_const_void_ptr_usize_3db30,
+) -> pair_1fef {
+    __hash_table_d3be___emplace_unique_pair_const_void_ptr_usize_Lambda_792::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_void_ptr_6d7f(
+    p1: __priority_tag_1,
+    __with_key: __tree_082f___emplace_unique_3c2b_Lambda_1078,
+    p3: __tree_082f___emplace_unique_3c2b_Lambda_1090,
+    __arg: *const pair_const_void_ptr_HeadAndTail,
+) -> pair_a5b0 {
+    __tree_082f___emplace_unique_3c2b_Lambda_1078::call(&raw const __with_key, &raw const (*__arg).first, __arg)
+}
+
+pub unsafe fn __try_key_extraction_impl_void_ptr_6b02(
+    p1: __priority_tag_1,
+    __with_key: __tree_082f___emplace_unique_pair_const_void_ptr_HeadAndTail_Lambda_1078,
+    p3: __tree_082f___emplace_unique_pair_const_void_ptr_HeadAndTail_Lambda_1090,
+    __arg: *mut pair_const_void_ptr_HeadAndTail,
+) -> pair_a5b0 {
+    __tree_082f___emplace_unique_pair_const_void_ptr_HeadAndTail_Lambda_1078::call(
+        &raw const __with_key,
+        &raw const (*__arg).first,
+        __arg,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_e48d(
+    p1: __priority_tag_1,
+    __with_key: __tree_a9f2___emplace_unique_989c_Lambda_1078,
+    p3: __tree_a9f2___emplace_unique_989c_Lambda_1090,
+    __arg1: *const *const AstRawString,
+    __arg2: *mut *const SourceTextModuleDescriptor_Entry,
+) -> pair_e20e {
+    __tree_a9f2___emplace_unique_989c_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_8985(
+    p1: __priority_tag_1,
+    __with_key: __tree_b5e7___emplace_unique_248c_Lambda_1078,
+    p3: __tree_b5e7___emplace_unique_248c_Lambda_1090,
+    __arg1: *mut *const AstRawString,
+    __arg2: *mut *mut SourceTextModuleDescriptor_Entry,
+) -> pair_4e86 {
+    __tree_b5e7___emplace_unique_248c_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_cb08(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_35a9___emplace_unique_BasicBlock_ptr_ref_Block_ptr_Lambda_792,
+    p3: __hash_table_35a9___emplace_unique_BasicBlock_ptr_ref_Block_ptr_Lambda_841,
+    __arg1: *const *const BasicBlock,
+    __arg2: *mut *mut crate::src::compiler::turboshaft::graph::Block,
+) -> pair_69f5 {
+    __hash_table_35a9___emplace_unique_BasicBlock_ptr_ref_Block_ptr_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_06d0(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_cd96___emplace_unique_NodeBase_ptr_ref_V_Any_ref_Lambda_792,
+    p3: __hash_table_cd96___emplace_unique_NodeBase_ptr_ref_V_Any_ref_Lambda_841,
+    __arg1: *const *const NodeBase,
+    __arg2: *mut V_Any,
+) -> pair_5e52 {
+    __hash_table_cd96___emplace_unique_NodeBase_ptr_ref_V_Any_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_3a58(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_2a24___emplace_unique_WasmCode_ptr_ref_UniqueArray_u8_Lambda_792,
+    p3: __hash_table_2a24___emplace_unique_WasmCode_ptr_ref_UniqueArray_u8_Lambda_841,
+    __arg1: *mut *const WasmCode,
+    __arg2: *mut UniqueArray_u8,
+) -> pair_ecbd {
+    __hash_table_2a24___emplace_unique_WasmCode_ptr_ref_UniqueArray_u8_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_void_ptr_ptr_076a(
+    p1: __priority_tag_1,
+    __with_key: __tree_dd37___emplace_unique_void_ptr_ptr_ref_mutrtcvoid_Lambda_1078,
+    p3: __tree_dd37___emplace_unique_void_ptr_ptr_ref_mutrtcvoid_Lambda_1090,
+    __arg1: *mut *mut *const rt::c_void,
+    __arg2: *mut *mut rt::c_void,
+) -> pair_caea {
+    __tree_dd37___emplace_unique_void_ptr_ptr_ref_mutrtcvoid_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_const_void_ptr_18a8(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_f48a___emplace_unique_void_ptr_ref_void_ptr_ptr_ref_Lambda_792,
+    p3: __hash_table_f48a___emplace_unique_void_ptr_ref_void_ptr_ptr_ref_Lambda_841,
+    __arg1: *mut *const rt::c_void,
+    __arg2: *mut *mut *const rt::c_void,
+) -> pair_ab32 {
+    __hash_table_f48a___emplace_unique_void_ptr_ref_void_ptr_ptr_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_bc01(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4ac0___emplace_unique_0bbe_Lambda_792,
+    p3: __hash_table_4ac0___emplace_unique_0bbe_Lambda_841,
+    __arg1: *mut *mut PageMemoryRegion,
+    __arg2: *mut unique_ptr_PageMemoryRegion,
+) -> pair_dd52 {
+    __hash_table_4ac0___emplace_unique_0bbe_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_2bb5(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_bec4___emplace_unique_i32_ref_set_Builtin_Lambda_792,
+    p3: __hash_table_bec4___emplace_unique_i32_ref_set_Builtin_Lambda_841,
+    __arg1: *mut i32,
+    __arg2: *mut set_Builtin,
+) -> pair_117a {
+    __hash_table_bec4___emplace_unique_i32_ref_set_Builtin_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_55f0(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_792,
+    p3: __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_841,
+    __arg1: *mut i32,
+    __arg2: *mut shared_ptr_WasmWrapperHandle,
+) -> pair_1d99 {
+    __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_8f72(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_11ef___emplace_unique_i32_ref_ProfileStackTrace_Lambda_792,
+    p3: __hash_table_11ef___emplace_unique_i32_ref_ProfileStackTrace_Lambda_841,
+    __arg1: *mut i32,
+    __arg2: *mut ProfileStackTrace,
+) -> pair_639f {
+    __hash_table_11ef___emplace_unique_i32_ref_ProfileStackTrace_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_efe2(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_aa25___emplace_unique_i32_ref_vector_Sampler_ptr_Lambda_792,
+    p3: __hash_table_aa25___emplace_unique_i32_ref_vector_Sampler_ptr_Lambda_841,
+    __arg1: *mut i32,
+    __arg2: *mut vector_Sampler_ptr,
+) -> pair_0b09 {
+    __hash_table_aa25___emplace_unique_i32_ref_vector_Sampler_ptr_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_465a(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_5fe5___emplace_unique_i32_ref_7b86_Lambda_792,
+    p3: __hash_table_5fe5___emplace_unique_i32_ref_7b86_Lambda_841,
+    __arg1: *mut i32,
+    __arg2: *mut shared_ptr_AsyncStackTrace,
+) -> pair_ac0b {
+    __hash_table_5fe5___emplace_unique_i32_ref_7b86_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_b703(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b105___emplace_unique_i32_ref_usize_Lambda_792,
+    p3: __hash_table_b105___emplace_unique_i32_ref_usize_Lambda_841,
+    __arg1: *mut i32,
+    __arg2: *mut usize,
+) -> pair_b5d4 {
+    __hash_table_b105___emplace_unique_i32_ref_usize_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_43a0(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792,
+    p3: __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_841,
+    __arg1: *mut i32,
+    __arg2: *mut SmallVector_i32_32,
+) -> pair_7847 {
+    __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_71f2(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1b2b___emplace_unique_i32_ref_Constant_ref_Lambda_792,
+    p3: __hash_table_1b2b___emplace_unique_i32_ref_Constant_ref_Lambda_841,
+    __arg1: *mut i32,
+    __arg2: *mut Constant,
+) -> pair_e15d {
+    __hash_table_1b2b___emplace_unique_i32_ref_Constant_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_622c(
+    p1: __priority_tag_1,
+    __with_key: __tree_1444___emplace_unique_i32_ref_OsrScopeState_ref_Lambda_1078,
+    p3: __tree_1444___emplace_unique_i32_ref_OsrScopeState_ref_Lambda_1090,
+    __arg1: *mut i32,
+    __arg2: *const MaglevGraphBuilder_OsrPrewalk_OsrScopeState,
+) -> pair_6fff {
+    __tree_1444___emplace_unique_i32_ref_OsrScopeState_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_e07b(
+    p1: __priority_tag_1,
+    __with_key: __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1078_790c6,
+    p3: __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1090_eeab6,
+    __arg1: *const i32,
+    __arg2: *mut i32,
+) -> pair_d6ca {
+    __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1078_790c6::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_b959(
+    p1: __priority_tag_1,
+    __with_key: __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1078_22123,
+    p3: __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1090_29a7a,
+    __arg1: *mut i32,
+    __arg2: *mut i32,
+) -> pair_d6ca {
+    __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1078_22123::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_a0b2(
+    p1: __priority_tag_1,
+    __with_key: __tree_6390___emplace_unique_i32_i32_ref_Lambda_1078,
+    p3: __tree_6390___emplace_unique_i32_i32_ref_Lambda_1090,
+    __arg1: *mut i32,
+    __arg2: *mut i32,
+) -> pair_d6ca {
+    __tree_6390___emplace_unique_i32_i32_ref_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_56d4(
+    p1: __priority_tag_1,
+    __with_key: __tree_6390___emplace_unique_i32_i32_Lambda_1078,
+    p3: __tree_6390___emplace_unique_i32_i32_Lambda_1090,
+    __arg1: *mut i32,
+    __arg2: *mut i32,
+) -> pair_d6ca {
+    __tree_6390___emplace_unique_i32_i32_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_c0d0(
+    p1: __priority_tag_1,
+    __with_key: __tree_e423___emplace_unique_i32_ref_395c_Lambda_1078,
+    p3: __tree_e423___emplace_unique_i32_ref_395c_Lambda_1090,
+    __arg1: *const i32,
+    __arg2: *const PersistentMap_Node_ptr_FieldOrElementValue,
+) -> pair_c41b {
+    __tree_e423___emplace_unique_i32_ref_395c_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_5a6e(
+    p1: __priority_tag_1,
+    __with_key: __tree_e423___emplace_unique_i32_ref_28a3_Lambda_1078,
+    p3: __tree_e423___emplace_unique_i32_ref_28a3_Lambda_1090,
+    __arg1: *mut i32,
+    __arg2: *mut PersistentMap_Node_ptr_FieldOrElementValue,
+) -> pair_c41b {
+    __tree_e423___emplace_unique_i32_ref_28a3_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_5f0f(
+    p1: __priority_tag_1,
+    __with_key: __tree_9a19___emplace_unique_i32_ref_Int32Constant_ptr_ref_Lambda_1078,
+    p3: __tree_9a19___emplace_unique_i32_ref_Int32Constant_ptr_ref_Lambda_1090,
+    __arg1: *mut i32,
+    __arg2: *mut *mut Int32Constant,
+) -> pair_ba66 {
+    __tree_9a19___emplace_unique_i32_ref_Int32Constant_ptr_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_509d(
+    p1: __priority_tag_1,
+    __with_key: __tree_1243___emplace_unique_i32_ref_SmiConstant_ptr_ref_Lambda_1078,
+    p3: __tree_1243___emplace_unique_i32_ref_SmiConstant_ptr_ref_Lambda_1090,
+    __arg1: *mut i32,
+    __arg2: *mut *mut SmiConstant,
+) -> pair_a9c3 {
+    __tree_1243___emplace_unique_i32_ref_SmiConstant_ptr_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_fe45(
+    p1: __priority_tag_1,
+    __with_key: __tree_6ecd___emplace_unique_i32_ref_0e90_Lambda_1078,
+    p3: __tree_6ecd___emplace_unique_i32_ref_0e90_Lambda_1090,
+    __arg1: *mut i32,
+    __arg2: *mut *mut TaggedIndexConstant,
+) -> pair_42be {
+    __tree_6ecd___emplace_unique_i32_ref_0e90_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_isize_4d18(
+    p1: __priority_tag_1,
+    __with_key: __tree_495b___emplace_unique_isize_ref_cacc_Lambda_1078,
+    p3: __tree_495b___emplace_unique_isize_ref_cacc_Lambda_1090,
+    __arg1: *mut isize,
+    __arg2: *mut *mut InjectedScript_ProtocolPromiseHandler,
+) -> pair_7e29 {
+    __tree_495b___emplace_unique_isize_ref_cacc_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_isize_4776(
+    p1: __priority_tag_1,
+    __with_key: __tree_d519___emplace_unique_isize_ref_IntPtrConstant_ptr_ref_Lambda_1078,
+    p3: __tree_d519___emplace_unique_isize_ref_IntPtrConstant_ptr_ref_Lambda_1090,
+    __arg1: *mut isize,
+    __arg2: *mut *mut IntPtrConstant,
+) -> pair_fd27 {
+    __tree_d519___emplace_unique_isize_ref_IntPtrConstant_ptr_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_758a(
+    p1: __priority_tag_1,
+    __with_key: __tree_bccf___emplace_unique_ca87_Lambda_1078,
+    p3: __tree_bccf___emplace_unique_ca87_Lambda_1090,
+    __arg1: *const pair_Node_ptr_usize,
+    __arg2: *const BranchCondition,
+) -> pair_2510 {
+    __tree_bccf___emplace_unique_ca87_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_92b8(
+    p1: __priority_tag_1,
+    __with_key: __tree_bccf___emplace_unique_9183_Lambda_1078,
+    p3: __tree_bccf___emplace_unique_9183_Lambda_1090,
+    __arg1: *mut pair_Node_ptr_usize,
+    __arg2: *mut BranchCondition,
+) -> pair_2510 {
+    __tree_bccf___emplace_unique_9183_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_c503(
+    p1: __priority_tag_1,
+    __with_key: __tree_23e5___emplace_unique_3e91_Lambda_1078,
+    p3: __tree_23e5___emplace_unique_3e91_Lambda_1090,
+    __arg1: *const pair_Node_ptr_usize,
+    __arg2: *const NodeWithType,
+) -> pair_4475 {
+    __tree_23e5___emplace_unique_3e91_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_dfba(
+    p1: __priority_tag_1,
+    __with_key: __tree_23e5___emplace_unique_4697_Lambda_1078,
+    p3: __tree_23e5___emplace_unique_4697_Lambda_1090,
+    __arg1: *mut pair_Node_ptr_usize,
+    __arg2: *mut NodeWithType,
+) -> pair_4475 {
+    __tree_23e5___emplace_unique_4697_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_string_7ae2(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c338___emplace_unique_string_ref_Builtin_ref_Lambda_792,
+    p3: __hash_table_c338___emplace_unique_string_ref_Builtin_ref_Lambda_841,
+    __arg1: *mut string,
+    __arg2: *mut Builtin,
+) -> pair_a331 {
+    __hash_table_c338___emplace_unique_string_ref_Builtin_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u8_7f9a(
+    p1: __priority_tag_1,
+    __with_key: __tree_cc9d___emplace_unique_u8_ref_i32_Lambda_1078,
+    p3: __tree_cc9d___emplace_unique_u8_ref_i32_Lambda_1090,
+    __arg1: *mut u8,
+    __arg2: *mut i32,
+) -> pair_970d {
+    __tree_cc9d___emplace_unique_u8_ref_i32_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_bedb(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_6d31___emplace_unique_u32_ref_u32_ref_Lambda_792,
+    p3: __hash_table_6d31___emplace_unique_u32_ref_u32_ref_Lambda_841,
+    __arg1: *mut u32,
+    __arg2: *mut u32,
+) -> pair_6d7b {
+    __hash_table_6d31___emplace_unique_u32_ref_u32_ref_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_688f(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b057___emplace_unique_u32_ref_BranchHint_ref_Lambda_792,
+    p3: __hash_table_b057___emplace_unique_u32_ref_BranchHint_ref_Lambda_841,
+    __arg1: *mut u32,
+    __arg2: *mut BranchHint,
+) -> pair_4902 {
+    __hash_table_b057___emplace_unique_u32_ref_BranchHint_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_4600(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b91f___emplace_unique_u32_ref_a4a6_Lambda_792,
+    p3: __hash_table_b91f___emplace_unique_u32_ref_a4a6_Lambda_841,
+    __arg1: *const u32,
+    __arg2: *mut Handle_FixedUInt16Array,
+) -> pair_0056 {
+    __hash_table_b91f___emplace_unique_u32_ref_a4a6_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_83a8(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_44bf___emplace_unique_u32_ref_BranchHintMap_Lambda_792,
+    p3: __hash_table_44bf___emplace_unique_u32_ref_BranchHintMap_Lambda_841,
+    __arg1: *mut u32,
+    __arg2: *mut BranchHintMap,
+) -> pair_2a48 {
+    __hash_table_44bf___emplace_unique_u32_ref_BranchHintMap_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_43c9(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_12b4___emplace_unique_u32_ref_FunctionTypeFeedback_Lambda_792,
+    p3: __hash_table_12b4___emplace_unique_u32_ref_FunctionTypeFeedback_Lambda_841,
+    __arg1: *mut u32,
+    __arg2: *mut FunctionTypeFeedback,
+) -> pair_6d4d {
+    __hash_table_12b4___emplace_unique_u32_ref_FunctionTypeFeedback_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_492c(
+    p1: __priority_tag_1,
+    __with_key: __tree_a684___emplace_unique_u32_ref_bool_ref_Lambda_1078,
+    p3: __tree_a684___emplace_unique_u32_ref_bool_ref_Lambda_1090,
+    __arg1: *mut u32,
+    __arg2: *mut bool,
+) -> pair_f83c {
+    __tree_a684___emplace_unique_u32_ref_bool_ref_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_93e4(
+    p1: __priority_tag_1,
+    __with_key: __tree_32b9___emplace_unique_u32_ref_u32_Lambda_1078,
+    p3: __tree_32b9___emplace_unique_u32_ref_u32_Lambda_1090,
+    __arg1: *mut u32,
+    __arg2: *mut u32,
+) -> pair_8699 {
+    __tree_32b9___emplace_unique_u32_ref_u32_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_90c9(
+    p1: __priority_tag_1,
+    __with_key: __tree_4d58___emplace_unique_u32_ref_8a1a_Lambda_1078,
+    p3: __tree_4d58___emplace_unique_u32_ref_8a1a_Lambda_1090,
+    __arg1: *mut u32,
+    __arg2: *mut Vector_InliningTree_ptr,
+) -> pair_8389 {
+    __tree_4d58___emplace_unique_u32_ref_8a1a_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_ba44(
+    p1: __priority_tag_1,
+    __with_key: __tree_3bfc___emplace_unique_u32_ref_845d_Lambda_1078,
+    p3: __tree_3bfc___emplace_unique_u32_ref_845d_Lambda_1090,
+    __arg1: *const u32,
+    __arg2: *const PersistentMap_Node_ptr_FieldInfo,
+) -> __Cr_pair_5efe_35efe {
+    __tree_3bfc___emplace_unique_u32_ref_845d_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_eb46(
+    p1: __priority_tag_1,
+    __with_key: __tree_3bfc___emplace_unique_u32_ref_2b5d_Lambda_1078,
+    p3: __tree_3bfc___emplace_unique_u32_ref_2b5d_Lambda_1090,
+    __arg1: *mut u32,
+    __arg2: *mut PersistentMap_Node_ptr_FieldInfo,
+) -> __Cr_pair_5efe_35efe {
+    __tree_3bfc___emplace_unique_u32_ref_2b5d_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_676b(
+    p1: __priority_tag_1,
+    __with_key: __tree_f9f2___emplace_unique_u32_ref_Uint32Constant_ptr_ref_Lambda_1078,
+    p3: __tree_f9f2___emplace_unique_u32_ref_Uint32Constant_ptr_ref_Lambda_1090,
+    __arg1: *mut u32,
+    __arg2: *mut *mut Uint32Constant,
+) -> pair_3c95 {
+    __tree_f9f2___emplace_unique_u32_ref_Uint32Constant_ptr_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_d0ce(
+    p1: __priority_tag_1,
+    __with_key: __tree_4e81___emplace_unique_u32_ref_Zone_ptr_ref_Lambda_1078,
+    p3: __tree_4e81___emplace_unique_u32_ref_Zone_ptr_ref_Lambda_1090,
+    __arg1: *mut u32,
+    __arg2: *mut *mut Zone,
+) -> pair_af2b {
+    __tree_4e81___emplace_unique_u32_ref_Zone_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_6cb0(
+    p1: __priority_tag_1,
+    __with_key: __tree_dc5d___emplace_unique_u32_ref_CompilationPriority_Lambda_1078,
+    p3: __tree_dc5d___emplace_unique_u32_ref_CompilationPriority_Lambda_1090,
+    __arg1: *mut u32,
+    __arg2: *mut CompilationPriority,
+) -> pair_c924 {
+    __tree_dc5d___emplace_unique_u32_ref_CompilationPriority_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_8deb(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_6b60___emplace_unique_usize_ref_u32_Lambda_792,
+    p3: __hash_table_6b60___emplace_unique_usize_ref_u32_Lambda_841,
+    __arg1: *mut usize,
+    __arg2: *mut u32,
+) -> pair_67bc {
+    __hash_table_6b60___emplace_unique_usize_ref_u32_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_38bd(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_0b07___emplace_unique_usize_u32_ref_Lambda_792,
+    p3: __hash_table_0b07___emplace_unique_usize_u32_ref_Lambda_841,
+    __arg1: *mut usize,
+    __arg2: *mut u32,
+) -> pair_67bc {
+    __hash_table_0b07___emplace_unique_usize_u32_ref_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_e40d(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_e94e___emplace_unique_usize_ref_void_ptr_ref_Lambda_792,
+    p3: __hash_table_e94e___emplace_unique_usize_ref_void_ptr_ref_Lambda_841,
+    __arg1: *const usize,
+    __arg2: *const *mut rt::c_void,
+) -> pair_b117 {
+    __hash_table_e94e___emplace_unique_usize_ref_void_ptr_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_541c(
+    p1: __priority_tag_1,
+    __with_key: __tree_3988___emplace_unique_usize_ref_72c2_Lambda_1078,
+    p3: __tree_3988___emplace_unique_usize_ref_72c2_Lambda_1090,
+    __arg1: *mut usize,
+    __arg2: *mut unique_ptr_AllocationNode,
+) -> pair_3833 {
+    __tree_3988___emplace_unique_usize_ref_72c2_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_1ba8(
+    p1: __priority_tag_1,
+    __with_key: __tree_4dd3___emplace_hint_unique_usize_unique_ptr_WasmCode_Lambda_1109,
+    p3: __tree_4dd3___emplace_hint_unique_usize_unique_ptr_WasmCode_Lambda_1122,
+    __arg1: *mut usize,
+    __arg2: *mut unique_ptr_WasmCode,
+) -> pair_a1fa {
+    __tree_4dd3___emplace_hint_unique_usize_unique_ptr_WasmCode_Lambda_1109::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_452d(
+    p1: __priority_tag_1,
+    __with_key: __tree_e684___emplace_unique_usize_ref_usize_ref_Lambda_1078,
+    p3: __tree_e684___emplace_unique_usize_ref_usize_ref_Lambda_1090,
+    __arg1: *mut usize,
+    __arg2: *mut usize,
+) -> pair_b2c0 {
+    __tree_e684___emplace_unique_usize_ref_usize_ref_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_2c04(
+    p1: __priority_tag_1,
+    __with_key: __tree_ca2a___emplace_unique_usize_ref_JitAllocation_Lambda_1078,
+    p3: __tree_ca2a___emplace_unique_usize_ref_JitAllocation_Lambda_1090,
+    __arg1: *mut usize,
+    __arg2: *mut ThreadIsolation_JitAllocation,
+) -> pair_6e68 {
+    __tree_ca2a___emplace_unique_usize_ref_JitAllocation_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_0362(
+    p1: __priority_tag_1,
+    __with_key: __tree_ca2a___emplace_hint_unique_usize_ref_JitAllocation_ref_Lambda_1109,
+    p3: __tree_ca2a___emplace_hint_unique_usize_ref_JitAllocation_ref_Lambda_1122,
+    __arg1: *const usize,
+    __arg2: *mut ThreadIsolation_JitAllocation,
+) -> pair_6e68 {
+    __tree_ca2a___emplace_hint_unique_usize_ref_JitAllocation_ref_Lambda_1109::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_90b5(
+    p1: __priority_tag_1,
+    __with_key: __tree_9fc5___emplace_unique_usize_ref_JitPage_ptr_ref_Lambda_1078,
+    p3: __tree_9fc5___emplace_unique_usize_ref_JitPage_ptr_ref_Lambda_1090,
+    __arg1: *mut usize,
+    __arg2: *mut *mut ThreadIsolation_JitPage,
+) -> pair_5b20 {
+    __tree_9fc5___emplace_unique_usize_ref_JitPage_ptr_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_1818(
+    p1: __priority_tag_1,
+    __with_key: __tree_9fc5___emplace_unique_usize_JitPage_ptr_ref_Lambda_1078,
+    p3: __tree_9fc5___emplace_unique_usize_JitPage_ptr_ref_Lambda_1090,
+    __arg1: *mut usize,
+    __arg2: *mut *mut ThreadIsolation_JitPage,
+) -> pair_5b20 {
+    __tree_9fc5___emplace_unique_usize_JitPage_ptr_ref_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_e406(
+    p1: __priority_tag_1,
+    __with_key: __tree_733e___emplace_unique_usize_ref_7a63_Lambda_1078,
+    p3: __tree_733e___emplace_unique_usize_ref_7a63_Lambda_1090,
+    __arg1: *mut usize,
+    __arg2: *mut *mut Float64Constant,
+) -> pair_48cd {
+    __tree_733e___emplace_unique_usize_ref_7a63_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_72d7(
+    p1: __priority_tag_1,
+    __with_key: __tree_7559___emplace_unique_usize_ref_HeapConstant_ptr_ref_Lambda_1078,
+    p3: __tree_7559___emplace_unique_usize_ref_HeapConstant_ptr_ref_Lambda_1090,
+    __arg1: *mut usize,
+    __arg2: *mut *mut HeapConstant,
+) -> pair_17c5 {
+    __tree_7559___emplace_unique_usize_ref_HeapConstant_ptr_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_4eac(
+    p1: __priority_tag_1,
+    __with_key: __tree_dc92___emplace_unique_usize_ref_08e5_Lambda_1078,
+    p3: __tree_dc92___emplace_unique_usize_ref_08e5_Lambda_1090,
+    __arg1: *mut usize,
+    __arg2: *mut *mut HoleyFloat64Constant,
+) -> pair_7485 {
+    __tree_dc92___emplace_unique_usize_ref_08e5_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_6f39(
+    p1: __priority_tag_1,
+    __with_key: __tree_f2f9___emplace_hint_unique_usize_WasmCode_ptr_ref_Lambda_1109,
+    p3: __tree_f2f9___emplace_hint_unique_usize_WasmCode_ptr_ref_Lambda_1122,
+    __arg1: *mut usize,
+    __arg2: *mut *mut WasmCode,
+) -> pair_ade4 {
+    __tree_f2f9___emplace_hint_unique_usize_WasmCode_ptr_ref_Lambda_1109::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_BasePage_ptr_93f1(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_94d4___emplace_unique_BasePage_ptr_ref_8fee_Lambda_792,
+    p3: __hash_table_94d4___emplace_unique_BasePage_ptr_ref_8fee_Lambda_841,
+    __arg1: *mut *mut BasePage,
+    __arg2: *mut unique_ptr_4834,
+) -> pair_7737 {
+    __hash_table_94d4___emplace_unique_BasePage_ptr_ref_8fee_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_3d52(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4976___emplace_unique_Builtin_ref_0501_Lambda_792,
+    p3: __hash_table_4976___emplace_unique_Builtin_ref_0501_Lambda_841,
+    __arg1: *mut Builtin,
+    __arg2: *mut unordered_map_i32_set_Builtin,
+) -> pair_e2ef {
+    __hash_table_4976___emplace_unique_Builtin_ref_0501_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_b58f(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1e0f___emplace_unique_Builtin_ref_CallProbabilities_Lambda_792,
+    p3: __hash_table_1e0f___emplace_unique_Builtin_ref_CallProbabilities_Lambda_841,
+    __arg1: *mut Builtin,
+    __arg2: *mut CallProbabilities,
+) -> pair_da69 {
+    __hash_table_1e0f___emplace_unique_Builtin_ref_CallProbabilities_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_b4e4(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1242___emplace_unique_Builtin_ref_i32_ref_Lambda_792,
+    p3: __hash_table_1242___emplace_unique_Builtin_ref_i32_ref_Lambda_841,
+    __arg1: *mut Builtin,
+    __arg2: *mut i32,
+) -> pair_60c8 {
+    __hash_table_1242___emplace_unique_Builtin_ref_i32_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_d997(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9120___emplace_unique_Builtin_ref_CallProbability_ref_Lambda_792,
+    p3: __hash_table_9120___emplace_unique_Builtin_ref_CallProbability_ref_Lambda_841,
+    __arg1: *const Builtin,
+    __arg2: *mut CallProbability,
+) -> pair_132e {
+    __hash_table_9120___emplace_unique_Builtin_ref_CallProbability_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_8630(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_792,
+    p3: __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_841,
+    __arg1: *mut Builtin,
+    __arg2: *mut *mut Cluster,
+) -> pair_9e45 {
+    __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_909b(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_a850___emplace_unique_Isolate_ptr_ref_71e6_Lambda_792,
+    p3: __hash_table_a850___emplace_unique_Isolate_ptr_ref_71e6_Lambda_841,
+    __arg1: *mut *mut Isolate,
+    __arg2: *mut unique_ptr_IsolateInfo,
+) -> pair_3e9f {
+    __hash_table_a850___emplace_unique_Isolate_ptr_ref_71e6_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_RootIndex_9da7(
+    p1: __priority_tag_1,
+    __with_key: __tree_10dd___emplace_unique_RootIndex_ref_39aa_Lambda_1078,
+    p3: __tree_10dd___emplace_unique_RootIndex_ref_39aa_Lambda_1090,
+    __arg1: *mut RootIndex,
+    __arg2: *mut *mut RootConstant,
+) -> pair_2d07 {
+    __tree_10dd___emplace_unique_RootIndex_ref_39aa_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Sample_ptr_1766(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_acd9___emplace_unique_Sample_ptr_unique_ptr_Sample_Lambda_792,
+    p3: __hash_table_acd9___emplace_unique_Sample_ptr_unique_ptr_Sample_Lambda_841,
+    __arg1: *mut *mut SamplingHeapProfiler_Sample,
+    __arg2: *mut unique_ptr_Sample,
+) -> pair_939f {
+    __hash_table_acd9___emplace_unique_Sample_ptr_unique_ptr_Sample_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Scope_ptr_4158(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_45ab___emplace_unique_Scope_ptr_ref_i32_ref_Lambda_792,
+    p3: __hash_table_45ab___emplace_unique_Scope_ptr_ref_i32_ref_Lambda_841,
+    __arg1: *mut *mut Scope,
+    __arg2: *mut i32,
+) -> pair_80ff {
+    __hash_table_45ab___emplace_unique_Scope_ptr_ref_i32_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_FunctionSig_d642(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_e5af___emplace_unique_FunctionSig_ref_db0f_Lambda_792,
+    p3: __hash_table_e5af___emplace_unique_FunctionSig_ref_db0f_Lambda_841,
+    __arg1: *const FunctionSig,
+    __arg2: *mut ModuleTypeIndex,
+) -> pair_25f2 {
+    __hash_table_e5af___emplace_unique_FunctionSig_ref_db0f_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_556d(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_070f___emplace_unique_6ca3_Lambda_792,
+    p3: __hash_table_070f___emplace_unique_6ca3_Lambda_841,
+    __arg1: *mut Tagged_EphemeronHashTable,
+    __arg2: *mut flat_hash_set_i32_Hash_i32_e113,
+) -> pair_d462 {
+    __hash_table_070f___emplace_unique_6ca3_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_7bcb(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_2a2a___emplace_unique_Tagged_HeapObject_i8_ptr_ref_Lambda_792,
+    p3: __hash_table_2a2a___emplace_unique_Tagged_HeapObject_i8_ptr_ref_Lambda_841,
+    __arg1: *mut Tagged_HeapObject,
+    __arg2: *mut *const i8,
+) -> pair_c171 {
+    __hash_table_2a2a___emplace_unique_Tagged_HeapObject_i8_ptr_ref_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_070f(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_2529___emplace_unique_930c_Lambda_792,
+    p3: __hash_table_2529___emplace_unique_930c_Lambda_841,
+    __arg1: *mut Tagged_HeapObject,
+    __arg2: *mut Tagged_HeapObject,
+) -> pair_2700 {
+    __hash_table_2529___emplace_unique_930c_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_9dd9(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_485b___emplace_unique_b303_Lambda_792,
+    p3: __hash_table_485b___emplace_unique_b303_Lambda_841,
+    __arg1: *mut Tagged_HeapObject,
+    __arg2: *mut V8HeapExplorer_NativeContextTagInfo,
+) -> pair_1fb2 {
+    __hash_table_485b___emplace_unique_b303_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_0bb4(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_485b___emplace_unique_ac4c_Lambda_792,
+    p3: __hash_table_485b___emplace_unique_ac4c_Lambda_841,
+    __arg1: *mut Tagged_HeapObject,
+    __arg2: *mut V8HeapExplorer_NativeContextTagInfo,
+) -> pair_1fb2 {
+    __hash_table_485b___emplace_unique_ac4c_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Tagged_Smi_3644(
+    p1: __priority_tag_1,
+    __with_key: __tree_4b89___emplace_unique_Tagged_Smi_ref_u32_Lambda_1078,
+    p3: __tree_4b89___emplace_unique_Tagged_Smi_ref_u32_Lambda_1090,
+    __arg1: *mut Tagged_Smi,
+    __arg2: *mut u32,
+) -> pair_f06c {
+    __tree_4b89___emplace_unique_Tagged_Smi_ref_u32_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_MoveKey_9114(
+    p1: __priority_tag_1,
+    __with_key: __tree_44a0___emplace_unique_MoveKey_ref_Dummy_Lambda_1078,
+    p3: __tree_44a0___emplace_unique_MoveKey_ref_Dummy_Lambda_1090,
+    __arg1: *mut MoveKey,
+    __arg2: *mut MoveOptimizer_MigrateMoves_Dummy,
+) -> pair_3995 {
+    __tree_44a0___emplace_unique_MoveKey_ref_Dummy_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_MoveKey_9527(
+    p1: __priority_tag_1,
+    __with_key: __tree_6abb___emplace_unique_MoveKey_ref_i32_Lambda_1078,
+    p3: __tree_6abb___emplace_unique_MoveKey_ref_i32_Lambda_1090,
+    __arg1: *mut MoveKey,
+    __arg2: *mut i32,
+) -> pair_87d1 {
+    __tree_6abb___emplace_unique_MoveKey_ref_i32_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_HeapObjectRef_069b(
+    p1: __priority_tag_1,
+    __with_key: __tree_c811___emplace_unique_9907_Lambda_1078,
+    p3: __tree_c811___emplace_unique_9907_Lambda_1090,
+    __arg1: *mut HeapObjectRef,
+    __arg2: *mut *mut HeapConstant,
+) -> pair_4ae2 {
+    __tree_c811___emplace_unique_9907_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_HeapObjectRef_8433(
+    p1: __priority_tag_1,
+    __with_key: __tree_533d___emplace_unique_8082_Lambda_1078,
+    p3: __tree_533d___emplace_unique_8082_Lambda_1090,
+    __arg1: *mut HeapObjectRef,
+    __arg2: *mut *mut TrustedConstant,
+) -> pair_4601 {
+    __tree_533d___emplace_unique_8082_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_6d18(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_e1fc___emplace_unique_Node_ptr_ref_ZoneVector_Node_ptr_Lambda_792,
+    p3: __hash_table_e1fc___emplace_unique_Node_ptr_ref_ZoneVector_Node_ptr_Lambda_841,
+    __arg1: *mut *mut Node,
+    __arg2: *mut internal_ZoneVector_Node_ptr_45226,
+) -> pair_560d {
+    __hash_table_e1fc___emplace_unique_Node_ptr_ref_ZoneVector_Node_ptr_Lambda_792::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_8dab(
+    p1: __priority_tag_1,
+    __with_key: __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1078_39b39,
+    p3: __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1090_b2c49,
+    __arg1: *mut *mut Node,
+    __arg2: *mut CsaLoadElimination_FieldInfo,
+) -> pair_e22d {
+    __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1078_39b39::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_51cc(
+    p1: __priority_tag_1,
+    __with_key: __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1078_4ecd0,
+    p3: __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1090_beea2,
+    __arg1: *const *mut Node,
+    __arg2: *const CsaLoadElimination_FieldInfo,
+) -> pair_e22d {
+    __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1078_4ecd0::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_d850(
+    p1: __priority_tag_1,
+    __with_key: __tree_6b46___emplace_unique_Node_ptr_ref_2044_Lambda_1078,
+    p3: __tree_6b46___emplace_unique_Node_ptr_ref_2044_Lambda_1090,
+    __arg1: *mut *mut Node,
+    __arg2: *mut PersistentMap_Node_ptr_FieldInfo,
+) -> pair_a073 {
+    __tree_6b46___emplace_unique_Node_ptr_ref_2044_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_4286(
+    p1: __priority_tag_1,
+    __with_key: __tree_6b46___emplace_unique_Node_ptr_ref_3f03_Lambda_1078,
+    p3: __tree_6b46___emplace_unique_Node_ptr_ref_3f03_Lambda_1090,
+    __arg1: *const *mut Node,
+    __arg2: *const PersistentMap_Node_ptr_FieldInfo,
+) -> pair_a073 {
+    __tree_6b46___emplace_unique_Node_ptr_ref_3f03_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_19e9(
+    p1: __priority_tag_1,
+    __with_key: __tree_1115___emplace_unique_Node_ptr_ref_8d20_Lambda_1078,
+    p3: __tree_1115___emplace_unique_Node_ptr_ref_8d20_Lambda_1090,
+    __arg1: *mut *mut Node,
+    __arg2: *mut WasmLoadElimination_FieldOrElementValue,
+) -> pair_0a81 {
+    __tree_1115___emplace_unique_Node_ptr_ref_8d20_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_a794(
+    p1: __priority_tag_1,
+    __with_key: __tree_1115___emplace_unique_Node_ptr_ref_76c3_Lambda_1078,
+    p3: __tree_1115___emplace_unique_Node_ptr_ref_76c3_Lambda_1090,
+    __arg1: *const *mut Node,
+    __arg2: *const WasmLoadElimination_FieldOrElementValue,
+) -> pair_0a81 {
+    __tree_1115___emplace_unique_Node_ptr_ref_76c3_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_8391(
+    p1: __priority_tag_1,
+    __with_key: __tree_b74c___emplace_unique_TopLevelLiveRange_ptr_ref_Dummy_Lambda_1078,
+    p3: __tree_b74c___emplace_unique_TopLevelLiveRange_ptr_ref_Dummy_Lambda_1090,
+    __arg1: *mut *mut TopLevelLiveRange,
+    __arg2: *mut LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy,
+) -> pair_0288 {
+    __tree_b74c___emplace_unique_TopLevelLiveRange_ptr_ref_Dummy_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_17f6(
+    p1: __priority_tag_1,
+    __with_key: __tree_d122___emplace_unique_TopLevelLiveRange_ptr_i32_Lambda_1078,
+    p3: __tree_d122___emplace_unique_TopLevelLiveRange_ptr_i32_Lambda_1090,
+    __arg1: *mut *mut TopLevelLiveRange,
+    __arg2: *mut i32,
+) -> pair_71a1 {
+    __tree_d122___emplace_unique_TopLevelLiveRange_ptr_i32_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_a86b(
+    p1: __priority_tag_1,
+    __with_key: __tree_d122___emplace_unique_adc8_Lambda_1078,
+    p3: __tree_d122___emplace_unique_adc8_Lambda_1090,
+    __arg1: *const *mut TopLevelLiveRange,
+    __arg2: *mut i32,
+) -> pair_71a1 {
+    __tree_d122___emplace_unique_adc8_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_d4ad(
+    p1: __priority_tag_1,
+    __with_key: __tree_ad24___emplace_unique_4fc4_Lambda_1078,
+    p3: __tree_ad24___emplace_unique_4fc4_Lambda_1090,
+    __arg1: *mut *mut TopLevelLiveRange,
+    __arg2: *mut *mut AllocatedOperand,
+) -> pair_3e89 {
+    __tree_ad24___emplace_unique_4fc4_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Variable_0ab9(
+    p1: __priority_tag_1,
+    __with_key: __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1078_b6845,
+    p3: __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1090_6a1aa,
+    __arg1: *const crate::src::compiler::escape_analysis::Variable,
+    __arg2: *const *mut Node,
+) -> pair_b29e {
+    __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1078_b6845::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Variable_9da1(
+    p1: __priority_tag_1,
+    __with_key: __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1078_f1243,
+    p3: __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1090_ac88a,
+    __arg1: *mut crate::src::compiler::escape_analysis::Variable,
+    __arg2: *mut *mut Node,
+) -> pair_b29e {
+    __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1078_f1243::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_8fa5(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1199___emplace_unique_OpIndex_ref_d04f_Lambda_792,
+    p3: __hash_table_1199___emplace_unique_OpIndex_ref_d04f_Lambda_841,
+    __arg1: *const OpIndex,
+    __arg2: *mut ZoneVector_PackNode_ptr,
+) -> pair_2b02 {
+    __hash_table_1199___emplace_unique_OpIndex_ref_d04f_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_b162(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1199___emplace_unique_OpIndex_ref_3fde_Lambda_792,
+    p3: __hash_table_1199___emplace_unique_OpIndex_ref_3fde_Lambda_841,
+    __arg1: *mut OpIndex,
+    __arg2: *mut ZoneVector_PackNode_ptr,
+) -> pair_2b02 {
+    __hash_table_1199___emplace_unique_OpIndex_ref_3fde_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_686a(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_8204___emplace_unique_OpIndex_ref_f78b_Lambda_792,
+    p3: __hash_table_8204___emplace_unique_OpIndex_ref_f78b_Lambda_841,
+    __arg1: *const OpIndex,
+    __arg2: *mut ZoneVector_ShufflePackNode_ptr,
+) -> pair_fd0b {
+    __hash_table_8204___emplace_unique_OpIndex_ref_f78b_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_0d87(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_8204___emplace_unique_OpIndex_ref_3612_Lambda_792,
+    p3: __hash_table_8204___emplace_unique_OpIndex_ref_3612_Lambda_841,
+    __arg1: *mut OpIndex,
+    __arg2: *mut ZoneVector_ShufflePackNode_ptr,
+) -> pair_fd0b {
+    __hash_table_8204___emplace_unique_OpIndex_ref_3612_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_ef5a(
+    p1: __priority_tag_1,
+    __with_key: __tree_b11a___emplace_unique_1803_Lambda_1078,
+    p3: __tree_b11a___emplace_unique_1803_Lambda_1090,
+    __arg1: *mut *mut InlinedAllocation,
+    __arg2: *mut *mut Zone,
+) -> pair_3502 {
+    __tree_b11a___emplace_unique_1803_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_ValueNode_ptr_c28a(
+    p1: __priority_tag_1,
+    __with_key: __tree_02d0___emplace_unique_ValueNode_ptr_ref_NodeUse_Lambda_1078,
+    p3: __tree_02d0___emplace_unique_ValueNode_ptr_ref_NodeUse_Lambda_1090,
+    __arg1: *mut *mut ValueNode,
+    __arg2: *mut LiveRangeAndNextUseProcessor_NodeUse,
+) -> pair_5712 {
+    __tree_02d0___emplace_unique_ValueNode_ptr_ref_NodeUse_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_ValueNode_ptr_d326(
+    p1: __priority_tag_1,
+    __with_key: __tree_e27c___emplace_unique_ValueNode_ptr_ref_Range_ref_Lambda_1078,
+    p3: __tree_e27c___emplace_unique_ValueNode_ptr_ref_Range_ref_Lambda_1090,
+    __arg1: *const *mut ValueNode,
+    __arg2: *mut Range,
+) -> pair_55a2 {
+    __tree_e27c___emplace_unique_ValueNode_ptr_ref_Range_ref_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Key_bb6f(
+    p1: __priority_tag_1,
+    __with_key: __tree_697a___emplace_unique_Key_ref_bc02_Lambda_1078,
+    p3: __tree_697a___emplace_unique_Key_ref_bc02_Lambda_1090,
+    __arg1: *const NativeModuleCache_Key,
+    __arg2: *mut optional_weak_ptr_NativeModule,
+) -> pair_ab05 {
+    __tree_697a___emplace_unique_Key_ref_bc02_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_Key_d766(
+    p1: __priority_tag_1,
+    __with_key: __tree_697a___emplace_unique_Key_ref_nullopt_t_ref_Lambda_1078,
+    p3: __tree_697a___emplace_unique_Key_ref_nullopt_t_ref_Lambda_1090,
+    __arg1: *mut NativeModuleCache_Key,
+    __arg2: *const nullopt_t,
+) -> pair_ab05 {
+    __tree_697a___emplace_unique_Key_ref_nullopt_t_ref_Lambda_1078::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_5e19(
+    p1: __priority_tag_1,
+    __with_key: __tree_0a02___emplace_unique_String16_ref_unique_ptr_Location_Lambda_1078,
+    p3: __tree_0a02___emplace_unique_String16_ref_unique_ptr_Location_Lambda_1090,
+    __arg1: *const String16,
+    __arg2: *mut unique_ptr_Location,
+) -> pair_20bc {
+    __tree_0a02___emplace_unique_String16_ref_unique_ptr_Location_Lambda_1078::call(
+        &raw const __with_key,
+        __arg1,
+        __arg1,
+        __arg2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_0d43(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1af9___emplace_unique_129b_Lambda_792,
+    p3: __hash_table_1af9___emplace_unique_129b_Lambda_841,
+    __arg1: *mut V8Debugger_CachedStackFrameKey,
+    __arg2: *mut shared_ptr_StackFrame,
+) -> pair_0047 {
+    __hash_table_1af9___emplace_unique_129b_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_void_ptr_5c25(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_7b12___emplace_unique_void_ptr_ref_daea_Lambda_792,
+    p3: __hash_table_7b12___emplace_unique_void_ptr_ref_daea_Lambda_841,
+    __arg1: *mut *mut rt::c_void,
+    __arg2: *mut SerializerReference,
+) -> pair_38a7 {
+    __hash_table_7b12___emplace_unique_void_ptr_ref_daea_Lambda_792::call(&raw const __with_key, __arg1, __arg1, __arg2)
+}
+
+pub unsafe fn __try_key_extraction_impl_const_LoadOp_ptr_d96c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_bdc2___emplace_unique_739a_Lambda_792,
+    p3: __hash_table_bdc2___emplace_unique_739a_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_LoadOp_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_75ed {
+    __hash_table_bdc2___emplace_unique_739a_Lambda_792::call(
+        &raw const __with_key,
+        get_0_LoadOp_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_bf36(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_5701___emplace_unique_5925_Lambda_792,
+    p3: __hash_table_5701___emplace_unique_5925_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Simd128ReplaceLaneOp_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_9f41 {
+    __hash_table_5701___emplace_unique_5925_Lambda_792::call(
+        &raw const __with_key,
+        get_0_Simd128ReplaceLaneOp_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_7e63(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_f629___emplace_unique_366b_Lambda_792,
+    p3: __hash_table_f629___emplace_unique_366b_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __tuple2: *mut tuple,
+) -> pair_e6ea {
+    __hash_table_f629___emplace_unique_366b_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_BasicBlock_ptr_ref_tuple_BasicBlock_ptr_ref_ref_1086_7fad1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_2702(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_5c9d___emplace_unique_1a78_Lambda_792,
+    p3: __hash_table_5c9d___emplace_unique_1a78_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __tuple2: *mut tuple,
+) -> pair_ac77 {
+    __hash_table_5c9d___emplace_unique_1a78_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_BasicBlock_ptr_ref_tuple_BasicBlock_ptr_ref_ref_1086_7fad1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_e72b(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_2bfe___emplace_unique_c9df_Lambda_792,
+    p3: __hash_table_2bfe___emplace_unique_c9df_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __tuple2: *mut tuple,
+) -> pair_126d {
+    __hash_table_2bfe___emplace_unique_c9df_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_BasicBlock_ptr_ref_tuple_BasicBlock_ptr_ref_ref_1086_7fad1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_a3cc(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_35a9___emplace_unique_75ec_Lambda_792,
+    p3: __hash_table_35a9___emplace_unique_75ec_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __tuple2: *mut tuple,
+) -> pair_69f5 {
+    __hash_table_35a9___emplace_unique_75ec_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_BasicBlock_ptr_ref_tuple_BasicBlock_ptr_ref_ref_1086_7fad1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_6ef8(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_bb43___emplace_unique_c7e4_Lambda_792,
+    p3: __hash_table_bb43___emplace_unique_c7e4_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_DeoptFrame_ptr_ref_69220,
+    __tuple2: *mut tuple,
+) -> pair_bdea {
+    __hash_table_bb43___emplace_unique_c7e4_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_DeoptFrame_ptr_ref_tuple_DeoptFrame_ptr_ref_ref_1086_eabaf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_de0c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_bb43___emplace_unique_a55a_Lambda_792,
+    p3: __hash_table_bb43___emplace_unique_a55a_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_DeoptFrame_ptr_ref_04a3a,
+    __tuple2: *mut tuple,
+) -> pair_bdea {
+    __hash_table_bb43___emplace_unique_a55a_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_DeoptFrame_ptr_ref_tuple_DeoptFrame_ptr_ref_ref_1086_cc706(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_4f7f(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_d164___emplace_unique_a3b8_Lambda_792,
+    p3: __hash_table_d164___emplace_unique_a3b8_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_NodeBase_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_6b73 {
+    __hash_table_d164___emplace_unique_a3b8_Lambda_792::call(
+        &raw const __with_key,
+        get_0_NodeBase_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_0820(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_cd96___emplace_unique_ba5e_Lambda_792,
+    p3: __hash_table_cd96___emplace_unique_ba5e_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_NodeBase_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_5e52 {
+    __hash_table_cd96___emplace_unique_ba5e_Lambda_792::call(
+        &raw const __with_key,
+        get_0_NodeBase_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_2f88(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4b63___emplace_unique_83c9_Lambda_792,
+    p3: __hash_table_4b63___emplace_unique_83c9_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_VirtualObject_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_702a {
+    __hash_table_4b63___emplace_unique_83c9_Lambda_792::call(
+        &raw const __with_key,
+        get_0_VirtualObject_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_5b84(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1052___emplace_unique_c2b4_Lambda_792,
+    p3: __hash_table_1052___emplace_unique_c2b4_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_WasmCode_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_a097 {
+    __hash_table_1052___emplace_unique_c2b4_Lambda_792::call(
+        &raw const __with_key,
+        get_0_WasmCode_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_f64_31da(
+    p1: __priority_tag_1,
+    __with_key: __tree_8929___emplace_unique_358e_Lambda_1078,
+    p3: __tree_8929___emplace_unique_358e_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_f64_ref_72697,
+    __tuple2: *mut tuple,
+) -> pair_fe2d {
+    __tree_8929___emplace_unique_358e_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_f64_ref_tuple_f64_ref_ref_1086_e5024(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_a0a8(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_89cd___emplace_unique_0514_Lambda_792,
+    p3: __hash_table_89cd___emplace_unique_0514_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_2ed6 {
+    __hash_table_89cd___emplace_unique_0514_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_b55e(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9b5e___emplace_unique_76b1_Lambda_792,
+    p3: __hash_table_9b5e___emplace_unique_76b1_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_a31a {
+    __hash_table_9b5e___emplace_unique_76b1_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_6998(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9b5e___emplace_unique_a5b5_Lambda_792,
+    p3: __hash_table_9b5e___emplace_unique_a5b5_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_a31a {
+    __hash_table_9b5e___emplace_unique_a5b5_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_770a(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_d806___emplace_unique_3888_Lambda_792,
+    p3: __hash_table_d806___emplace_unique_3888_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_b297 {
+    __hash_table_d806___emplace_unique_3888_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_ef81(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9c3e___emplace_unique_ad08_Lambda_792,
+    p3: __hash_table_9c3e___emplace_unique_ad08_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_ce5e {
+    __hash_table_9c3e___emplace_unique_ad08_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_e67c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_0ff6___emplace_unique_2958_Lambda_792,
+    p3: __hash_table_0ff6___emplace_unique_2958_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_334e {
+    __hash_table_0ff6___emplace_unique_2958_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_ec4f(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_e7d5___emplace_unique_978d_Lambda_792,
+    p3: __hash_table_e7d5___emplace_unique_978d_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_cf81 {
+    __hash_table_e7d5___emplace_unique_978d_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_8e93(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9597___emplace_unique_bac3_Lambda_792,
+    p3: __hash_table_9597___emplace_unique_bac3_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_b838 {
+    __hash_table_9597___emplace_unique_bac3_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_30cf(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ff4b___emplace_unique_7993_Lambda_792,
+    p3: __hash_table_ff4b___emplace_unique_7993_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_7847 {
+    __hash_table_ff4b___emplace_unique_7993_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_7cf1(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b5ba___emplace_unique_a408_Lambda_792,
+    p3: __hash_table_b5ba___emplace_unique_a408_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple_8fad,
+) -> pair_1405 {
+    __hash_table_b5ba___emplace_unique_a408_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_cc5f(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c7da___emplace_unique_08db_Lambda_792,
+    p3: __hash_table_c7da___emplace_unique_08db_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_b1c8 {
+    __hash_table_c7da___emplace_unique_08db_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_74ae(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_252c___emplace_unique_c2ab_Lambda_792,
+    p3: __hash_table_252c___emplace_unique_c2ab_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_b464 {
+    __hash_table_252c___emplace_unique_c2ab_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __Cr___try_key_extraction_impl_i32_9607___priority_tag_1_Lambda_Lambda_piecewise_constr_c9607(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_252c___emplace_unique_537c_Lambda_792,
+    p3: __hash_table_252c___emplace_unique_537c_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_b464 {
+    __hash_table_252c___emplace_unique_537c_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_a66c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_f5f8___emplace_unique_177b_Lambda_792,
+    p3: __hash_table_f5f8___emplace_unique_177b_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_3054 {
+    __hash_table_f5f8___emplace_unique_177b_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_f293(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ee0a___emplace_unique_313f_Lambda_792,
+    p3: __hash_table_ee0a___emplace_unique_313f_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_a2bc {
+    __hash_table_ee0a___emplace_unique_313f_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_15b3(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_fd44___emplace_unique_7bc0_Lambda_792,
+    p3: __hash_table_fd44___emplace_unique_7bc0_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_1bf7 {
+    __hash_table_fd44___emplace_unique_7bc0_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_6bff(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ab3d___emplace_unique_c4af_Lambda_792,
+    p3: __hash_table_ab3d___emplace_unique_c4af_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_1cc1 {
+    __hash_table_ab3d___emplace_unique_c4af_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __Cr___try_key_extraction_impl_i32_9607___priority_tag_1_Lambda_Lambda_piecewise_constr_d9607(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_efee___emplace_unique_0941_Lambda_792,
+    p3: __hash_table_efee___emplace_unique_0941_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_545e {
+    __hash_table_efee___emplace_unique_0941_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_7f3b(
+    p1: __priority_tag_1,
+    __with_key: __tree_44c8___emplace_unique_f8c4_Lambda_1078,
+    p3: __tree_44c8___emplace_unique_f8c4_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_c6a1 {
+    __tree_44c8___emplace_unique_f8c4_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_d819(
+    p1: __priority_tag_1,
+    __with_key: __tree_6390___emplace_unique_7d92_Lambda_1078,
+    p3: __tree_6390___emplace_unique_7d92_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_d6ca {
+    __tree_6390___emplace_unique_7d92_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_e2cb(
+    p1: __priority_tag_1,
+    __with_key: __tree_6390___emplace_unique_04bb_Lambda_1078,
+    p3: __tree_6390___emplace_unique_04bb_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut __Cr_tuple_i32_ref_7cb02,
+) -> pair_d6ca {
+    __tree_6390___emplace_unique_04bb_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_c5f7(
+    p1: __priority_tag_1,
+    __with_key: __tree_b4ae___emplace_unique_9a3a_Lambda_1078,
+    p3: __tree_b4ae___emplace_unique_9a3a_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_d6ca {
+    __tree_b4ae___emplace_unique_9a3a_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_6efd(
+    p1: __priority_tag_1,
+    __with_key: __tree_d3a3___emplace_unique_676c_Lambda_1078,
+    p3: __tree_d3a3___emplace_unique_676c_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_7b08 {
+    __tree_d3a3___emplace_unique_676c_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_12b8(
+    p1: __priority_tag_1,
+    __with_key: __tree_42da___emplace_unique_8661_Lambda_1078,
+    p3: __tree_42da___emplace_unique_8661_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_489d {
+    __tree_42da___emplace_unique_8661_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_6f43(
+    p1: __priority_tag_1,
+    __with_key: __tree_108d___emplace_unique_7a85_Lambda_1078,
+    p3: __tree_108d___emplace_unique_7a85_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_deb1 {
+    __tree_108d___emplace_unique_7a85_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_6724(
+    p1: __priority_tag_1,
+    __with_key: __tree_e23b___emplace_unique_ccdd_Lambda_1078,
+    p3: __tree_e23b___emplace_unique_ccdd_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_99d8 {
+    __tree_e23b___emplace_unique_ccdd_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_a8ec(
+    p1: __priority_tag_1,
+    __with_key: __tree_e43e___emplace_unique_8fc5_Lambda_1078,
+    p3: __tree_e43e___emplace_unique_8fc5_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_95cd {
+    __tree_e43e___emplace_unique_8fc5_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_9e4d(
+    p1: __priority_tag_1,
+    __with_key: __tree_e626___emplace_unique_7764_Lambda_1078,
+    p3: __tree_e626___emplace_unique_7764_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_7cb02,
+    __tuple2: *mut tuple,
+) -> pair_4930 {
+    __tree_e626___emplace_unique_7764_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_cb7d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_9d8a(
+    p1: __priority_tag_1,
+    __with_key: __tree_a958___emplace_unique_a4cb_Lambda_1078,
+    p3: __tree_a958___emplace_unique_a4cb_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_dddb {
+    __tree_a958___emplace_unique_a4cb_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_i32_4c67(
+    p1: __priority_tag_1,
+    __with_key: __tree_8a3e___emplace_unique_69d8_Lambda_1078,
+    p3: __tree_8a3e___emplace_unique_69d8_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_i32_ref_42602,
+    __tuple2: *mut tuple,
+) -> pair_251f {
+    __tree_8a3e___emplace_unique_69d8_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_i32_ref_tuple_i32_ref_ref_1086_c0b2e(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_isize_e7b7(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b6ed___emplace_unique_ae4a_Lambda_792,
+    p3: __hash_table_b6ed___emplace_unique_ae4a_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_isize_ref,
+    __tuple2: *mut tuple,
+) -> pair_7e48 {
+    __hash_table_b6ed___emplace_unique_ae4a_Lambda_792::call(
+        &raw const __with_key,
+        get_0_isize_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_pair_i32_i8_188d(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_d300___emplace_unique_4d3a_Lambda_792,
+    p3: __hash_table_d300___emplace_unique_4d3a_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_pair_i32_i8_ref,
+    __tuple2: *mut tuple,
+) -> pair_0b89 {
+    __hash_table_d300___emplace_unique_4d3a_Lambda_792::call(
+        &raw const __with_key,
+        get_0_pair_i32_i8_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_pair_i32_i32_2da0(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4086___emplace_unique_f52f_Lambda_792,
+    p3: __hash_table_4086___emplace_unique_f52f_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_pair_i32_i32_ref,
+    __tuple2: *mut tuple,
+) -> pair_35f1 {
+    __hash_table_4086___emplace_unique_f52f_Lambda_792::call(
+        &raw const __with_key,
+        get_0_pair_i32_i32_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_57c3(
+    p1: __priority_tag_1,
+    __with_key: __tree_51c6___emplace_unique_172d_Lambda_1078,
+    p3: __tree_51c6___emplace_unique_172d_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_pair_i32_String16_ref,
+    __tuple2: *mut __Cr_tuple_f64_ref_2e889,
+) -> pair_d9ff {
+    __tree_51c6___emplace_unique_172d_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_pair_i32_String16_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_e53c(
+    p1: __priority_tag_1,
+    __with_key: __tree_7a55___emplace_unique_e7e0_Lambda_1078,
+    p3: __tree_7a55___emplace_unique_e7e0_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_pair_i32_String16_ref,
+    __tuple2: *mut tuple,
+) -> pair_9bcd {
+    __tree_7a55___emplace_unique_e7e0_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_pair_i32_String16_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_pair_isize_i8_6655(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ee5b___emplace_unique_49cf_Lambda_792,
+    p3: __hash_table_ee5b___emplace_unique_49cf_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_pair_isize_i8_ref,
+    __tuple2: *mut tuple,
+) -> pair_f5ee {
+    __hash_table_ee5b___emplace_unique_49cf_Lambda_792::call(
+        &raw const __with_key,
+        get_0_pair_isize_i8_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_pair_usize_usize_717d(
+    p1: __priority_tag_1,
+    __with_key: __tree_c9f0___emplace_unique_6016_Lambda_1078,
+    p3: __tree_c9f0___emplace_unique_6016_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_pair_usize_usize_ref_ad768,
+    __tuple2: *mut tuple,
+) -> pair_7170 {
+    __tree_c9f0___emplace_unique_6016_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_pair_usize_usize_ref_tuple_pair_usize_usize_ref_ref_1086_a4a74(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_pair_usize_usize_a5c5(
+    p1: __priority_tag_1,
+    __with_key: __tree_c9f0___emplace_unique_6b7a_Lambda_1078,
+    p3: __tree_c9f0___emplace_unique_6b7a_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_pair_usize_usize_ref_de7e6,
+    __tuple2: *mut tuple,
+) -> pair_7170 {
+    __tree_c9f0___emplace_unique_6b7a_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_pair_usize_usize_ref_tuple_pair_usize_usize_ref_ref_1086_bc6d3(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_d2b6(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1c7b___emplace_unique_cc5e_Lambda_792,
+    p3: __hash_table_1c7b___emplace_unique_cc5e_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_3e9f0,
+    __tuple2: *mut tuple,
+) -> pair_ea30 {
+    __hash_table_1c7b___emplace_unique_cc5e_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_3604(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1c7b___emplace_unique_0c7d_Lambda_792,
+    p3: __hash_table_1c7b___emplace_unique_0c7d_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_7c4f5,
+    __tuple2: *mut tuple,
+) -> pair_ea30 {
+    __hash_table_1c7b___emplace_unique_0c7d_Lambda_792::call(
+        &raw const __with_key,
+        get_0_string_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_c886(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_101e___emplace_unique_ea0f_Lambda_792,
+    p3: __hash_table_101e___emplace_unique_ea0f_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_7c4f5,
+    __tuple2: *mut tuple,
+) -> pair_e027 {
+    __hash_table_101e___emplace_unique_ea0f_Lambda_792::call(
+        &raw const __with_key,
+        get_0_string_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_dfb5(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c338___emplace_unique_0c33_Lambda_792,
+    p3: __hash_table_c338___emplace_unique_0c33_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_3e9f0,
+    __tuple2: *mut tuple,
+) -> pair_a331 {
+    __hash_table_c338___emplace_unique_0c33_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_c669(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4b22___emplace_unique_729d_Lambda_792,
+    p3: __hash_table_4b22___emplace_unique_729d_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_7c4f5,
+    __tuple2: *mut tuple,
+) -> pair_a1fc {
+    __hash_table_4b22___emplace_unique_729d_Lambda_792::call(
+        &raw const __with_key,
+        get_0_string_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_e3c4(
+    p1: __priority_tag_1,
+    __with_key: __tree_d895___emplace_unique_5db1_Lambda_1078,
+    p3: __tree_d895___emplace_unique_5db1_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_3e9f0,
+    __tuple2: *mut tuple,
+) -> pair_94a0 {
+    __tree_d895___emplace_unique_5db1_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_3305(
+    p1: __priority_tag_1,
+    __with_key: __tree_abb5___emplace_unique_fa73_Lambda_1078,
+    p3: __tree_abb5___emplace_unique_fa73_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_3e9f0,
+    __tuple2: *mut tuple,
+) -> pair_3712 {
+    __tree_abb5___emplace_unique_fa73_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_b2ff(
+    p1: __priority_tag_1,
+    __with_key: __tree_394d___emplace_unique_7e5a_Lambda_1078,
+    p3: __tree_394d___emplace_unique_7e5a_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_3e9f0,
+    __tuple2: *mut tuple,
+) -> pair_643c {
+    __tree_394d___emplace_unique_7e5a_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_b7f4(
+    p1: __priority_tag_1,
+    __with_key: __tree_b65c___emplace_unique_aacc_Lambda_1078,
+    p3: __tree_b65c___emplace_unique_aacc_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_3e9f0,
+    __tuple2: *mut tuple,
+) -> pair_f8f9 {
+    __tree_b65c___emplace_unique_aacc_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_string_3a1c(
+    p1: __priority_tag_1,
+    __with_key: __tree_6eee___emplace_unique_fe02_Lambda_1078,
+    p3: __tree_6eee___emplace_unique_fe02_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_string_ref_3e9f0,
+    __tuple2: *mut tuple,
+) -> pair_e210 {
+    __tree_6eee___emplace_unique_fe02_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_string_ref_tuple_string_ref_ref_1086_3be51(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_9fa1(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_a41f___emplace_unique_bb1e_Lambda_792,
+    p3: __hash_table_a41f___emplace_unique_bb1e_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_tuple_ValueNode_ptr_i32_ref,
+    __tuple2: *mut tuple,
+) -> pair_96c3 {
+    __hash_table_a41f___emplace_unique_bb1e_Lambda_792::call(
+        &raw const __with_key,
+        get_0_tuple_ValueNode_ptr_i32_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_fa82(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1832___emplace_unique_e888_Lambda_792,
+    p3: __hash_table_1832___emplace_unique_e888_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_08377,
+    __tuple2: *mut tuple,
+) -> pair_16bb {
+    __hash_table_1832___emplace_unique_e888_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_fb2b(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1832___emplace_unique_8b0a_Lambda_792,
+    p3: __hash_table_1832___emplace_unique_8b0a_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_e6c8d,
+    __tuple2: *mut tuple,
+) -> pair_16bb {
+    __hash_table_1832___emplace_unique_8b0a_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_0c033(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_04d2(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_6d31___emplace_unique_6f86_Lambda_792,
+    p3: __hash_table_6d31___emplace_unique_6f86_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_e6c8d,
+    __tuple2: *mut tuple,
+) -> pair_6d7b {
+    __hash_table_6d31___emplace_unique_6f86_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_0c033(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_6178(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1a49___emplace_unique_86d4_Lambda_792,
+    p3: __hash_table_1a49___emplace_unique_86d4_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_08377,
+    __tuple2: *mut tuple,
+) -> pair_4a6c {
+    __hash_table_1a49___emplace_unique_86d4_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_54cd(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_12b4___emplace_unique_1737_Lambda_792,
+    p3: __hash_table_12b4___emplace_unique_1737_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_08377,
+    __tuple2: *mut tuple,
+) -> pair_6d4d {
+    __hash_table_12b4___emplace_unique_1737_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_78ab(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_12b4___emplace_unique_9390_Lambda_792,
+    p3: __hash_table_12b4___emplace_unique_9390_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_e6c8d,
+    __tuple2: *mut tuple,
+) -> pair_6d4d {
+    __hash_table_12b4___emplace_unique_9390_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_0c033(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_685d(
+    p1: __priority_tag_1,
+    __with_key: __tree_a684___emplace_unique_e5ae_Lambda_1078,
+    p3: __tree_a684___emplace_unique_e5ae_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_e6c8d,
+    __tuple2: *mut tuple,
+) -> pair_f83c {
+    __tree_a684___emplace_unique_e5ae_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_0c033(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_7795(
+    p1: __priority_tag_1,
+    __with_key: __tree_cf6a___emplace_unique_8064_Lambda_1078,
+    p3: __tree_cf6a___emplace_unique_8064_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_08377,
+    __tuple2: *mut tuple,
+) -> __Cr_pair_3228_f3228 {
+    __tree_cf6a___emplace_unique_8064_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_3b51(
+    p1: __priority_tag_1,
+    __with_key: __tree_6128___emplace_unique_f616_Lambda_1078,
+    p3: __tree_6128___emplace_unique_f616_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_08377,
+    __tuple2: *mut tuple,
+) -> pair_a38b {
+    __tree_6128___emplace_unique_f616_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_9d4d(
+    p1: __priority_tag_1,
+    __with_key: __tree_d40f___emplace_unique_5881_Lambda_1078,
+    p3: __tree_d40f___emplace_unique_5881_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_08377,
+    __tuple2: *mut tuple,
+) -> pair_b6e3 {
+    __tree_d40f___emplace_unique_5881_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_19f7(
+    p1: __priority_tag_1,
+    __with_key: __tree_1744___emplace_unique_10e3_Lambda_1078,
+    p3: __tree_1744___emplace_unique_10e3_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_08377,
+    __tuple2: *mut __Cr_tuple_usize_ref_70780,
+) -> pair_0c75 {
+    __tree_1744___emplace_unique_10e3_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_27ee(
+    p1: __priority_tag_1,
+    __with_key: __tree_32b9___emplace_unique_5dc0_Lambda_1078,
+    p3: __tree_32b9___emplace_unique_5dc0_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_08377,
+    __tuple2: *mut tuple,
+) -> pair_8699 {
+    __tree_32b9___emplace_unique_5dc0_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_6bccf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_d32c(
+    p1: __priority_tag_1,
+    __with_key: __tree_4d58___emplace_unique_7c99_Lambda_1078,
+    p3: __tree_4d58___emplace_unique_7c99_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_e6c8d,
+    __tuple2: *mut tuple,
+) -> pair_8389 {
+    __tree_4d58___emplace_unique_7c99_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_0c033(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_u32_65fb(
+    p1: __priority_tag_1,
+    __with_key: __tree_f63c___emplace_unique_9fd9_Lambda_1078,
+    p3: __tree_f63c___emplace_unique_9fd9_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_u32_ref_e6c8d,
+    __tuple2: *mut tuple,
+) -> pair_5830 {
+    __tree_f63c___emplace_unique_9fd9_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_u32_ref_tuple_u32_ref_ref_1086_0c033(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_828e(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_660f___emplace_unique_c658_Lambda_792,
+    p3: __hash_table_660f___emplace_unique_c658_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_usize_ref,
+    __tuple2: *mut tuple,
+) -> pair_f0e0 {
+    __hash_table_660f___emplace_unique_c658_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_95035(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_a21c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1382___emplace_unique_dc94_Lambda_792,
+    p3: __hash_table_1382___emplace_unique_dc94_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_usize_ref,
+    __tuple2: *mut tuple,
+) -> pair_b7fa {
+    __hash_table_1382___emplace_unique_dc94_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_95035(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_34e9(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_00f3___emplace_unique_bafa_Lambda_792,
+    p3: __hash_table_00f3___emplace_unique_bafa_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_usize_ref,
+    __tuple2: *mut tuple,
+) -> pair_39a2 {
+    __hash_table_00f3___emplace_unique_bafa_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_95035(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_e21b(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c4d3___emplace_unique_ae62_Lambda_792,
+    p3: __hash_table_c4d3___emplace_unique_ae62_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_usize_ref,
+    __tuple2: *mut tuple,
+) -> pair_e9ac {
+    __hash_table_c4d3___emplace_unique_ae62_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_95035(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_9ccb(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_707d___emplace_unique_43e9_Lambda_792,
+    p3: __hash_table_707d___emplace_unique_43e9_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_usize_ref_25bb7,
+    __tuple2: *mut tuple_Isolate_ptr_ref_f986,
+) -> pair_9387 {
+    __hash_table_707d___emplace_unique_43e9_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_89ab4(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_23f6(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_7d97___emplace_unique_2923_Lambda_792,
+    p3: __hash_table_7d97___emplace_unique_2923_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_usize_ref,
+    __tuple2: *mut tuple,
+) -> pair_f057 {
+    __hash_table_7d97___emplace_unique_2923_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_95035(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_usize_f47b(
+    p1: __priority_tag_1,
+    __with_key: __tree_0adf___emplace_unique_9f58_Lambda_1078,
+    p3: __tree_0adf___emplace_unique_9f58_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_usize_ref,
+    __tuple2: *mut tuple,
+) -> pair_4a1c {
+    __tree_0adf___emplace_unique_9f58_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_usize_ref_tuple_usize_ref_ref_1086_95035(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_29ff(
+    p1: __priority_tag_1,
+    __with_key: __tree_c0e8___emplace_unique_2b65_Lambda_1078,
+    p3: __tree_c0e8___emplace_unique_2b65_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_Isolate_ptr_ref_5cd55,
+    __tuple2: *mut tuple,
+) -> pair_ef69 {
+    __tree_c0e8___emplace_unique_2b65_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_93ef9(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_be51(
+    p1: __priority_tag_1,
+    __with_key: __tree_a276___emplace_unique_76fe_Lambda_1078,
+    p3: __tree_a276___emplace_unique_76fe_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_Isolate_ptr_ref_5cd55,
+    __tuple2: *mut tuple,
+) -> pair_ff9a {
+    __tree_a276___emplace_unique_76fe_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_93ef9(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_JSDispatchHandle_ce69(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_87dd___emplace_unique_67a1_Lambda_792,
+    p3: __hash_table_87dd___emplace_unique_67a1_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_JSDispatchHandle_ref,
+    __tuple2: *mut tuple,
+) -> pair_5847 {
+    __hash_table_87dd___emplace_unique_67a1_Lambda_792::call(
+        &raw const __with_key,
+        get_0_JSDispatchHandle_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_JSDispatchHandle_7645(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_87dd___emplace_unique_29a6_Lambda_792,
+    p3: __hash_table_87dd___emplace_unique_29a6_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_JSDispatchHandle_ref,
+    __tuple2: *mut __Cr_tuple_u32_ref_e6c8d,
+) -> pair_5847 {
+    __hash_table_87dd___emplace_unique_29a6_Lambda_792::call(
+        &raw const __with_key,
+        get_0_JSDispatchHandle_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_cbba(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1242___emplace_unique_dbb0_Lambda_792,
+    p3: __hash_table_1242___emplace_unique_dbb0_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Builtin_ref,
+    __tuple2: *mut tuple,
+) -> pair_60c8 {
+    __hash_table_1242___emplace_unique_dbb0_Lambda_792::call(
+        &raw const __with_key,
+        get_0_Builtin_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Builtin_4a09(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_03b9___emplace_unique_dae3_Lambda_792,
+    p3: __hash_table_03b9___emplace_unique_dae3_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Builtin_ref,
+    __tuple2: *mut tuple,
+) -> pair_9e45 {
+    __hash_table_03b9___emplace_unique_dae3_Lambda_792::call(
+        &raw const __with_key,
+        get_0_Builtin_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_53cb(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_2945___emplace_unique_e736_Lambda_792,
+    p3: __hash_table_2945___emplace_unique_e736_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_CodeEntryAndPosition_ref,
+    __tuple2: *mut tuple,
+) -> pair_927e {
+    __hash_table_2945___emplace_unique_e736_Lambda_792::call(
+        &raw const __with_key,
+        get_0_CodeEntryAndPosition_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_0a19(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_203c___emplace_unique_eaa0_Lambda_792,
+    p3: __hash_table_203c___emplace_unique_eaa0_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Handle_HeapObject_ref,
+    __tuple2: *mut tuple,
+) -> pair_bb54 {
+    __hash_table_203c___emplace_unique_eaa0_Lambda_792::call(
+        &raw const __with_key,
+        get_0_Handle_HeapObject_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_InstanceType_815e(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ef08___emplace_unique_9f47_Lambda_792,
+    p3: __hash_table_ef08___emplace_unique_9f47_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_InstanceType_ref_1225a,
+    __tuple2: *mut tuple,
+) -> pair_4caf {
+    __hash_table_ef08___emplace_unique_9f47_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_InstanceType_ref_tuple_InstanceType_ref_ref_1086_5c0d2(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_InstanceType_1e97(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_ef08___emplace_unique_ea02_Lambda_792,
+    p3: __hash_table_ef08___emplace_unique_ea02_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_InstanceType_ref_6dc79,
+    __tuple2: *mut tuple,
+) -> pair_4caf {
+    __hash_table_ef08___emplace_unique_ea02_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_InstanceType_ref_tuple_InstanceType_ref_ref_1086_22baf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_e51c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_a850___emplace_unique_3b45_Lambda_792,
+    p3: __hash_table_a850___emplace_unique_3b45_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_Isolate_ptr_ref_f22b8,
+    __tuple2: *mut tuple,
+) -> pair_3e9f {
+    __hash_table_a850___emplace_unique_3b45_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_73fe1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_9c5d(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_497d___emplace_unique_0dbc_Lambda_792,
+    p3: __hash_table_497d___emplace_unique_0dbc_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_Isolate_ptr_ref_f22b8,
+    __tuple2: *mut tuple,
+) -> pair_3b3d {
+    __hash_table_497d___emplace_unique_0dbc_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_73fe1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_4cd9(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b4cd___emplace_unique_106c_Lambda_792,
+    p3: __hash_table_b4cd___emplace_unique_106c_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_Isolate_ptr_ref_e982f,
+    __tuple2: *mut tuple,
+) -> pair_fd08 {
+    __hash_table_b4cd___emplace_unique_106c_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_b1b1a(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Isolate_ptr_78d6(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_b4cd___emplace_unique_a951_Lambda_792,
+    p3: __hash_table_b4cd___emplace_unique_a951_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_Isolate_ptr_ref_f22b8,
+    __tuple2: *mut tuple,
+) -> pair_fd08 {
+    __hash_table_b4cd___emplace_unique_a951_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_Isolate_ptr_ref_tuple_Isolate_ptr_ref_ref_1086_73fe1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Label_ptr_58f3(
+    p1: __priority_tag_1,
+    __with_key: __tree_72db___emplace_unique_77b6_Lambda_1078,
+    p3: __tree_72db___emplace_unique_77b6_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Label_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_3c94 {
+    __tree_72db___emplace_unique_77b6_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Label_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_MemoryChunk_ptr_e38e(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_43eb___emplace_unique_cc8b_Lambda_792,
+    p3: __hash_table_43eb___emplace_unique_cc8b_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_MemoryChunk_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_6b87 {
+    __hash_table_43eb___emplace_unique_cc8b_Lambda_792::call(
+        &raw const __with_key,
+        get_0_MemoryChunk_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_MutablePage_ptr_ec9c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_2024___emplace_unique_7679_Lambda_792,
+    p3: __hash_table_2024___emplace_unique_7679_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_MutablePage_ptr_ref_78e7d,
+    __tuple2: *mut tuple,
+) -> pair_1cd4 {
+    __hash_table_2024___emplace_unique_7679_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_MutablePage_ptr_ref_tuple_MutablePage_ptr_ref_ref_1086_8e1bf(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_MutablePage_ptr_1a0d(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_6725___emplace_unique_697a_Lambda_792,
+    p3: __hash_table_6725___emplace_unique_697a_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_MutablePage_ptr_ref_d103a,
+    __tuple2: *mut tuple,
+) -> pair_36b4 {
+    __hash_table_6725___emplace_unique_697a_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_MutablePage_ptr_ref_tuple_MutablePage_ptr_ref_ref_1086_ce0fc(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Tagged_Smi_f5e4(
+    p1: __priority_tag_1,
+    __with_key: __tree_4b89___emplace_unique_7402_Lambda_1078,
+    p3: __tree_4b89___emplace_unique_7402_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Tagged_Smi_ref,
+    __tuple2: *mut tuple,
+) -> pair_f06c {
+    __tree_4b89___emplace_unique_7402_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Tagged_Smi_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_BasicBlock_ptr_2536(
+    p1: __priority_tag_1,
+    __with_key: __tree_a94c___emplace_unique_73f9_Lambda_1078,
+    p3: __tree_a94c___emplace_unique_73f9_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_BasicBlock_ptr_ref_9716d,
+    __tuple2: *mut tuple,
+) -> pair_00cb {
+    __tree_a94c___emplace_unique_73f9_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_BasicBlock_ptr_ref_tuple_BasicBlock_ptr_ref_ref_1086_34b28(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Impl_ptr_b552(
+    p1: __priority_tag_1,
+    __with_key: __tree_5517___emplace_unique_a45e_Lambda_1078,
+    p3: __tree_5517___emplace_unique_a45e_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Impl_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_d089 {
+    __tree_5517___emplace_unique_a45e_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Impl_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Impl_ptr_f3b6(
+    p1: __priority_tag_1,
+    __with_key: __tree_4858___emplace_unique_39ec_Lambda_1078,
+    p3: __tree_4858___emplace_unique_39ec_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Impl_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_38a5 {
+    __tree_4858___emplace_unique_39ec_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Impl_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_b22f(
+    p1: __priority_tag_1,
+    __with_key: __tree_22e9___emplace_unique_1746_Lambda_1078,
+    p3: __tree_22e9___emplace_unique_1746_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_InstructionOperand_ref,
+    __tuple2: *mut tuple,
+) -> pair_abfa {
+    __tree_22e9___emplace_unique_1746_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_InstructionOperand_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_c3a0(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_6669___emplace_unique_3547_Lambda_792,
+    p3: __hash_table_6669___emplace_unique_3547_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Node_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_78d7 {
+    __hash_table_6669___emplace_unique_3547_Lambda_792::call(
+        &raw const __with_key,
+        get_0_Node_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_590a(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_327a___emplace_unique_238c_Lambda_792,
+    p3: __hash_table_327a___emplace_unique_238c_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Node_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_9755 {
+    __hash_table_327a___emplace_unique_238c_Lambda_792::call(
+        &raw const __with_key,
+        get_0_Node_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_96f3(
+    p1: __priority_tag_1,
+    __with_key: __tree_d801___emplace_unique_10c2_Lambda_1078,
+    p3: __tree_d801___emplace_unique_10c2_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Node_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_48df {
+    __tree_d801___emplace_unique_10c2_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Node_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Node_ptr_9d1c(
+    p1: __priority_tag_1,
+    __with_key: __tree_52ea___emplace_unique_e2f4_Lambda_1078,
+    p3: __tree_52ea___emplace_unique_e2f4_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Node_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_145a {
+    __tree_52ea___emplace_unique_e2f4_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Node_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_RpoNumber_bc05(
+    p1: __priority_tag_1,
+    __with_key: __tree_e066___emplace_unique_9b00_Lambda_1078,
+    p3: __tree_e066___emplace_unique_9b00_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_RpoNumber_ref_3ef85,
+    __tuple2: *mut tuple,
+) -> pair_7a26 {
+    __tree_e066___emplace_unique_9b00_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_RpoNumber_ref_tuple_RpoNumber_ref_ref_1086_c4f78(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_RpoNumber_07ac(
+    p1: __priority_tag_1,
+    __with_key: __tree_e066___emplace_unique_7308_Lambda_1078,
+    p3: __tree_e066___emplace_unique_7308_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_RpoNumber_ref_d1976,
+    __tuple2: *mut tuple,
+) -> pair_7a26 {
+    __tree_e066___emplace_unique_7308_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_RpoNumber_ref_tuple_RpoNumber_ref_ref_1086_41559(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_RpoNumber_92a0(
+    p1: __priority_tag_1,
+    __with_key: __tree_dd27___emplace_unique_2f2c_Lambda_1078,
+    p3: __tree_dd27___emplace_unique_2f2c_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_RpoNumber_ref_3ef85,
+    __tuple2: *mut tuple,
+) -> pair_4cee {
+    __tree_dd27___emplace_unique_2f2c_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_RpoNumber_ref_tuple_RpoNumber_ref_ref_1086_c4f78(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_feff(
+    p1: __priority_tag_1,
+    __with_key: __tree_dd07___emplace_unique_97df_Lambda_1078,
+    p3: __tree_dd07___emplace_unique_97df_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_TopLevelLiveRange_ptr_ref,
+    __tuple2: *mut __Cr_tuple_i32_ref_7cb02,
+) -> pair_0374 {
+    __tree_dd07___emplace_unique_97df_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_TopLevelLiveRange_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_be26(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_fd5f___emplace_unique_f5af_Lambda_792,
+    p3: __hash_table_fd5f___emplace_unique_f5af_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_OpIndex_ref_edc3d,
+    __tuple2: *mut tuple,
+) -> pair_f2f5 {
+    __hash_table_fd5f___emplace_unique_f5af_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_OpIndex_ref_tuple_OpIndex_ref_ref_1086_e1b19(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_bb4c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_d854___emplace_unique_9d89_Lambda_792,
+    p3: __hash_table_d854___emplace_unique_9d89_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_OpIndex_ref_4861b,
+    __tuple2: *mut tuple,
+) -> pair_351e {
+    __hash_table_d854___emplace_unique_9d89_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_OpIndex_ref_tuple_OpIndex_ref_ref_1086_77c75(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_10b7(
+    p1: __priority_tag_1,
+    __with_key: __tree_141c___emplace_unique_82d9_Lambda_1078,
+    p3: __tree_141c___emplace_unique_82d9_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_OpIndex_ref_edc3d,
+    __tuple2: *mut tuple,
+) -> pair_0312 {
+    __tree_141c___emplace_unique_82d9_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_OpIndex_ref_tuple_OpIndex_ref_ref_1086_e1b19(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_244c(
+    p1: __priority_tag_1,
+    __with_key: __tree_e08b___emplace_unique_f21e_Lambda_1078,
+    p3: __tree_e08b___emplace_unique_f21e_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_OpIndex_ref_edc3d,
+    __tuple2: *mut tuple,
+) -> pair_bf57 {
+    __tree_e08b___emplace_unique_f21e_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_OpIndex_ref_tuple_OpIndex_ref_ref_1086_e1b19(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_OpIndex_eebc(
+    p1: __priority_tag_1,
+    __with_key: __tree_7e15___emplace_unique_c4b2_Lambda_1078,
+    p3: __tree_7e15___emplace_unique_c4b2_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_OpIndex_ref_edc3d,
+    __tuple2: *mut tuple,
+) -> pair_c4ed {
+    __tree_7e15___emplace_unique_c4b2_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_OpIndex_ref_tuple_OpIndex_ref_ref_1086_e1b19(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_70aa(
+    p1: __priority_tag_1,
+    __with_key: __tree_b11a___emplace_unique_9e2a_Lambda_1078,
+    p3: __tree_b11a___emplace_unique_9e2a_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_InlinedAllocation_ptr_ref_f4f60,
+    __tuple2: *mut tuple_Zone_ptr_ref,
+) -> pair_3502 {
+    __tree_b11a___emplace_unique_9e2a_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_InlinedAllocation_ptr_ref_tuple_InlinedAllocation_ptr_ref_ref_1086_041dc(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Bytecode_4192(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_03b1___emplace_unique_1a51_Lambda_792,
+    p3: __hash_table_03b1___emplace_unique_1a51_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Bytecode_ref,
+    __tuple2: *mut tuple,
+) -> pair_4620 {
+    __hash_table_03b1___emplace_unique_1a51_Lambda_792::call(
+        &raw const __with_key,
+        get_0_Bytecode_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Capture_ptr_d915(
+    p1: __priority_tag_1,
+    __with_key: __tree_d276___emplace_unique_b51f_Lambda_1078,
+    p3: __tree_d276___emplace_unique_b51f_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Capture_ptr_ref,
+    __tuple2: *mut tuple_ZoneList_i32_ptr_ref,
+) -> pair_8604 {
+    __tree_d276___emplace_unique_b51f_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Capture_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Capture_ptr_b3b8(
+    p1: __priority_tag_1,
+    __with_key: __tree_bbbf___emplace_unique_2997_Lambda_1078,
+    p3: __tree_bbbf___emplace_unique_2997_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Capture_ptr_ref,
+    __tuple2: *mut tuple_ZoneList_i32_ptr_ref,
+) -> pair_8604 {
+    __tree_bbbf___emplace_unique_2997_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Capture_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Capture_ptr_9263(
+    p1: __priority_tag_1,
+    __with_key: __tree_5bbe___emplace_unique_2405_Lambda_1078,
+    p3: __tree_5bbe___emplace_unique_2405_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Capture_ptr_ref,
+    __tuple2: *mut tuple_ZoneList_i32_ptr_ref,
+) -> pair_8604 {
+    __tree_5bbe___emplace_unique_2405_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Capture_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_Capture_ptr_2d8a(
+    p1: __priority_tag_1,
+    __with_key: __tree_8b25___emplace_unique_6bcc_Lambda_1078,
+    p3: __tree_8b25___emplace_unique_6bcc_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_Capture_ptr_ref,
+    __tuple2: *mut tuple_ZoneList_i32_ptr_ref,
+) -> pair_8604 {
+    __tree_8b25___emplace_unique_6bcc_Lambda_1078::call(
+        &raw const __with_key,
+        get_0_Capture_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_6bd1(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_5f4a___emplace_unique_b02c_Lambda_792,
+    p3: __hash_table_5f4a___emplace_unique_b02c_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_AsyncCompileJob_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_4e3e {
+    __hash_table_5f4a___emplace_unique_b02c_Lambda_792::call(
+        &raw const __with_key,
+        get_0_AsyncCompileJob_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_7cd9(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_0bbf___emplace_unique_75f9_Lambda_792,
+    p3: __hash_table_0bbf___emplace_unique_75f9_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_ImportWrapperCacheKey_ref,
+    __tuple2: *mut tuple,
+) -> pair_ab58 {
+    __hash_table_0bbf___emplace_unique_75f9_Lambda_792::call(
+        &raw const __with_key,
+        get_0_ImportWrapperCacheKey_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_NativeModule_ptr_eb32(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_c6ac___emplace_unique_18bf_Lambda_792,
+    p3: __hash_table_c6ac___emplace_unique_18bf_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_NativeModule_ptr_ref_15857,
+    __tuple2: *mut tuple,
+) -> pair_86aa {
+    __hash_table_c6ac___emplace_unique_18bf_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_NativeModule_ptr_ref_tuple_NativeModule_ptr_ref_ref_1086_f8da6(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_NativeModule_ptr_ade8(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_1e69___emplace_unique_cfc7_Lambda_792,
+    p3: __hash_table_1e69___emplace_unique_cfc7_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_NativeModule_ptr_ref_92fb5,
+    __tuple2: *mut tuple,
+) -> pair_3dfe {
+    __hash_table_1e69___emplace_unique_cfc7_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_NativeModule_ptr_ref_tuple_NativeModule_ptr_ref_ref_1086_eb1c1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_NativeModule_ptr_4f2d(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_16e8___emplace_unique_238e_Lambda_792,
+    p3: __hash_table_16e8___emplace_unique_238e_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_NativeModule_ptr_ref_15857,
+    __tuple2: *mut tuple,
+) -> pair_b5c7 {
+    __hash_table_16e8___emplace_unique_238e_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_NativeModule_ptr_ref_tuple_NativeModule_ptr_ref_ref_1086_f8da6(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_NativeModule_ptr_4a76(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_8b75___emplace_unique_f1f5_Lambda_792,
+    p3: __hash_table_8b75___emplace_unique_f1f5_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_NativeModule_ptr_ref_92fb5,
+    __tuple2: *mut tuple,
+) -> pair_e17f {
+    __hash_table_8b75___emplace_unique_f1f5_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_NativeModule_ptr_ref_tuple_NativeModule_ptr_ref_ref_1086_eb1c1(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_NativeModule_ptr_e506(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_8b75___emplace_unique_1b88_Lambda_792,
+    p3: __hash_table_8b75___emplace_unique_1b88_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_NativeModule_ptr_ref_15857,
+    __tuple2: *mut tuple,
+) -> pair_e17f {
+    __hash_table_8b75___emplace_unique_1b88_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_NativeModule_ptr_ref_tuple_NativeModule_ptr_ref_ref_1086_f8da6(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_083a(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_0adc___emplace_unique_b154_Lambda_792,
+    p3: __hash_table_0adc___emplace_unique_b154_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_StackEntryWrapperCacheKey_ref,
+    __tuple2: *mut tuple,
+) -> pair_fc52 {
+    __hash_table_0adc___emplace_unique_b154_Lambda_792::call(
+        &raw const __with_key,
+        get_0_StackEntryWrapperCacheKey_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_8b49(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_64e0___emplace_unique_0ace_Lambda_792,
+    p3: __hash_table_64e0___emplace_unique_0ace_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_9286 {
+    __hash_table_64e0___emplace_unique_0ace_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_21dd(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_011e___emplace_unique_0ec5_Lambda_792,
+    p3: __hash_table_011e___emplace_unique_0ec5_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_b979 {
+    __hash_table_011e___emplace_unique_0ec5_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_c9a3(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4568___emplace_unique_a936_Lambda_792,
+    p3: __hash_table_4568___emplace_unique_a936_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_9fbc {
+    __hash_table_4568___emplace_unique_a936_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_16b2(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_377b___emplace_unique_3578_Lambda_792,
+    p3: __hash_table_377b___emplace_unique_3578_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_5c4a {
+    __hash_table_377b___emplace_unique_3578_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_096b(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9ebc___emplace_unique_6aee_Lambda_792,
+    p3: __hash_table_9ebc___emplace_unique_6aee_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_30a8 {
+    __hash_table_9ebc___emplace_unique_6aee_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_3b70(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_3f4f___emplace_unique_97a1_Lambda_792,
+    p3: __hash_table_3f4f___emplace_unique_97a1_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_6cb2 {
+    __hash_table_3f4f___emplace_unique_97a1_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_834c(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_36f8___emplace_unique_64d2_Lambda_792,
+    p3: __hash_table_36f8___emplace_unique_64d2_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_928b {
+    __hash_table_36f8___emplace_unique_64d2_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_6110(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_36f8___emplace_unique_8b07_Lambda_792,
+    p3: __hash_table_36f8___emplace_unique_8b07_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_3f7ca,
+    __tuple2: *mut tuple,
+) -> pair_928b {
+    __hash_table_36f8___emplace_unique_8b07_Lambda_792::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_681eb(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_ec1c(
+    p1: __priority_tag_1,
+    __with_key: __tree_9bbe___emplace_unique_5e26_Lambda_1078,
+    p3: __tree_9bbe___emplace_unique_5e26_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_7915 {
+    __tree_9bbe___emplace_unique_5e26_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_String16_b62a(
+    p1: __priority_tag_1,
+    __with_key: __tree_5132___emplace_unique_d98d_Lambda_1078,
+    p3: __tree_5132___emplace_unique_d98d_Lambda_1090,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut __Cr_tuple_String16_ref_e014f,
+    __tuple2: *mut tuple,
+) -> pair_f5cd {
+    __tree_5132___emplace_unique_d98d_Lambda_1078::call(
+        &raw const __with_key,
+        __Cr_get_0_String16_ref_tuple_String16_ref_ref_1086_9a7fd(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_df07(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_fffa___emplace_unique_f4bc_Lambda_792,
+    p3: __hash_table_fffa___emplace_unique_f4bc_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_V8DebuggerAgentImpl_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_3de9 {
+    __hash_table_fffa___emplace_unique_f4bc_Lambda_792::call(
+        &raw const __with_key,
+        get_0_V8DebuggerAgentImpl_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_f038(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_4873___emplace_unique_45b7_Lambda_792,
+    p3: __hash_table_4873___emplace_unique_45b7_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_V8RuntimeAgentImpl_ptr_ref,
+    __tuple2: *mut tuple,
+) -> __Cr_pair_e2ed_6e2ed {
+    __hash_table_4873___emplace_unique_45b7_Lambda_792::call(
+        &raw const __with_key,
+        get_0_V8RuntimeAgentImpl_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+pub unsafe fn __try_key_extraction_impl_void_ptr_2048(
+    p1: __priority_tag_1,
+    __with_key: __hash_table_9b45___emplace_unique_38c3_Lambda_792,
+    p3: __hash_table_9b45___emplace_unique_38c3_Lambda_841,
+    __pc: *const piecewise_construct_t,
+    __tuple1: *mut tuple_void_ptr_ref,
+    __tuple2: *mut tuple,
+) -> pair_2d99 {
+    __hash_table_9b45___emplace_unique_38c3_Lambda_792::call(
+        &raw const __with_key,
+        get_0_void_ptr_ref(__tuple1),
+        __pc,
+        __tuple1,
+        __tuple2,
+    )
+}
+
+// This function tries extracting the given _KeyT from _Args...
+// If it succeeds to extract the key, it calls the `__with_key` function with the extracted key and all of the
+// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
+//
+// Both `__with_key` and `__without_key` must take all arguments by reference.
+pub unsafe fn __Cr___try_key_extraction_u16_Lambda_Lambda_u16_ref_Lambda_Lambda_u16_ref_106_681ed(
+    __with_key: __tree_u16_less_u16_allocator_u16___emplace_unique_u16_ref_Lambda_1078,
+    __without_key: __tree_u16_less_u16_allocator_u16___emplace_unique_u16_ref_Lambda_1090,
+    __args: *mut u16,
+) -> pair_564c {
+    __try_key_extraction_impl_u16_d5d4(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_u16_Lambda_Lambda_u16(
+    __with_key: __tree_u16_less_u16_allocator_u16___emplace_unique_u16_Lambda_1078,
+    __without_key: __tree_u16_less_u16_allocator_u16___emplace_unique_u16_Lambda_1090,
+    __args: *mut u16,
+) -> pair_564c {
+    __try_key_extraction_impl_u16_07ac(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __Cr___try_key_extraction_u16_Lambda_Lambda_u16_ref_Lambda_Lambda_u16_ref_106_5082a(
+    __with_key: __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1186,
+    __without_key: __tree_u16_less_u16_allocator_u16___insert_range_unique_const_u16_ptr_const_u16_ptr_Lambda_1202,
+    __args: *const u16,
+) {
+    __try_key_extraction_impl_u16_void_Lambda_Lambda_u16_ref_0(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+    );
+}
+
+pub unsafe fn __try_key_extraction_const_string_8964(
+    __with_key: __tree_315e___emplace_unique_e50d_Lambda_1078,
+    __without_key: __tree_315e___emplace_unique_e50d_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_string_ref,
+    __args_5: *mut tuple,
+) -> pair_6f57 {
+    __try_key_extraction_impl_const_string_07c8(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_const_string_66a2(
+    __with_key: __tree_9077___emplace_unique_pair_const_i8_ptr_const_i8_ptr_Lambda_1078,
+    __without_key: __tree_9077___emplace_unique_pair_const_i8_ptr_const_i8_ptr_Lambda_1090,
+    __args: *mut pair_const_i8_ptr_const_i8_ptr,
+) -> pair_bf97 {
+    __try_key_extraction_impl_const_string_b42e(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+    )
+}
+
+pub unsafe fn __try_key_extraction_const_u8_ptr_5219(
+    __with_key: __tree_f258___emplace_unique_u8_ptr_PageMemoryRegion_ptr_ref_Lambda_1078,
+    __without_key: __tree_f258___emplace_unique_u8_ptr_PageMemoryRegion_ptr_ref_Lambda_1090,
+    __args: *mut *mut u8,
+    __args_4: *mut *mut PageMemoryRegion,
+) -> pair_a0ea {
+    __try_key_extraction_impl_const_u8_ptr_5335(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ab72(
+    __with_key: __tree_b5e7___emplace_unique_248c_Lambda_1078,
+    __without_key: __tree_b5e7___emplace_unique_248c_Lambda_1090,
+    __args: *mut *const AstRawString,
+    __args_4: *mut *mut SourceTextModuleDescriptor_Entry,
+) -> pair_4e86 {
+    __try_key_extraction_impl_8985(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_b96c(
+    __with_key: __tree_a9f2___emplace_unique_989c_Lambda_1078,
+    __without_key: __tree_a9f2___emplace_unique_989c_Lambda_1090,
+    __args: *const *const AstRawString,
+    __args_4: *mut *const SourceTextModuleDescriptor_Entry,
+) -> pair_e20e {
+    __try_key_extraction_impl_e48d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_b359(
+    __with_key: __tree_c15b___emplace_unique_1945_Lambda_1078,
+    __without_key: __tree_c15b___emplace_unique_1945_Lambda_1090,
+    __args: *mut pair_e054,
+) -> pair_e20e {
+    __try_key_extraction_impl_b40c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ec1a(
+    __with_key: __tree_6a1b___emplace_unique_a182_Lambda_1078,
+    __without_key: __tree_6a1b___emplace_unique_a182_Lambda_1090,
+    __args: *mut pair_e2bc,
+) -> pair_7cba {
+    __try_key_extraction_impl_7472(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_cdf8(
+    __with_key: __hash_table_a9f8___emplace_unique_const_MemoryChunk_ptr_Lambda_792,
+    __without_key: __hash_table_a9f8___emplace_unique_const_MemoryChunk_ptr_Lambda_841,
+    __args: *mut *const MemoryChunk,
+) -> pair_d906 {
+    __try_key_extraction_impl_b800(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_b5c3(
+    __with_key: __tree_f569___emplace_unique_const_MemoryChunk_ptr_Lambda_1078,
+    __without_key: __tree_f569___emplace_unique_const_MemoryChunk_ptr_Lambda_1090,
+    __args: *mut *const MemoryChunk,
+) -> pair_ee7b {
+    __try_key_extraction_impl_8e95(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_94f0(
+    __with_key: __tree_3e43___emplace_unique_const_AstModuleRequest_ptr_Lambda_1078,
+    __without_key: __tree_3e43___emplace_unique_const_AstModuleRequest_ptr_Lambda_1090,
+    __args: *mut *const SourceTextModuleDescriptor_AstModuleRequest,
+) -> pair_da70 {
+    __try_key_extraction_impl_2e5c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_const_Zone_ptr_b77e(
+    __with_key: __hash_table_const_Zone_ptr_c1a8___emplace_unique_Zone_ptr_ref_Lambda_792,
+    __without_key: __hash_table_const_Zone_ptr_c1a8___emplace_unique_Zone_ptr_ref_Lambda_841,
+    __args: *const *const Zone,
+) -> pair_6364 {
+    __try_key_extraction_impl_const_Zone_ptr_dbf8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_99d0(
+    __with_key: __hash_table_ff8a___emplace_unique_CompilationDependency_ptr_ref_Lambda_792,
+    __without_key: __hash_table_ff8a___emplace_unique_CompilationDependency_ptr_ref_Lambda_841,
+    __args: *const *const CompilationDependency,
+) -> pair_3f56 {
+    __try_key_extraction_impl_bfee(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_const_Block_ptr_f61e(
+    __with_key: __hash_table_1295___emplace_unique_f449_Lambda_792,
+    __without_key: __hash_table_1295___emplace_unique_f449_Lambda_841,
+    __args: *mut pair_const_Block_ptr_IterationCount,
+) -> pair_ea87 {
+    __try_key_extraction_impl_const_Block_ptr_1360(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_const_Block_ptr_fc8a(
+    __with_key: __hash_table_0cf7___emplace_unique_pair_const_Block_ptr_LoopInfo_Lambda_792,
+    __without_key: __hash_table_0cf7___emplace_unique_pair_const_Block_ptr_LoopInfo_Lambda_841,
+    __args: *mut pair_const_Block_ptr_LoopInfo,
+) -> pair_000b {
+    __try_key_extraction_impl_const_Block_ptr_9738(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_const_Block_ptr_4f08(
+    __with_key: __tree_const_Block_ptr_46e2___emplace_unique_Block_ptr_ref_Lambda_1078,
+    __without_key: __tree_const_Block_ptr_46e2___emplace_unique_Block_ptr_ref_Lambda_1090,
+    __args: *const *const crate::src::compiler::turboshaft::graph::Block,
+) -> pair_05c7 {
+    __try_key_extraction_impl_const_Block_ptr_4672(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_const_LoadOp_ptr_c298(
+    __with_key: __hash_table_bdc2___emplace_unique_739a_Lambda_792,
+    __without_key: __hash_table_bdc2___emplace_unique_739a_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_LoadOp_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_75ed {
+    __try_key_extraction_impl_const_LoadOp_ptr_d96c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_aa97(
+    __with_key: __hash_table_5b9a___emplace_unique_const_Operation_ptr_Lambda_792,
+    __without_key: __hash_table_5b9a___emplace_unique_const_Operation_ptr_Lambda_841,
+    __args: *mut *const Operation,
+) -> pair_3021 {
+    __try_key_extraction_impl_b68f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_042b(
+    __with_key: __hash_table_5701___emplace_unique_5925_Lambda_792,
+    __without_key: __hash_table_5701___emplace_unique_5925_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Simd128ReplaceLaneOp_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_9f41 {
+    __try_key_extraction_impl_bf36(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_c532(
+    __with_key: __hash_table_f629___emplace_unique_366b_Lambda_792,
+    __without_key: __hash_table_f629___emplace_unique_366b_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __args_5: *mut tuple,
+) -> pair_e6ea {
+    __try_key_extraction_impl_7e63(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_df47(
+    __with_key: __hash_table_2bfe___emplace_unique_c9df_Lambda_792,
+    __without_key: __hash_table_2bfe___emplace_unique_c9df_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __args_5: *mut tuple,
+) -> pair_126d {
+    __try_key_extraction_impl_e72b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_8a72(
+    __with_key: __hash_table_35a9___emplace_unique_75ec_Lambda_792,
+    __without_key: __hash_table_35a9___emplace_unique_75ec_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __args_5: *mut tuple,
+) -> pair_69f5 {
+    __try_key_extraction_impl_a3cc(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_7925(
+    __with_key: __hash_table_5c9d___emplace_unique_1a78_Lambda_792,
+    __without_key: __hash_table_5c9d___emplace_unique_1a78_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_BasicBlock_ptr_ref_6c139,
+    __args_5: *mut tuple,
+) -> pair_ac77 {
+    __try_key_extraction_impl_2702(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_f759(
+    __with_key: __hash_table_35a9___emplace_unique_BasicBlock_ptr_ref_Block_ptr_Lambda_792,
+    __without_key: __hash_table_35a9___emplace_unique_BasicBlock_ptr_ref_Block_ptr_Lambda_841,
+    __args: *const *const BasicBlock,
+    __args_4: *mut *mut crate::src::compiler::turboshaft::graph::Block,
+) -> pair_69f5 {
+    __try_key_extraction_impl_cb08(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_3c2a(
+    __with_key: __hash_table_ea49___emplace_unique_BasicBlock_ptr_ref_Lambda_792,
+    __without_key: __hash_table_ea49___emplace_unique_BasicBlock_ptr_ref_Lambda_841,
+    __args: *const *const BasicBlock,
+) -> pair_06e9 {
+    __try_key_extraction_impl_8750(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_31ab(
+    __with_key: __hash_table_bb43___emplace_unique_c7e4_Lambda_792,
+    __without_key: __hash_table_bb43___emplace_unique_c7e4_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_DeoptFrame_ptr_ref_69220,
+    __args_5: *mut tuple,
+) -> pair_bdea {
+    __try_key_extraction_impl_6ef8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_144a(
+    __with_key: __hash_table_bb43___emplace_unique_a55a_Lambda_792,
+    __without_key: __hash_table_bb43___emplace_unique_a55a_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_DeoptFrame_ptr_ref_04a3a,
+    __args_5: *mut tuple,
+) -> pair_bdea {
+    __try_key_extraction_impl_de0c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_bfbd(
+    __with_key: __hash_table_3152___emplace_unique_DeoptFrame_ptr_ref_Lambda_792,
+    __without_key: __hash_table_3152___emplace_unique_DeoptFrame_ptr_ref_Lambda_841,
+    __args: *const *const DeoptFrame,
+) -> pair_3f5b {
+    __try_key_extraction_impl_41f5(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_8f31(
+    __with_key: __hash_table_cd96___emplace_unique_ba5e_Lambda_792,
+    __without_key: __hash_table_cd96___emplace_unique_ba5e_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_NodeBase_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_5e52 {
+    __try_key_extraction_impl_0820(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_07d6(
+    __with_key: __hash_table_d164___emplace_unique_a3b8_Lambda_792,
+    __without_key: __hash_table_d164___emplace_unique_a3b8_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_NodeBase_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_6b73 {
+    __try_key_extraction_impl_4f7f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_a487(
+    __with_key: __hash_table_cd96___emplace_unique_NodeBase_ptr_ref_V_Any_ref_Lambda_792,
+    __without_key: __hash_table_cd96___emplace_unique_NodeBase_ptr_ref_V_Any_ref_Lambda_841,
+    __args: *const *const NodeBase,
+    __args_4: *mut V_Any,
+) -> pair_5e52 {
+    __try_key_extraction_impl_06d0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_478e(
+    __with_key: __hash_table_4b63___emplace_unique_83c9_Lambda_792,
+    __without_key: __hash_table_4b63___emplace_unique_83c9_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_VirtualObject_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_702a {
+    __try_key_extraction_impl_2f88(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_d08c(
+    __with_key: __hash_table_b6d8___emplace_unique_VirtualObject_ptr_ref_Lambda_792,
+    __without_key: __hash_table_b6d8___emplace_unique_VirtualObject_ptr_ref_Lambda_841,
+    __args: *const *const VirtualObject,
+) -> pair_0d29 {
+    __try_key_extraction_impl_b208(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_062e(
+    __with_key: __hash_table_1052___emplace_unique_c2b4_Lambda_792,
+    __without_key: __hash_table_1052___emplace_unique_c2b4_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_WasmCode_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_a097 {
+    __try_key_extraction_impl_5b84(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_1aec(
+    __with_key: __hash_table_2a24___emplace_unique_WasmCode_ptr_ref_UniqueArray_u8_Lambda_792,
+    __without_key: __hash_table_2a24___emplace_unique_WasmCode_ptr_ref_UniqueArray_u8_Lambda_841,
+    __args: *mut *const WasmCode,
+    __args_4: *mut UniqueArray_u8,
+) -> pair_ecbd {
+    __try_key_extraction_impl_3a58(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_c79f(
+    __with_key: __hash_table_1052___emplace_unique_WasmCode_ptr_ref_6eca_Lambda_792,
+    __without_key: __hash_table_1052___emplace_unique_WasmCode_ptr_ref_6eca_Lambda_841,
+    __args: *mut *mut WasmCode,
+    __args_4: *mut unique_ptr_DebugSideTable,
+) -> pair_a097 {
+    __try_key_extraction_impl_a536(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_void_ptr_ptr_313e(
+    __with_key: __tree_dd37___emplace_unique_void_ptr_ptr_ref_mutrtcvoid_Lambda_1078,
+    __without_key: __tree_dd37___emplace_unique_void_ptr_ptr_ref_mutrtcvoid_Lambda_1090,
+    __args: *mut *mut *const rt::c_void,
+    __args_4: *mut *mut rt::c_void,
+) -> pair_caea {
+    __try_key_extraction_impl_void_ptr_ptr_076a(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_const_void_ptr_0fb0(
+    __with_key: __hash_table_f48a___emplace_unique_void_ptr_ref_void_ptr_ptr_ref_Lambda_792,
+    __without_key: __hash_table_f48a___emplace_unique_void_ptr_ref_void_ptr_ptr_ref_Lambda_841,
+    __args: *mut *const rt::c_void,
+    __args_4: *mut *mut *const rt::c_void,
+) -> pair_ab32 {
+    __try_key_extraction_impl_const_void_ptr_18a8(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_const_void_ptr_d82f(
+    __with_key: __hash_table_95f8___emplace_unique_345b_Lambda_792,
+    __without_key: __hash_table_95f8___emplace_unique_345b_Lambda_841,
+    __args: *mut pair_const_void_ptr_c98d,
+) -> pair_0af1 {
+    __try_key_extraction_impl_const_void_ptr_1446(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_const_void_ptr_020a(
+    __with_key: __hash_table_d6d7___emplace_unique_pair_const_void_ptr_usize_Lambda_792,
+    __without_key: __hash_table_d6d7___emplace_unique_pair_const_void_ptr_usize_Lambda_841,
+    __args: *mut __Cr_pair_const_void_ptr_usize_ee42e,
+) -> pair_2762 {
+    __try_key_extraction_impl_const_void_ptr_c708(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_c312(
+    __with_key: __tree_6cd1___emplace_unique_HeapObjectHeader_ptr_Lambda_1078,
+    __without_key: __tree_6cd1___emplace_unique_HeapObjectHeader_ptr_Lambda_1090,
+    __args: *mut *mut HeapObjectHeader,
+) -> pair_8981 {
+    __try_key_extraction_impl_915b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_7189(
+    __with_key: __tree_6cd1___emplace_hint_unique_HeapObjectHeader_ptr_ref_Lambda_1109,
+    __without_key: __tree_6cd1___emplace_hint_unique_HeapObjectHeader_ptr_ref_Lambda_1122,
+    __args: *const *mut HeapObjectHeader,
+) -> pair_8981 {
+    __try_key_extraction_impl_8009(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_WeakCallbackItem_a159(
+    __with_key: __tree_WeakCallbackItem_8269___emplace_unique_WeakCallbackItem_ref_Lambda_1078,
+    __without_key: __tree_WeakCallbackItem_8269___emplace_unique_WeakCallbackItem_ref_Lambda_1090,
+    __args: *const MarkingWorklists_WeakCallbackItem,
+) -> pair_ca67 {
+    __try_key_extraction_impl_WeakCallbackItem_877d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_907e(
+    __with_key: __hash_table_4ac0___emplace_unique_0bbe_Lambda_792,
+    __without_key: __hash_table_4ac0___emplace_unique_0bbe_Lambda_841,
+    __args: *mut *mut PageMemoryRegion,
+    __args_4: *mut unique_ptr_PageMemoryRegion,
+) -> pair_dd52 {
+    __try_key_extraction_impl_bc01(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_f64_Lambda_0f1d(
+    __with_key: __tree_8929___emplace_unique_358e_Lambda_1078,
+    __without_key: __tree_8929___emplace_unique_358e_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_f64_ref_72697,
+    __args_5: *mut tuple,
+) -> pair_fe2d {
+    __try_key_extraction_impl_f64_31da(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_ptr_Lambda_8bbe(
+    __with_key: __hash_table_i32_ptr_d7c2___emplace_unique_i32_ptr_ref_Lambda_792,
+    __without_key: __hash_table_i32_ptr_d7c2___emplace_unique_i32_ptr_ref_Lambda_841,
+    __args: *const *mut i32,
+) -> pair_db49 {
+    __try_key_extraction_impl_i32_ptr_cff1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __Cr___try_key_extraction_i32_Lambda_Lambda_i32_ref_Lambda_Lambda_i32_ref_106_47e19(
+    __with_key: __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_792_d37c4,
+    __without_key: __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_841_9dd86,
+    __args: *const i32,
+) -> pair_8a59 {
+    __try_key_extraction_impl_i32_50c6(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_ab95(
+    __with_key: __hash_table_fd44___emplace_unique_7bc0_Lambda_792,
+    __without_key: __hash_table_fd44___emplace_unique_7bc0_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_1bf7 {
+    __try_key_extraction_impl_i32_15b3(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_6081(
+    __with_key: __hash_table_9c3e___emplace_unique_ad08_Lambda_792,
+    __without_key: __hash_table_9c3e___emplace_unique_ad08_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_ce5e {
+    __try_key_extraction_impl_i32_ef81(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_440e(
+    __with_key: __hash_table_89cd___emplace_unique_0514_Lambda_792,
+    __without_key: __hash_table_89cd___emplace_unique_0514_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_2ed6 {
+    __try_key_extraction_impl_i32_a0a8(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_9107(
+    __with_key: __hash_table_d806___emplace_unique_3888_Lambda_792,
+    __without_key: __hash_table_d806___emplace_unique_3888_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_b297 {
+    __try_key_extraction_impl_i32_770a(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_5551(
+    __with_key: __hash_table_efee___emplace_unique_0941_Lambda_792,
+    __without_key: __hash_table_efee___emplace_unique_0941_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_545e {
+    __Cr___try_key_extraction_impl_i32_9607___priority_tag_1_Lambda_Lambda_piecewise_constr_d9607(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_40b5(
+    __with_key: __hash_table_e7d5___emplace_unique_978d_Lambda_792,
+    __without_key: __hash_table_e7d5___emplace_unique_978d_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_cf81 {
+    __try_key_extraction_impl_i32_ec4f(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_23b2(
+    __with_key: __hash_table_252c___emplace_unique_c2ab_Lambda_792,
+    __without_key: __hash_table_252c___emplace_unique_c2ab_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_b464 {
+    __try_key_extraction_impl_i32_74ae(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_2d39(
+    __with_key: __hash_table_9b5e___emplace_unique_76b1_Lambda_792,
+    __without_key: __hash_table_9b5e___emplace_unique_76b1_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_a31a {
+    __try_key_extraction_impl_i32_b55e(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_2d07(
+    __with_key: __hash_table_ff4b___emplace_unique_7993_Lambda_792,
+    __without_key: __hash_table_ff4b___emplace_unique_7993_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_7847 {
+    __try_key_extraction_impl_i32_30cf(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_db37(
+    __with_key: __hash_table_0ff6___emplace_unique_2958_Lambda_792,
+    __without_key: __hash_table_0ff6___emplace_unique_2958_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_334e {
+    __try_key_extraction_impl_i32_e67c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_3ba3(
+    __with_key: __hash_table_9597___emplace_unique_bac3_Lambda_792,
+    __without_key: __hash_table_9597___emplace_unique_bac3_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_b838 {
+    __try_key_extraction_impl_i32_8e93(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_bf25(
+    __with_key: __hash_table_f5f8___emplace_unique_177b_Lambda_792,
+    __without_key: __hash_table_f5f8___emplace_unique_177b_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_3054 {
+    __try_key_extraction_impl_i32_a66c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_c117(
+    __with_key: __hash_table_c7da___emplace_unique_08db_Lambda_792,
+    __without_key: __hash_table_c7da___emplace_unique_08db_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_b1c8 {
+    __try_key_extraction_impl_i32_cc5f(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_f841(
+    __with_key: __hash_table_ee0a___emplace_unique_313f_Lambda_792,
+    __without_key: __hash_table_ee0a___emplace_unique_313f_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_a2bc {
+    __try_key_extraction_impl_i32_f293(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_cace(
+    __with_key: __hash_table_9b5e___emplace_unique_a5b5_Lambda_792,
+    __without_key: __hash_table_9b5e___emplace_unique_a5b5_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_a31a {
+    __try_key_extraction_impl_i32_6998(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_630f(
+    __with_key: __hash_table_252c___emplace_unique_537c_Lambda_792,
+    __without_key: __hash_table_252c___emplace_unique_537c_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_b464 {
+    __Cr___try_key_extraction_impl_i32_9607___priority_tag_1_Lambda_Lambda_piecewise_constr_c9607(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_fa91(
+    __with_key: __hash_table_ab3d___emplace_unique_c4af_Lambda_792,
+    __without_key: __hash_table_ab3d___emplace_unique_c4af_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_1cc1 {
+    __try_key_extraction_impl_i32_6bff(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_1404(
+    __with_key: __hash_table_b5ba___emplace_unique_a408_Lambda_792,
+    __without_key: __hash_table_b5ba___emplace_unique_a408_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple_8fad,
+) -> pair_1405 {
+    __try_key_extraction_impl_i32_7cf1(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_945c(
+    __with_key: __hash_table_bec4___emplace_unique_i32_ref_set_Builtin_Lambda_792,
+    __without_key: __hash_table_bec4___emplace_unique_i32_ref_set_Builtin_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut set_Builtin,
+) -> pair_117a {
+    __try_key_extraction_impl_i32_2bb5(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_0510(
+    __with_key: __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_792,
+    __without_key: __hash_table_88c8___emplace_unique_i32_ref_6937_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut shared_ptr_WasmWrapperHandle,
+) -> pair_1d99 {
+    __try_key_extraction_impl_i32_55f0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_0ac4(
+    __with_key: __hash_table_5fe5___emplace_unique_i32_ref_7b86_Lambda_792,
+    __without_key: __hash_table_5fe5___emplace_unique_i32_ref_7b86_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut shared_ptr_AsyncStackTrace,
+) -> pair_ac0b {
+    __try_key_extraction_impl_i32_465a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_dcbe(
+    __with_key: __hash_table_11ef___emplace_unique_i32_ref_ProfileStackTrace_Lambda_792,
+    __without_key: __hash_table_11ef___emplace_unique_i32_ref_ProfileStackTrace_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut ProfileStackTrace,
+) -> pair_639f {
+    __try_key_extraction_impl_i32_8f72(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_991c(
+    __with_key: __hash_table_aa25___emplace_unique_i32_ref_vector_Sampler_ptr_Lambda_792,
+    __without_key: __hash_table_aa25___emplace_unique_i32_ref_vector_Sampler_ptr_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut vector_Sampler_ptr,
+) -> pair_0b09 {
+    __try_key_extraction_impl_i32_efe2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_Lambda_i32_ref_usize(
+    __with_key: __hash_table_b105___emplace_unique_i32_ref_usize_Lambda_792,
+    __without_key: __hash_table_b105___emplace_unique_i32_ref_usize_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut usize,
+) -> pair_b5d4 {
+    __try_key_extraction_impl_i32_b703(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_0e88(
+    __with_key: __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_792,
+    __without_key: __hash_table_ff4b___emplace_unique_i32_ref_SmallVector_i32_32_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut SmallVector_i32_32,
+) -> pair_7847 {
+    __try_key_extraction_impl_i32_43a0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_9dbb(
+    __with_key: __hash_table_1b2b___emplace_unique_i32_ref_Constant_ref_Lambda_792,
+    __without_key: __hash_table_1b2b___emplace_unique_i32_ref_Constant_ref_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut Constant,
+) -> pair_e15d {
+    __try_key_extraction_impl_i32_71f2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __Cr___try_key_extraction_i32_Lambda_Lambda_i32_ref_Lambda_Lambda_i32_ref_106_851ec(
+    __with_key: __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_792_a4b5f,
+    __without_key: __Cr___hash_table_i32_hash_i32_f592___emplace_unique_i32_ref_Lambda_841_c1b93,
+    __args: *mut i32,
+) -> pair_8a59 {
+    __try_key_extraction_impl_i32_fc5c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_Lambda_i32(
+    __with_key: __hash_table_i32_hash_i32_f592___emplace_unique_i32_Lambda_792,
+    __without_key: __hash_table_i32_hash_i32_f592___emplace_unique_i32_Lambda_841,
+    __args: *mut i32,
+) -> pair_8a59 {
+    __try_key_extraction_impl_i32_a094(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_d680(
+    __with_key: __hash_table_749a___emplace_unique_6539_Lambda_792,
+    __without_key: __hash_table_749a___emplace_unique_6539_Lambda_841,
+    __args: *mut pair_const_i32_534b,
+) -> pair_b577 {
+    __try_key_extraction_impl_i32_a729(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_4831(
+    __with_key: __hash_table_7a35___emplace_unique_3957_Lambda_792,
+    __without_key: __hash_table_7a35___emplace_unique_3957_Lambda_841,
+    __args: *mut pair_const_i32_71f1,
+) -> pair_0f21 {
+    __try_key_extraction_impl_i32_85ae(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_4931(
+    __with_key: __hash_table_1ed3___emplace_unique_77ed_Lambda_792,
+    __without_key: __hash_table_1ed3___emplace_unique_77ed_Lambda_841,
+    __args: *mut pair_const_i32_5d17,
+) -> pair_7ea4 {
+    __try_key_extraction_impl_i32_ea86(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_bcb2(
+    __with_key: __hash_table_ab3d___emplace_unique_pair_const_i32_Variable_Lambda_792,
+    __without_key: __hash_table_ab3d___emplace_unique_pair_const_i32_Variable_Lambda_841,
+    __args: *mut pair_const_i32_Variable,
+) -> pair_1cc1 {
+    __try_key_extraction_impl_i32_7dcc(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_ec65(
+    __with_key: __hash_table_0ff6___emplace_unique_d689_Lambda_792,
+    __without_key: __hash_table_0ff6___emplace_unique_d689_Lambda_841,
+    __args: *mut pair_i32_7c1b,
+) -> pair_334e {
+    __try_key_extraction_impl_i32_aa57(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_33e4(
+    __with_key: __hash_table_aa70___emplace_unique_9035_Lambda_792,
+    __without_key: __hash_table_aa70___emplace_unique_9035_Lambda_841,
+    __args: *mut pair_i32_4fab,
+) -> pair_057c {
+    __try_key_extraction_impl_i32_c228(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_9624(
+    __with_key: __hash_table_2ec4___emplace_unique_pair_i32_V8DebuggerId_Lambda_792,
+    __without_key: __hash_table_2ec4___emplace_unique_pair_i32_V8DebuggerId_Lambda_841,
+    __args: *mut pair_i32_V8DebuggerId,
+) -> pair_830a {
+    __try_key_extraction_impl_i32_d64a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_31bd(
+    __with_key: __tree_e423___emplace_unique_i32_ref_395c_Lambda_1078,
+    __without_key: __tree_e423___emplace_unique_i32_ref_395c_Lambda_1090,
+    __args: *const i32,
+    __args_4: *const PersistentMap_Node_ptr_FieldOrElementValue,
+) -> pair_c41b {
+    __try_key_extraction_impl_i32_c0d0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_2e41(
+    __with_key: __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1078_790c6,
+    __without_key: __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1090_eeab6,
+    __args: *const i32,
+    __args_4: *mut i32,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_e07b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __Cr___try_key_extraction_i32_Lambda_Lambda_i32_ref_Lambda_Lambda_i32_ref_106_93970(
+    __with_key: __tree_i32_less_i32_ZoneIntAllocator___emplace_unique_i32_ref_Lambda_1078,
+    __without_key: __tree_i32_less_i32_ZoneIntAllocator___emplace_unique_i32_ref_Lambda_1090,
+    __args: *const i32,
+) -> pair_de53 {
+    __try_key_extraction_impl_i32_ba0d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __Cr___try_key_extraction_i32_Lambda_Lambda_i32_ref_Lambda_Lambda_i32_ref_106_ecd18(
+    __with_key: __tree_i32_less_i32_allocator_i32___emplace_unique_i32_ref_Lambda_1078,
+    __without_key: __tree_i32_less_i32_allocator_i32___emplace_unique_i32_ref_Lambda_1090,
+    __args: *const i32,
+) -> pair_de53 {
+    __try_key_extraction_impl_i32_077a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_a56e(
+    __with_key: __tree_e23b___emplace_unique_ccdd_Lambda_1078,
+    __without_key: __tree_e23b___emplace_unique_ccdd_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_99d8 {
+    __try_key_extraction_impl_i32_6724(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_ec6b(
+    __with_key: __tree_6390___emplace_unique_7d92_Lambda_1078,
+    __without_key: __tree_6390___emplace_unique_7d92_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_d819(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_3bde(
+    __with_key: __tree_8a3e___emplace_unique_69d8_Lambda_1078,
+    __without_key: __tree_8a3e___emplace_unique_69d8_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_251f {
+    __try_key_extraction_impl_i32_4c67(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_d44f(
+    __with_key: __tree_d3a3___emplace_unique_676c_Lambda_1078,
+    __without_key: __tree_d3a3___emplace_unique_676c_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_7b08 {
+    __try_key_extraction_impl_i32_6efd(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_074d(
+    __with_key: __tree_44c8___emplace_unique_f8c4_Lambda_1078,
+    __without_key: __tree_44c8___emplace_unique_f8c4_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_c6a1 {
+    __try_key_extraction_impl_i32_7f3b(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_ca67(
+    __with_key: __tree_108d___emplace_unique_7a85_Lambda_1078,
+    __without_key: __tree_108d___emplace_unique_7a85_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_deb1 {
+    __try_key_extraction_impl_i32_6f43(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_7169(
+    __with_key: __tree_e43e___emplace_unique_8fc5_Lambda_1078,
+    __without_key: __tree_e43e___emplace_unique_8fc5_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_95cd {
+    __try_key_extraction_impl_i32_a8ec(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_2f88(
+    __with_key: __tree_a958___emplace_unique_a4cb_Lambda_1078,
+    __without_key: __tree_a958___emplace_unique_a4cb_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut tuple,
+) -> pair_dddb {
+    __try_key_extraction_impl_i32_9d8a(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_000d(
+    __with_key: __tree_6390___emplace_unique_04bb_Lambda_1078,
+    __without_key: __tree_6390___emplace_unique_04bb_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_42602,
+    __args_5: *mut __Cr_tuple_i32_ref_7cb02,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_e2cb(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_191d(
+    __with_key: __tree_e626___emplace_unique_7764_Lambda_1078,
+    __without_key: __tree_e626___emplace_unique_7764_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_4930 {
+    __try_key_extraction_impl_i32_9e4d(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_b571(
+    __with_key: __tree_42da___emplace_unique_8661_Lambda_1078,
+    __without_key: __tree_42da___emplace_unique_8661_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_489d {
+    __try_key_extraction_impl_i32_12b8(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_787e(
+    __with_key: __tree_b4ae___emplace_unique_9a3a_Lambda_1078,
+    __without_key: __tree_b4ae___emplace_unique_9a3a_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_i32_ref_7cb02,
+    __args_5: *mut tuple,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_c5f7(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_0d3e(
+    __with_key: __tree_1444___emplace_unique_i32_ref_OsrScopeState_ref_Lambda_1078,
+    __without_key: __tree_1444___emplace_unique_i32_ref_OsrScopeState_ref_Lambda_1090,
+    __args: *mut i32,
+    __args_4: *const MaglevGraphBuilder_OsrPrewalk_OsrScopeState,
+) -> pair_6fff {
+    __try_key_extraction_impl_i32_622c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_f078(
+    __with_key: __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1078_22123,
+    __without_key: __Cr___tree_6390___emplace_unique_i32_ref_i32_ref_Lambda_1090_29a7a,
+    __args: *mut i32,
+    __args_4: *mut i32,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_b959(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_749f(
+    __with_key: __tree_e423___emplace_unique_i32_ref_28a3_Lambda_1078,
+    __without_key: __tree_e423___emplace_unique_i32_ref_28a3_Lambda_1090,
+    __args: *mut i32,
+    __args_4: *mut PersistentMap_Node_ptr_FieldOrElementValue,
+) -> pair_c41b {
+    __try_key_extraction_impl_i32_5a6e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_a72e(
+    __with_key: __tree_9a19___emplace_unique_i32_ref_Int32Constant_ptr_ref_Lambda_1078,
+    __without_key: __tree_9a19___emplace_unique_i32_ref_Int32Constant_ptr_ref_Lambda_1090,
+    __args: *mut i32,
+    __args_4: *mut *mut Int32Constant,
+) -> pair_ba66 {
+    __try_key_extraction_impl_i32_5f0f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_a014(
+    __with_key: __tree_1243___emplace_unique_i32_ref_SmiConstant_ptr_ref_Lambda_1078,
+    __without_key: __tree_1243___emplace_unique_i32_ref_SmiConstant_ptr_ref_Lambda_1090,
+    __args: *mut i32,
+    __args_4: *mut *mut SmiConstant,
+) -> pair_a9c3 {
+    __try_key_extraction_impl_i32_509d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_2f25(
+    __with_key: __tree_6ecd___emplace_unique_i32_ref_0e90_Lambda_1078,
+    __without_key: __tree_6ecd___emplace_unique_i32_ref_0e90_Lambda_1090,
+    __args: *mut i32,
+    __args_4: *mut *mut TaggedIndexConstant,
+) -> pair_42be {
+    __try_key_extraction_impl_i32_fe45(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_Lambda_i32_i32_ref(
+    __with_key: __tree_6390___emplace_unique_i32_i32_ref_Lambda_1078,
+    __without_key: __tree_6390___emplace_unique_i32_i32_ref_Lambda_1090,
+    __args: *mut i32,
+    __args_4: *mut i32,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_a0b2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_Lambda_i32_i32(
+    __with_key: __tree_6390___emplace_unique_i32_i32_Lambda_1078,
+    __without_key: __tree_6390___emplace_unique_i32_i32_Lambda_1090,
+    __args: *mut i32,
+    __args_4: *mut i32,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_56d4(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_2648(
+    __with_key: __tree_6390___emplace_unique_pair_const_i32_i32_Lambda_1078,
+    __without_key: __tree_6390___emplace_unique_pair_const_i32_i32_Lambda_1090,
+    __args: *mut pair_const_i32_i32,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_2c64(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_08ce(
+    __with_key: __tree_c114___emplace_unique_pair_const_i32_CaseClause_ptr_Lambda_1078,
+    __without_key: __tree_c114___emplace_unique_pair_const_i32_CaseClause_ptr_Lambda_1090,
+    __args: *mut pair_const_i32_CaseClause_ptr,
+) -> pair_63a0 {
+    __try_key_extraction_impl_i32_8ce7(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_3f6c(
+    __with_key: __tree_bd99___emplace_unique_pair_const_i32_BasicBlock_ptr_Lambda_1078,
+    __without_key: __tree_bd99___emplace_unique_pair_const_i32_BasicBlock_ptr_Lambda_1090,
+    __args: *mut pair_const_i32_BasicBlock_ptr,
+) -> pair_6102 {
+    __try_key_extraction_impl_i32_59f8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_a030(
+    __with_key: __tree_25a5___emplace_unique_pair_const_i32_ContextScopeInfo_Lambda_1078,
+    __without_key: __tree_25a5___emplace_unique_pair_const_i32_ContextScopeInfo_Lambda_1090,
+    __args: *mut pair_const_i32_ContextScopeInfo,
+) -> pair_a863 {
+    __try_key_extraction_impl_i32_1096(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_822b(
+    __with_key: __tree_fa61___emplace_unique_pair_i32_PhiMapValue_ptr_Lambda_1078,
+    __without_key: __tree_fa61___emplace_unique_pair_i32_PhiMapValue_ptr_Lambda_1090,
+    __args: *mut pair_i32_PhiMapValue_ptr,
+) -> pair_7652 {
+    __try_key_extraction_impl_i32_8564(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_i32_Lambda_Lambda_u32_ref_i32(
+    __with_key: __tree_6390___emplace_unique_u32_ref_i32_Lambda_1078,
+    __without_key: __tree_6390___emplace_unique_u32_ref_i32_Lambda_1090,
+    __args: *mut u32,
+    __args_4: *mut i32,
+) -> pair_d6ca {
+    __try_key_extraction_impl_i32_3e2d(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_isize_Lambda_f342(
+    __with_key: __hash_table_b6ed___emplace_unique_ae4a_Lambda_792,
+    __without_key: __hash_table_b6ed___emplace_unique_ae4a_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_isize_ref,
+    __args_5: *mut tuple,
+) -> pair_7e48 {
+    __try_key_extraction_impl_isize_e7b7(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_isize_Lambda_411a(
+    __with_key: __tree_d519___emplace_unique_isize_ref_IntPtrConstant_ptr_ref_Lambda_1078,
+    __without_key: __tree_d519___emplace_unique_isize_ref_IntPtrConstant_ptr_ref_Lambda_1090,
+    __args: *mut isize,
+    __args_4: *mut *mut IntPtrConstant,
+) -> pair_fd27 {
+    __try_key_extraction_impl_isize_4776(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_isize_Lambda_3b4d(
+    __with_key: __tree_495b___emplace_unique_isize_ref_cacc_Lambda_1078,
+    __without_key: __tree_495b___emplace_unique_isize_ref_cacc_Lambda_1090,
+    __args: *mut isize,
+    __args_4: *mut *mut InjectedScript_ProtocolPromiseHandler,
+) -> pair_7e29 {
+    __try_key_extraction_impl_isize_4d18(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_pair_i32_i8_1d0d(
+    __with_key: __hash_table_d300___emplace_unique_4d3a_Lambda_792,
+    __without_key: __hash_table_d300___emplace_unique_4d3a_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_pair_i32_i8_ref,
+    __args_5: *mut tuple,
+) -> pair_0b89 {
+    __try_key_extraction_impl_pair_i32_i8_188d(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_pair_i32_i32_58c6(
+    __with_key: __hash_table_4086___emplace_unique_f52f_Lambda_792,
+    __without_key: __hash_table_4086___emplace_unique_f52f_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_pair_i32_i32_ref,
+    __args_5: *mut tuple,
+) -> pair_35f1 {
+    __try_key_extraction_impl_pair_i32_i32_2da0(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_b998(
+    __with_key: __tree_7a55___emplace_unique_e7e0_Lambda_1078,
+    __without_key: __tree_7a55___emplace_unique_e7e0_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_pair_i32_String16_ref,
+    __args_5: *mut tuple,
+) -> pair_9bcd {
+    __try_key_extraction_impl_e53c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_f40a(
+    __with_key: __tree_51c6___emplace_unique_172d_Lambda_1078,
+    __without_key: __tree_51c6___emplace_unique_172d_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_pair_i32_String16_ref,
+    __args_5: *mut __Cr_tuple_f64_ref_2e889,
+) -> pair_d9ff {
+    __try_key_extraction_impl_57c3(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_pair_isize_i8_3715(
+    __with_key: __hash_table_ee5b___emplace_unique_49cf_Lambda_792,
+    __without_key: __hash_table_ee5b___emplace_unique_49cf_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_pair_isize_i8_ref,
+    __args_5: *mut tuple,
+) -> pair_f5ee {
+    __try_key_extraction_impl_pair_isize_i8_6655(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_pair_isize_isize_c1db(
+    __with_key: __tree_3d9c___emplace_unique_pair_pair_isize_isize_i32_Lambda_1078,
+    __without_key: __tree_3d9c___emplace_unique_pair_pair_isize_isize_i32_Lambda_1090,
+    __args: *mut pair_pair_isize_isize_i32,
+) -> pair_d60e {
+    __try_key_extraction_impl_pair_isize_isize_c943(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_pair_usize_usize_e1fb(
+    __with_key: __tree_c9f0___emplace_unique_6016_Lambda_1078,
+    __without_key: __tree_c9f0___emplace_unique_6016_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_pair_usize_usize_ref_ad768,
+    __args_5: *mut tuple,
+) -> pair_7170 {
+    __try_key_extraction_impl_pair_usize_usize_717d(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_pair_usize_usize_a610(
+    __with_key: __tree_c9f0___emplace_unique_6b7a_Lambda_1078,
+    __without_key: __tree_c9f0___emplace_unique_6b7a_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_pair_usize_usize_ref_de7e6,
+    __args_5: *mut tuple,
+) -> pair_7170 {
+    __try_key_extraction_impl_pair_usize_usize_a5c5(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_2426(
+    __with_key: __hash_table_5439___emplace_unique_4d9e_Lambda_792,
+    __without_key: __hash_table_5439___emplace_unique_4d9e_Lambda_841,
+    __args: *mut Tagged_SharedFunctionInfo,
+    __args_4: *mut Tagged_AbstractCode,
+) -> pair_cdfc {
+    __try_key_extraction_impl_b73d(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_2454(
+    __with_key: __tree_bccf___emplace_unique_ca87_Lambda_1078,
+    __without_key: __tree_bccf___emplace_unique_ca87_Lambda_1090,
+    __args: *const pair_Node_ptr_usize,
+    __args_4: *const BranchCondition,
+) -> pair_2510 {
+    __try_key_extraction_impl_758a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_5a33(
+    __with_key: __tree_23e5___emplace_unique_3e91_Lambda_1078,
+    __without_key: __tree_23e5___emplace_unique_3e91_Lambda_1090,
+    __args: *const pair_Node_ptr_usize,
+    __args_4: *const NodeWithType,
+) -> pair_4475 {
+    __try_key_extraction_impl_c503(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_7bea(
+    __with_key: __tree_bccf___emplace_unique_9183_Lambda_1078,
+    __without_key: __tree_bccf___emplace_unique_9183_Lambda_1090,
+    __args: *mut pair_Node_ptr_usize,
+    __args_4: *mut BranchCondition,
+) -> pair_2510 {
+    __try_key_extraction_impl_92b8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_f0fa(
+    __with_key: __tree_23e5___emplace_unique_4697_Lambda_1078,
+    __without_key: __tree_23e5___emplace_unique_4697_Lambda_1090,
+    __args: *mut pair_Node_ptr_usize,
+    __args_4: *mut NodeWithType,
+) -> pair_4475 {
+    __try_key_extraction_impl_dfba(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_ba97(
+    __with_key: __tree_41f9___emplace_unique_a1c7_Lambda_1078,
+    __without_key: __tree_41f9___emplace_unique_a1c7_Lambda_1090,
+    __args: *mut pair_28a1,
+) -> pair_6893 {
+    __try_key_extraction_impl_2c3c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ce80(
+    __with_key: __tree_9f6d___emplace_unique_shared_ptr_NativeModule_Lambda_1078,
+    __without_key: __tree_9f6d___emplace_unique_shared_ptr_NativeModule_Lambda_1090,
+    __args: *mut shared_ptr_NativeModule,
+) -> pair_a9d7 {
+    __try_key_extraction_impl_48f0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_5d99(
+    __with_key: __hash_table_7358___emplace_unique_shared_ptr_WasmWrapperHandle_Lambda_792,
+    __without_key: __hash_table_7358___emplace_unique_shared_ptr_WasmWrapperHandle_Lambda_841,
+    __args: *mut shared_ptr_WasmWrapperHandle,
+) -> pair_5edd {
+    __try_key_extraction_impl_1a27(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_c949(
+    __with_key: __hash_table_9c60___emplace_unique_shared_ptr_EvaluateCallback_ref_Lambda_792,
+    __without_key: __hash_table_9c60___emplace_unique_shared_ptr_EvaluateCallback_ref_Lambda_841,
+    __args: *const shared_ptr_EvaluateCallback,
+) -> pair_acb1 {
+    __try_key_extraction_impl_7ffb(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_6599(
+    __with_key: __hash_table_1c7b___emplace_unique_cc5e_Lambda_792,
+    __without_key: __hash_table_1c7b___emplace_unique_cc5e_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_3e9f0,
+    __args_5: *mut tuple,
+) -> pair_ea30 {
+    __try_key_extraction_impl_string_d2b6(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_38ac(
+    __with_key: __hash_table_c338___emplace_unique_0c33_Lambda_792,
+    __without_key: __hash_table_c338___emplace_unique_0c33_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_3e9f0,
+    __args_5: *mut tuple,
+) -> pair_a331 {
+    __try_key_extraction_impl_string_dfb5(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_af13(
+    __with_key: __hash_table_4b22___emplace_unique_729d_Lambda_792,
+    __without_key: __hash_table_4b22___emplace_unique_729d_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_7c4f5,
+    __args_5: *mut tuple,
+) -> pair_a1fc {
+    __try_key_extraction_impl_string_c669(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_6f5f(
+    __with_key: __hash_table_1c7b___emplace_unique_0c7d_Lambda_792,
+    __without_key: __hash_table_1c7b___emplace_unique_0c7d_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_7c4f5,
+    __args_5: *mut tuple,
+) -> pair_ea30 {
+    __try_key_extraction_impl_string_3604(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_4708(
+    __with_key: __hash_table_101e___emplace_unique_ea0f_Lambda_792,
+    __without_key: __hash_table_101e___emplace_unique_ea0f_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_7c4f5,
+    __args_5: *mut tuple,
+) -> pair_e027 {
+    __try_key_extraction_impl_string_c886(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __Cr___try_key_extraction_string_Lambda_Lambda_string_ref_Lambda_Lambda_string_ref_106_fc7ca(
+    __with_key: __hash_table_string_e946___emplace_unique_string_ref_Lambda_792,
+    __without_key: __hash_table_string_e946___emplace_unique_string_ref_Lambda_841,
+    __args: *const string,
+) -> pair_737e {
+    __try_key_extraction_impl_string_2045(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_87ee(
+    __with_key: __hash_table_c338___emplace_unique_string_ref_Builtin_ref_Lambda_792,
+    __without_key: __hash_table_c338___emplace_unique_string_ref_Builtin_ref_Lambda_841,
+    __args: *mut string,
+    __args_4: *mut Builtin,
+) -> pair_a331 {
+    __try_key_extraction_impl_string_7ae2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_cb68(
+    __with_key: __tree_b65c___emplace_unique_aacc_Lambda_1078,
+    __without_key: __tree_b65c___emplace_unique_aacc_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_3e9f0,
+    __args_5: *mut tuple,
+) -> pair_f8f9 {
+    __try_key_extraction_impl_string_b7f4(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_a5df(
+    __with_key: __tree_d895___emplace_unique_5db1_Lambda_1078,
+    __without_key: __tree_d895___emplace_unique_5db1_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_3e9f0,
+    __args_5: *mut tuple,
+) -> pair_94a0 {
+    __try_key_extraction_impl_string_e3c4(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_72ea(
+    __with_key: __tree_394d___emplace_unique_7e5a_Lambda_1078,
+    __without_key: __tree_394d___emplace_unique_7e5a_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_3e9f0,
+    __args_5: *mut tuple,
+) -> pair_643c {
+    __try_key_extraction_impl_string_b2ff(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_f81e(
+    __with_key: __tree_6eee___emplace_unique_fe02_Lambda_1078,
+    __without_key: __tree_6eee___emplace_unique_fe02_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_3e9f0,
+    __args_5: *mut tuple,
+) -> pair_e210 {
+    __try_key_extraction_impl_string_3a1c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_5b7c(
+    __with_key: __tree_abb5___emplace_unique_fa73_Lambda_1078,
+    __without_key: __tree_abb5___emplace_unique_fa73_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_string_ref_3e9f0,
+    __args_5: *mut tuple,
+) -> pair_3712 {
+    __try_key_extraction_impl_string_3305(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __Cr___try_key_extraction_string_Lambda_Lambda_string_ref_Lambda_Lambda_string_ref_106_18099(
+    __with_key: __tree_string_f36e___emplace_unique_string_ref_Lambda_1078,
+    __without_key: __tree_string_f36e___emplace_unique_string_ref_Lambda_1090,
+    __args: *const string,
+) -> pair_44d5 {
+    __try_key_extraction_impl_string_f189(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_ac15(
+    __with_key: __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1078,
+    __without_key: __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1090,
+    __args: *mut pair_const_string_string,
+) -> pair_4f21 {
+    __try_key_extraction_impl_string_ab0f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_7b32(
+    __with_key: __tree_abb5___emplace_unique_8c6f_Lambda_1078,
+    __without_key: __tree_abb5___emplace_unique_8c6f_Lambda_1090,
+    __args: *mut pair_const_string_unique_ptr_Calendar,
+) -> pair_3712 {
+    __try_key_extraction_impl_string_497d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_c3ee(
+    __with_key: __tree_394d___emplace_unique_81eb_Lambda_1078,
+    __without_key: __tree_394d___emplace_unique_81eb_Lambda_1090,
+    __args: *mut pair_const_string_d470,
+) -> pair_643c {
+    __try_key_extraction_impl_string_8e1f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_50c4(
+    __with_key: __tree_b65c___emplace_unique_0a5a_Lambda_1078,
+    __without_key: __tree_b65c___emplace_unique_0a5a_Lambda_1090,
+    __args: *mut pair_const_string_efc8,
+) -> pair_f8f9 {
+    __try_key_extraction_impl_string_54ae(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_f5d0(
+    __with_key: __tree_2d39___emplace_unique_pair_string_string_Lambda_1078,
+    __without_key: __tree_2d39___emplace_unique_pair_string_string_Lambda_1090,
+    __args: *mut pair_string_string,
+) -> pair_4f21 {
+    __try_key_extraction_impl_string_2660(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_9445(
+    __with_key: __tree_6fc1___emplace_unique_pair_string_OrderedStats_Lambda_1078,
+    __without_key: __tree_6fc1___emplace_unique_pair_string_OrderedStats_Lambda_1090,
+    __args: *mut pair_string_OrderedStats,
+) -> pair_8f56 {
+    __try_key_extraction_impl_string_ee32(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_9668(
+    __with_key: __tree_d41f___emplace_unique_pair_string_PhaseStats_Lambda_1078,
+    __without_key: __tree_d41f___emplace_unique_pair_string_PhaseStats_Lambda_1090,
+    __args: *mut pair_string_PhaseStats,
+) -> pair_68db {
+    __try_key_extraction_impl_string_1758(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_Lambda_Lambda_string(
+    __with_key: __tree_string_f36e___emplace_unique_string_Lambda_1078,
+    __without_key: __tree_string_f36e___emplace_unique_string_Lambda_1090,
+    __args: *mut string,
+) -> pair_44d5 {
+    __try_key_extraction_impl_string_29f4(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __Cr___try_key_extraction_string_Lambda_Lambda_string_ref_Lambda_Lambda_string_ref_106_5d250(
+    __with_key: __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda_1186,
+    __without_key: __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda_1202,
+    __args: *const string,
+) {
+    __try_key_extraction_impl_string_void_d12d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_string_view_7b80(
+    __with_key: __tree_string_view_1a31___insert_range_unique_6427_Lambda_1186,
+    __without_key: __tree_string_view_1a31___insert_range_unique_6427_Lambda_1202,
+    __args: *const string_view,
+) {
+    __try_key_extraction_impl_string_view_void_c2a8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_addf(
+    __with_key: __tree_2817___emplace_unique_0aa3_Lambda_1078,
+    __without_key: __tree_2817___emplace_unique_0aa3_Lambda_1090,
+    __args: *mut pair_707b,
+) -> pair_c303 {
+    __try_key_extraction_impl_6a16(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_a22b(
+    __with_key: __hash_table_a41f___emplace_unique_bb1e_Lambda_792,
+    __without_key: __hash_table_a41f___emplace_unique_bb1e_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_tuple_ValueNode_ptr_i32_ref,
+    __args_5: *mut tuple,
+) -> pair_96c3 {
+    __try_key_extraction_impl_9fa1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_8585(
+    __with_key: __tree_40f9___emplace_unique_tuple_ValueNode_ptr_i32_ref_Lambda_1078,
+    __without_key: __tree_40f9___emplace_unique_tuple_ValueNode_ptr_i32_ref_Lambda_1090,
+    __args: *const tuple_ValueNode_ptr_i32,
+) -> pair_5823 {
+    __try_key_extraction_impl_95fa(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_e15b(
+    __with_key: __tree_40f9___insert_range_unique_bcda_Lambda_1186,
+    __without_key: __tree_40f9___insert_range_unique_bcda_Lambda_1202,
+    __args: *const tuple_ValueNode_ptr_i32,
+) {
+    __try_key_extraction_impl_8bc6(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_u8_Lambda_Lambda_u8_ref_i32(
+    __with_key: __tree_cc9d___emplace_unique_u8_ref_i32_Lambda_1078,
+    __without_key: __tree_cc9d___emplace_unique_u8_ref_i32_Lambda_1090,
+    __args: *mut u8,
+    __args_4: *mut i32,
+) -> pair_970d {
+    __try_key_extraction_impl_u8_7f9a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_a51d(
+    __with_key: __hash_table_1832___emplace_unique_i32_ref_vector_u32_Lambda_792,
+    __without_key: __hash_table_1832___emplace_unique_i32_ref_vector_u32_Lambda_841,
+    __args: *const i32,
+    __args_4: *mut vector_u32,
+) -> pair_16bb {
+    __try_key_extraction_impl_u32_e360(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_989f(
+    __with_key: __hash_table_12b4___emplace_unique_1737_Lambda_792,
+    __without_key: __hash_table_12b4___emplace_unique_1737_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_08377,
+    __args_5: *mut tuple,
+) -> pair_6d4d {
+    __try_key_extraction_impl_u32_54cd(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_c6b8(
+    __with_key: __hash_table_1a49___emplace_unique_86d4_Lambda_792,
+    __without_key: __hash_table_1a49___emplace_unique_86d4_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_08377,
+    __args_5: *mut tuple,
+) -> pair_4a6c {
+    __try_key_extraction_impl_u32_6178(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_f639(
+    __with_key: __hash_table_1832___emplace_unique_e888_Lambda_792,
+    __without_key: __hash_table_1832___emplace_unique_e888_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_08377,
+    __args_5: *mut tuple,
+) -> pair_16bb {
+    __try_key_extraction_impl_u32_fa82(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_caca(
+    __with_key: __hash_table_12b4___emplace_unique_9390_Lambda_792,
+    __without_key: __hash_table_12b4___emplace_unique_9390_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_e6c8d,
+    __args_5: *mut tuple,
+) -> pair_6d4d {
+    __try_key_extraction_impl_u32_78ab(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_fa14(
+    __with_key: __hash_table_1832___emplace_unique_8b0a_Lambda_792,
+    __without_key: __hash_table_1832___emplace_unique_8b0a_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_e6c8d,
+    __args_5: *mut tuple,
+) -> pair_16bb {
+    __try_key_extraction_impl_u32_fb2b(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_6cad(
+    __with_key: __hash_table_6d31___emplace_unique_6f86_Lambda_792,
+    __without_key: __hash_table_6d31___emplace_unique_6f86_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_e6c8d,
+    __args_5: *mut tuple,
+) -> pair_6d7b {
+    __try_key_extraction_impl_u32_04d2(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_823b(
+    __with_key: __hash_table_b91f___emplace_unique_u32_ref_a4a6_Lambda_792,
+    __without_key: __hash_table_b91f___emplace_unique_u32_ref_a4a6_Lambda_841,
+    __args: *const u32,
+    __args_4: *mut Handle_FixedUInt16Array,
+) -> pair_0056 {
+    __try_key_extraction_impl_u32_4600(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_Lambda_i32_ref(
+    __with_key: __hash_table_u32_hash_u32_9f31___emplace_unique_i32_ref_Lambda_792,
+    __without_key: __hash_table_u32_hash_u32_9f31___emplace_unique_i32_ref_Lambda_841,
+    __args: *mut i32,
+) -> pair_c2a6 {
+    __try_key_extraction_impl_u32_ef79(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_81e0(
+    __with_key: __hash_table_e274___emplace_unique_i32_usize_ptr_ref_Lambda_792,
+    __without_key: __hash_table_e274___emplace_unique_i32_usize_ptr_ref_Lambda_841,
+    __args: *mut i32,
+    __args_4: *mut *mut usize,
+) -> pair_02e9 {
+    __try_key_extraction_impl_u32_0c22(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __Cr___try_key_extraction_u32_Lambda_Lambda_pair_u32_u32_Lambda_Lambda_pair_u32_u32_ref_106_95275(
+    __with_key: __hash_table_6d31___emplace_unique_pair_u32_u32_Lambda_792,
+    __without_key: __hash_table_6d31___emplace_unique_pair_u32_u32_Lambda_841,
+    __args: *mut pair_u32_u32,
+) -> pair_6d7b {
+    __try_key_extraction_impl_u32_e521(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_Lambda_pair_u32_State(
+    __with_key: __hash_table_911c___emplace_unique_pair_u32_State_Lambda_792,
+    __without_key: __hash_table_911c___emplace_unique_pair_u32_State_Lambda_841,
+    __args: *mut pair_u32_State,
+) -> pair_d50d {
+    __try_key_extraction_impl_u32_2526(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_aad8(
+    __with_key: __hash_table_6f27___emplace_unique_pair_u32_VirtualObject_ptr_Lambda_792,
+    __without_key: __hash_table_6f27___emplace_unique_pair_u32_VirtualObject_ptr_Lambda_841,
+    __args: *mut pair_u32_VirtualObject_ptr,
+) -> pair_334a {
+    __try_key_extraction_impl_u32_ca48(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_67b7(
+    __with_key: __hash_table_6d31___emplace_unique_u32_ref_u32_ref_Lambda_792,
+    __without_key: __hash_table_6d31___emplace_unique_u32_ref_u32_ref_Lambda_841,
+    __args: *mut u32,
+    __args_4: *mut u32,
+) -> pair_6d7b {
+    __try_key_extraction_impl_u32_bedb(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_8688(
+    __with_key: __hash_table_b057___emplace_unique_u32_ref_BranchHint_ref_Lambda_792,
+    __without_key: __hash_table_b057___emplace_unique_u32_ref_BranchHint_ref_Lambda_841,
+    __args: *mut u32,
+    __args_4: *mut BranchHint,
+) -> pair_4902 {
+    __try_key_extraction_impl_u32_688f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_26de(
+    __with_key: __hash_table_44bf___emplace_unique_u32_ref_BranchHintMap_Lambda_792,
+    __without_key: __hash_table_44bf___emplace_unique_u32_ref_BranchHintMap_Lambda_841,
+    __args: *mut u32,
+    __args_4: *mut BranchHintMap,
+) -> pair_2a48 {
+    __try_key_extraction_impl_u32_83a8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_3791(
+    __with_key: __hash_table_12b4___emplace_unique_u32_ref_FunctionTypeFeedback_Lambda_792,
+    __without_key: __hash_table_12b4___emplace_unique_u32_ref_FunctionTypeFeedback_Lambda_841,
+    __args: *mut u32,
+    __args_4: *mut FunctionTypeFeedback,
+) -> pair_6d4d {
+    __try_key_extraction_impl_u32_43c9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_710f(
+    __with_key: __tree_d40f___emplace_unique_5881_Lambda_1078,
+    __without_key: __tree_d40f___emplace_unique_5881_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_08377,
+    __args_5: *mut tuple,
+) -> pair_b6e3 {
+    __try_key_extraction_impl_u32_9d4d(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_eb1c(
+    __with_key: __tree_6128___emplace_unique_f616_Lambda_1078,
+    __without_key: __tree_6128___emplace_unique_f616_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_08377,
+    __args_5: *mut tuple,
+) -> pair_a38b {
+    __try_key_extraction_impl_u32_3b51(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_7cbc(
+    __with_key: __tree_32b9___emplace_unique_5dc0_Lambda_1078,
+    __without_key: __tree_32b9___emplace_unique_5dc0_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_08377,
+    __args_5: *mut tuple,
+) -> pair_8699 {
+    __try_key_extraction_impl_u32_27ee(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_ac92(
+    __with_key: __tree_cf6a___emplace_unique_8064_Lambda_1078,
+    __without_key: __tree_cf6a___emplace_unique_8064_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_08377,
+    __args_5: *mut tuple,
+) -> __Cr_pair_3228_f3228 {
+    __try_key_extraction_impl_u32_7795(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_b896(
+    __with_key: __tree_1744___emplace_unique_10e3_Lambda_1078,
+    __without_key: __tree_1744___emplace_unique_10e3_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_08377,
+    __args_5: *mut __Cr_tuple_usize_ref_70780,
+) -> pair_0c75 {
+    __try_key_extraction_impl_u32_19f7(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_6506(
+    __with_key: __tree_a684___emplace_unique_e5ae_Lambda_1078,
+    __without_key: __tree_a684___emplace_unique_e5ae_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_e6c8d,
+    __args_5: *mut tuple,
+) -> pair_f83c {
+    __try_key_extraction_impl_u32_685d(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_c351(
+    __with_key: __tree_4d58___emplace_unique_7c99_Lambda_1078,
+    __without_key: __tree_4d58___emplace_unique_7c99_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_e6c8d,
+    __args_5: *mut tuple,
+) -> pair_8389 {
+    __try_key_extraction_impl_u32_d32c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_f428(
+    __with_key: __tree_f63c___emplace_unique_9fd9_Lambda_1078,
+    __without_key: __tree_f63c___emplace_unique_9fd9_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_u32_ref_e6c8d,
+    __args_5: *mut tuple,
+) -> pair_5830 {
+    __try_key_extraction_impl_u32_65fb(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_c6d8(
+    __with_key: __tree_3bfc___emplace_unique_u32_ref_845d_Lambda_1078,
+    __without_key: __tree_3bfc___emplace_unique_u32_ref_845d_Lambda_1090,
+    __args: *const u32,
+    __args_4: *const PersistentMap_Node_ptr_FieldInfo,
+) -> __Cr_pair_5efe_35efe {
+    __try_key_extraction_impl_u32_ba44(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __Cr___try_key_extraction_u32_Lambda_Lambda_u32_ref_Lambda_Lambda_u32_ref_106_cc459(
+    __with_key: __tree_u32_less_u32_allocator_u32___emplace_unique_u32_ref_Lambda_1078,
+    __without_key: __tree_u32_less_u32_allocator_u32___emplace_unique_u32_ref_Lambda_1090,
+    __args: *const u32,
+) -> pair_7414 {
+    __try_key_extraction_impl_u32_a91e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __Cr___try_key_extraction_u32_Lambda_Lambda_u32_ref_Lambda_Lambda_u32_ref_106_04386(
+    __with_key: __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_ref_Lambda_1078,
+    __without_key: __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_ref_Lambda_1090,
+    __args: *const u32,
+) -> pair_7414 {
+    __try_key_extraction_impl_u32_d30c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_Lambda_pair_u32_i32(
+    __with_key: __tree_f4a3___emplace_unique_pair_u32_i32_Lambda_1078,
+    __without_key: __tree_f4a3___emplace_unique_pair_u32_i32_Lambda_1090,
+    __args: *mut pair_u32_i32,
+) -> pair_3df1 {
+    __try_key_extraction_impl_u32_1634(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __Cr___try_key_extraction_u32_Lambda_Lambda_pair_u32_u32_Lambda_Lambda_pair_u32_u32_ref_106_12782(
+    __with_key: __tree_32b9___emplace_unique_pair_u32_u32_Lambda_1078,
+    __without_key: __tree_32b9___emplace_unique_pair_u32_u32_Lambda_1090,
+    __args: *mut pair_u32_u32,
+) -> pair_8699 {
+    __try_key_extraction_impl_u32_4a27(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_3b31(
+    __with_key: __tree_c4d6___emplace_unique_pair_u32_NameMap_Lambda_1078,
+    __without_key: __tree_c4d6___emplace_unique_pair_u32_NameMap_Lambda_1090,
+    __args: *mut pair_u32_NameMap,
+) -> pair_2539 {
+    __try_key_extraction_impl_u32_ad14(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_3217(
+    __with_key: __tree_ffef___emplace_unique_pair_u32_WireBytesRef_Lambda_1078,
+    __without_key: __tree_ffef___emplace_unique_pair_u32_WireBytesRef_Lambda_1090,
+    __args: *mut pair_u32_WireBytesRef,
+) -> pair_db64 {
+    __try_key_extraction_impl_u32_d145(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_1b4b(
+    __with_key: __tree_a684___emplace_unique_u32_ref_bool_ref_Lambda_1078,
+    __without_key: __tree_a684___emplace_unique_u32_ref_bool_ref_Lambda_1090,
+    __args: *mut u32,
+    __args_4: *mut bool,
+) -> pair_f83c {
+    __try_key_extraction_impl_u32_492c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_Lambda_u32_ref_u32(
+    __with_key: __tree_32b9___emplace_unique_u32_ref_u32_Lambda_1078,
+    __without_key: __tree_32b9___emplace_unique_u32_ref_u32_Lambda_1090,
+    __args: *mut u32,
+    __args_4: *mut u32,
+) -> pair_8699 {
+    __try_key_extraction_impl_u32_93e4(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_50fa(
+    __with_key: __tree_4d58___emplace_unique_u32_ref_8a1a_Lambda_1078,
+    __without_key: __tree_4d58___emplace_unique_u32_ref_8a1a_Lambda_1090,
+    __args: *mut u32,
+    __args_4: *mut Vector_InliningTree_ptr,
+) -> pair_8389 {
+    __try_key_extraction_impl_u32_90c9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_2aa4(
+    __with_key: __tree_4e81___emplace_unique_u32_ref_Zone_ptr_ref_Lambda_1078,
+    __without_key: __tree_4e81___emplace_unique_u32_ref_Zone_ptr_ref_Lambda_1090,
+    __args: *mut u32,
+    __args_4: *mut *mut Zone,
+) -> pair_af2b {
+    __try_key_extraction_impl_u32_d0ce(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_6bed(
+    __with_key: __tree_3bfc___emplace_unique_u32_ref_2b5d_Lambda_1078,
+    __without_key: __tree_3bfc___emplace_unique_u32_ref_2b5d_Lambda_1090,
+    __args: *mut u32,
+    __args_4: *mut PersistentMap_Node_ptr_FieldInfo,
+) -> __Cr_pair_5efe_35efe {
+    __try_key_extraction_impl_u32_eb46(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_982a(
+    __with_key: __tree_f9f2___emplace_unique_u32_ref_Uint32Constant_ptr_ref_Lambda_1078,
+    __without_key: __tree_f9f2___emplace_unique_u32_ref_Uint32Constant_ptr_ref_Lambda_1090,
+    __args: *mut u32,
+    __args_4: *mut *mut Uint32Constant,
+) -> pair_3c95 {
+    __try_key_extraction_impl_u32_676b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_40e4(
+    __with_key: __tree_dc5d___emplace_unique_u32_ref_CompilationPriority_Lambda_1078,
+    __without_key: __tree_dc5d___emplace_unique_u32_ref_CompilationPriority_Lambda_1090,
+    __args: *mut u32,
+    __args_4: *mut CompilationPriority,
+) -> pair_c924 {
+    __try_key_extraction_impl_u32_6cb0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_u32_Lambda_Lambda_u32(
+    __with_key: __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_Lambda_1078,
+    __without_key: __tree_u32_less_u32_ZoneAllocator_u32___emplace_unique_u32_Lambda_1090,
+    __args: *mut u32,
+) -> pair_7414 {
+    __try_key_extraction_impl_u32_f593(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_8fcf(
+    __with_key: __hash_table_00f3___emplace_unique_bafa_Lambda_792,
+    __without_key: __hash_table_00f3___emplace_unique_bafa_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_usize_ref,
+    __args_5: *mut tuple,
+) -> pair_39a2 {
+    __try_key_extraction_impl_usize_34e9(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_1b6d(
+    __with_key: __hash_table_c4d3___emplace_unique_ae62_Lambda_792,
+    __without_key: __hash_table_c4d3___emplace_unique_ae62_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_usize_ref,
+    __args_5: *mut tuple,
+) -> pair_e9ac {
+    __try_key_extraction_impl_usize_e21b(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_2934(
+    __with_key: __hash_table_7d97___emplace_unique_2923_Lambda_792,
+    __without_key: __hash_table_7d97___emplace_unique_2923_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_usize_ref,
+    __args_5: *mut tuple,
+) -> pair_f057 {
+    __try_key_extraction_impl_usize_23f6(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_4829(
+    __with_key: __hash_table_1382___emplace_unique_dc94_Lambda_792,
+    __without_key: __hash_table_1382___emplace_unique_dc94_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_usize_ref,
+    __args_5: *mut tuple,
+) -> pair_b7fa {
+    __try_key_extraction_impl_usize_a21c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_3da3(
+    __with_key: __hash_table_660f___emplace_unique_c658_Lambda_792,
+    __without_key: __hash_table_660f___emplace_unique_c658_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_usize_ref,
+    __args_5: *mut tuple,
+) -> pair_f0e0 {
+    __try_key_extraction_impl_usize_828e(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_5ebb(
+    __with_key: __hash_table_707d___emplace_unique_43e9_Lambda_792,
+    __without_key: __hash_table_707d___emplace_unique_43e9_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_usize_ref_25bb7,
+    __args_5: *mut tuple_Isolate_ptr_ref_f986,
+) -> pair_9387 {
+    __try_key_extraction_impl_usize_9ccb(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_f6a7(
+    __with_key: __hash_table_e94e___emplace_unique_usize_ref_void_ptr_ref_Lambda_792,
+    __without_key: __hash_table_e94e___emplace_unique_usize_ref_void_ptr_ref_Lambda_841,
+    __args: *const usize,
+    __args_4: *const *mut rt::c_void,
+) -> pair_b117 {
+    __try_key_extraction_impl_usize_e40d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_8418(
+    __with_key: __hash_table_5b26___emplace_unique_pair_const_usize_const_u8_ptr_Lambda_792,
+    __without_key: __hash_table_5b26___emplace_unique_pair_const_usize_const_u8_ptr_Lambda_841,
+    __args: *mut pair_const_usize_const_u8_ptr,
+) -> pair_4ce2 {
+    __try_key_extraction_impl_usize_f67a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_0f6c(
+    __with_key: __hash_table_ac36___emplace_unique_pair_const_usize_const_u16_ptr_Lambda_792,
+    __without_key: __hash_table_ac36___emplace_unique_pair_const_usize_const_u16_ptr_Lambda_841,
+    __args: *mut pair_const_usize_const_u16_ptr,
+) -> pair_6115 {
+    __try_key_extraction_impl_usize_4cc1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_5f4f(
+    __with_key: __hash_table_660f___emplace_unique_pair_usize_unique_ptr_i8_array_Lambda_792,
+    __without_key: __hash_table_660f___emplace_unique_pair_usize_unique_ptr_i8_array_Lambda_841,
+    __args: *mut pair_usize_unique_ptr_i8_array,
+) -> pair_f0e0 {
+    __try_key_extraction_impl_usize_4796(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_9d5a(
+    __with_key: __hash_table_6b60___emplace_unique_usize_ref_u32_Lambda_792,
+    __without_key: __hash_table_6b60___emplace_unique_usize_ref_u32_Lambda_841,
+    __args: *mut usize,
+    __args_4: *mut u32,
+) -> pair_67bc {
+    __try_key_extraction_impl_usize_8deb(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_0e23(
+    __with_key: __hash_table_0b07___emplace_unique_usize_u32_ref_Lambda_792,
+    __without_key: __hash_table_0b07___emplace_unique_usize_u32_ref_Lambda_841,
+    __args: *mut usize,
+    __args_4: *mut u32,
+) -> pair_67bc {
+    __try_key_extraction_impl_usize_38bd(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_Lambda_usize(
+    __with_key: __hash_table_usize_hash_usize_091a___emplace_unique_usize_Lambda_792,
+    __without_key: __hash_table_usize_hash_usize_091a___emplace_unique_usize_Lambda_841,
+    __args: *mut usize,
+) -> pair_0f5f {
+    __try_key_extraction_impl_usize_76db(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_b1a3(
+    __with_key: __tree_0adf___emplace_unique_9f58_Lambda_1078,
+    __without_key: __tree_0adf___emplace_unique_9f58_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_usize_ref,
+    __args_5: *mut tuple,
+) -> pair_4a1c {
+    __try_key_extraction_impl_usize_f47b(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_Lambda_usize_ref(
+    __with_key: __tree_usize_less_usize_allocator_usize___emplace_unique_usize_ref_Lambda_1078,
+    __without_key: __tree_usize_less_usize_allocator_usize___emplace_unique_usize_ref_Lambda_1090,
+    __args: *const usize,
+) -> pair_9877 {
+    __try_key_extraction_impl_usize_778c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_5b84(
+    __with_key: __tree_0e2a___emplace_unique_pair_const_usize_RangeStack_Lambda_1078,
+    __without_key: __tree_0e2a___emplace_unique_pair_const_usize_RangeStack_Lambda_1090,
+    __args: *mut pair_const_usize_RangeStack,
+) -> pair_3699 {
+    __try_key_extraction_impl_usize_55b0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_ef6a(
+    __with_key: __tree_a883___emplace_unique_pair_const_usize_WasmCodePointer_Lambda_1078,
+    __without_key: __tree_a883___emplace_unique_pair_const_usize_WasmCodePointer_Lambda_1090,
+    __args: *mut pair_const_usize_WasmCodePointer,
+) -> pair_5e46 {
+    __try_key_extraction_impl_usize_f8c3(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_f307(
+    __with_key: __tree_a9e4___emplace_unique_b5b3_Lambda_1078,
+    __without_key: __tree_a9e4___emplace_unique_b5b3_Lambda_1090,
+    __args: *mut pair_usize_6e67,
+) -> pair_bbf4 {
+    __try_key_extraction_impl_usize_90bf(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_9615(
+    __with_key: __tree_3988___emplace_unique_usize_ref_72c2_Lambda_1078,
+    __without_key: __tree_3988___emplace_unique_usize_ref_72c2_Lambda_1090,
+    __args: *mut usize,
+    __args_4: *mut unique_ptr_AllocationNode,
+) -> pair_3833 {
+    __try_key_extraction_impl_usize_541c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_1634(
+    __with_key: __tree_e684___emplace_unique_usize_ref_usize_ref_Lambda_1078,
+    __without_key: __tree_e684___emplace_unique_usize_ref_usize_ref_Lambda_1090,
+    __args: *mut usize,
+    __args_4: *mut usize,
+) -> pair_b2c0 {
+    __try_key_extraction_impl_usize_452d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_d000(
+    __with_key: __tree_ca2a___emplace_unique_usize_ref_JitAllocation_Lambda_1078,
+    __without_key: __tree_ca2a___emplace_unique_usize_ref_JitAllocation_Lambda_1090,
+    __args: *mut usize,
+    __args_4: *mut ThreadIsolation_JitAllocation,
+) -> pair_6e68 {
+    __try_key_extraction_impl_usize_2c04(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_ed84(
+    __with_key: __tree_9fc5___emplace_unique_usize_ref_JitPage_ptr_ref_Lambda_1078,
+    __without_key: __tree_9fc5___emplace_unique_usize_ref_JitPage_ptr_ref_Lambda_1090,
+    __args: *mut usize,
+    __args_4: *mut *mut ThreadIsolation_JitPage,
+) -> pair_5b20 {
+    __try_key_extraction_impl_usize_90b5(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_4cde(
+    __with_key: __tree_733e___emplace_unique_usize_ref_7a63_Lambda_1078,
+    __without_key: __tree_733e___emplace_unique_usize_ref_7a63_Lambda_1090,
+    __args: *mut usize,
+    __args_4: *mut *mut Float64Constant,
+) -> pair_48cd {
+    __try_key_extraction_impl_usize_e406(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_65c5(
+    __with_key: __tree_7559___emplace_unique_usize_ref_HeapConstant_ptr_ref_Lambda_1078,
+    __without_key: __tree_7559___emplace_unique_usize_ref_HeapConstant_ptr_ref_Lambda_1090,
+    __args: *mut usize,
+    __args_4: *mut *mut HeapConstant,
+) -> pair_17c5 {
+    __try_key_extraction_impl_usize_72d7(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_af2c(
+    __with_key: __tree_dc92___emplace_unique_usize_ref_08e5_Lambda_1078,
+    __without_key: __tree_dc92___emplace_unique_usize_ref_08e5_Lambda_1090,
+    __args: *mut usize,
+    __args_4: *mut *mut HoleyFloat64Constant,
+) -> pair_7485 {
+    __try_key_extraction_impl_usize_4eac(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_5542(
+    __with_key: __tree_9fc5___emplace_unique_usize_JitPage_ptr_ref_Lambda_1078,
+    __without_key: __tree_9fc5___emplace_unique_usize_JitPage_ptr_ref_Lambda_1090,
+    __args: *mut usize,
+    __args_4: *mut *mut ThreadIsolation_JitPage,
+) -> pair_5b20 {
+    __try_key_extraction_impl_usize_1818(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_4d7d(
+    __with_key: __tree_ca2a___emplace_hint_unique_usize_ref_JitAllocation_ref_Lambda_1109,
+    __without_key: __tree_ca2a___emplace_hint_unique_usize_ref_JitAllocation_ref_Lambda_1122,
+    __args: *const usize,
+    __args_4: *mut ThreadIsolation_JitAllocation,
+) -> pair_6e68 {
+    __try_key_extraction_impl_usize_0362(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_9a20(
+    __with_key: __tree_4dd3___emplace_hint_unique_usize_unique_ptr_WasmCode_Lambda_1109,
+    __without_key: __tree_4dd3___emplace_hint_unique_usize_unique_ptr_WasmCode_Lambda_1122,
+    __args: *mut usize,
+    __args_4: *mut unique_ptr_WasmCode,
+) -> pair_a1fa {
+    __try_key_extraction_impl_usize_1ba8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_a93d(
+    __with_key: __tree_f2f9___emplace_hint_unique_usize_WasmCode_ptr_ref_Lambda_1109,
+    __without_key: __tree_f2f9___emplace_hint_unique_usize_WasmCode_ptr_ref_Lambda_1122,
+    __args: *mut usize,
+    __args_4: *mut *mut WasmCode,
+) -> pair_ade4 {
+    __try_key_extraction_impl_usize_6f39(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_usize_Lambda_5478(
+    __with_key: __tree_ca2a___insert_range_unique_192b_Lambda_1186,
+    __without_key: __tree_ca2a___insert_range_unique_192b_Lambda_1202,
+    __args: *mut pair_const_usize_JitAllocation,
+) {
+    __try_key_extraction_impl_usize_void_d554(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_f108(
+    __with_key: __tree_a276___emplace_unique_76fe_Lambda_1078,
+    __without_key: __tree_a276___emplace_unique_76fe_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_Isolate_ptr_ref_5cd55,
+    __args_5: *mut tuple,
+) -> pair_ff9a {
+    __try_key_extraction_impl_Isolate_ptr_be51(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_0635(
+    __with_key: __tree_c0e8___emplace_unique_2b65_Lambda_1078,
+    __without_key: __tree_c0e8___emplace_unique_2b65_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_Isolate_ptr_ref_5cd55,
+    __args_5: *mut tuple,
+) -> pair_ef69 {
+    __try_key_extraction_impl_Isolate_ptr_29ff(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_a92c(
+    __with_key: __tree_c0e8___emplace_unique_859f_Lambda_1078,
+    __without_key: __tree_c0e8___emplace_unique_859f_Lambda_1090,
+    __args: *mut pair_Isolate_ptr_3e0a,
+) -> pair_ef69 {
+    __try_key_extraction_impl_Isolate_ptr_bc4b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_4db6(
+    __with_key: __hash_table_4119___emplace_unique_TraceStateObserver_ptr_ref_Lambda_792,
+    __without_key: __hash_table_4119___emplace_unique_TraceStateObserver_ptr_ref_Lambda_841,
+    __args: *const *mut TracingController_TraceStateObserver,
+) -> pair_fbf0 {
+    __try_key_extraction_impl_5506(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_AddressRegion_992a(
+    __with_key: __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_ref_Lambda_1109,
+    __without_key: __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_ref_Lambda_1122,
+    __args: *const AddressRegion,
+) -> pair_069e {
+    __try_key_extraction_impl_AddressRegion_e4e0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_AddressRegion_f047(
+    __with_key: __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_Lambda_1109,
+    __without_key: __tree_AddressRegion_e6d1___emplace_hint_unique_AddressRegion_Lambda_1122,
+    __args: *mut AddressRegion,
+) -> pair_069e {
+    __try_key_extraction_impl_AddressRegion_fd8d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_JSDispatchHandle_6e2a(
+    __with_key: __hash_table_87dd___emplace_unique_67a1_Lambda_792,
+    __without_key: __hash_table_87dd___emplace_unique_67a1_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_JSDispatchHandle_ref,
+    __args_5: *mut tuple,
+) -> pair_5847 {
+    __try_key_extraction_impl_JSDispatchHandle_ce69(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_JSDispatchHandle_bf05(
+    __with_key: __hash_table_87dd___emplace_unique_29a6_Lambda_792,
+    __without_key: __hash_table_87dd___emplace_unique_29a6_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_JSDispatchHandle_ref,
+    __args_5: *mut __Cr_tuple_u32_ref_e6c8d,
+) -> pair_5847 {
+    __try_key_extraction_impl_JSDispatchHandle_7645(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ThreadId_Lambda_ccbb(
+    __with_key: __hash_table_cb22___emplace_unique_bcff_Lambda_792,
+    __without_key: __hash_table_cb22___emplace_unique_bcff_Lambda_841,
+    __args: *mut pair_ThreadId_66c4,
+) -> pair_37e1 {
+    __try_key_extraction_impl_ThreadId_2e54(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Vector_const_u32_41e0(
+    __with_key: __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_ref_Lambda_1078,
+    __without_key: __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_ref_Lambda_1090,
+    __args: *mut Vector_u32,
+    __args_4: *mut *mut Tree,
+) -> pair_b610 {
+    __try_key_extraction_impl_Vector_const_u32_c114(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Vector_const_u32_d906(
+    __with_key: __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_Lambda_1078,
+    __without_key: __tree_48ae___emplace_unique_Vector_u32_Tree_ptr_Lambda_1090,
+    __args: *mut Vector_u32,
+    __args_4: *mut *mut Tree,
+) -> pair_b610 {
+    __try_key_extraction_impl_Vector_const_u32_f6dc(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Vector_const_u32_65cc(
+    __with_key: __tree_48ae___insert_range_unique_ff2c_Lambda_1186,
+    __without_key: __tree_48ae___insert_range_unique_ff2c_Lambda_1202,
+    __args: *mut pair_const_Vector_const_u32_Tree_ptr,
+) {
+    __try_key_extraction_impl_Vector_const_u32_c583(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_2d96(
+    __with_key: __hash_table_c84c___emplace_unique_AllocationObserver_ptr_ref_Lambda_792,
+    __without_key: __hash_table_c84c___emplace_unique_AllocationObserver_ptr_ref_Lambda_841,
+    __args: *const *mut AllocationObserver,
+) -> pair_06ad {
+    __try_key_extraction_impl_84e9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_BasePage_ptr_b0e7(
+    __with_key: __hash_table_94d4___emplace_unique_BasePage_ptr_ref_8fee_Lambda_792,
+    __without_key: __hash_table_94d4___emplace_unique_BasePage_ptr_ref_8fee_Lambda_841,
+    __args: *mut *mut BasePage,
+    __args_4: *mut unique_ptr_4834,
+) -> pair_7737 {
+    __try_key_extraction_impl_BasePage_ptr_93f1(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_222f(
+    __with_key: __hash_table_03b9___emplace_unique_dae3_Lambda_792,
+    __without_key: __hash_table_03b9___emplace_unique_dae3_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Builtin_ref,
+    __args_5: *mut tuple,
+) -> pair_9e45 {
+    __try_key_extraction_impl_Builtin_4a09(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_f15b(
+    __with_key: __hash_table_1242___emplace_unique_dbb0_Lambda_792,
+    __without_key: __hash_table_1242___emplace_unique_dbb0_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Builtin_ref,
+    __args_5: *mut tuple,
+) -> pair_60c8 {
+    __try_key_extraction_impl_Builtin_cbba(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_72a2(
+    __with_key: __hash_table_9120___emplace_unique_Builtin_ref_CallProbability_ref_Lambda_792,
+    __without_key: __hash_table_9120___emplace_unique_Builtin_ref_CallProbability_ref_Lambda_841,
+    __args: *const Builtin,
+    __args_4: *mut CallProbability,
+) -> pair_132e {
+    __try_key_extraction_impl_Builtin_d997(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_d437(
+    __with_key: __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_81f3c,
+    __without_key: __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_841_c7de2,
+    __args: *const Builtin,
+) -> pair_1753 {
+    __try_key_extraction_impl_Builtin_a2c5(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_a6c1(
+    __with_key: __hash_table_1242___emplace_unique_Builtin_ref_i32_ref_Lambda_792,
+    __without_key: __hash_table_1242___emplace_unique_Builtin_ref_i32_ref_Lambda_841,
+    __args: *mut Builtin,
+    __args_4: *mut i32,
+) -> pair_60c8 {
+    __try_key_extraction_impl_Builtin_b4e4(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_b961(
+    __with_key: __hash_table_4976___emplace_unique_Builtin_ref_0501_Lambda_792,
+    __without_key: __hash_table_4976___emplace_unique_Builtin_ref_0501_Lambda_841,
+    __args: *mut Builtin,
+    __args_4: *mut unordered_map_i32_set_Builtin,
+) -> pair_e2ef {
+    __try_key_extraction_impl_Builtin_3d52(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_6c9b(
+    __with_key: __hash_table_1e0f___emplace_unique_Builtin_ref_CallProbabilities_Lambda_792,
+    __without_key: __hash_table_1e0f___emplace_unique_Builtin_ref_CallProbabilities_Lambda_841,
+    __args: *mut Builtin,
+    __args_4: *mut CallProbabilities,
+) -> pair_da69 {
+    __try_key_extraction_impl_Builtin_b58f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_fd35(
+    __with_key: __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_792,
+    __without_key: __hash_table_03b9___emplace_unique_Builtin_ref_Cluster_ptr_Lambda_841,
+    __args: *mut Builtin,
+    __args_4: *mut *mut Cluster,
+) -> pair_9e45 {
+    __try_key_extraction_impl_Builtin_8630(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_0504(
+    __with_key: __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_89f64,
+    __without_key: __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_841_d079e,
+    __args: *mut Builtin,
+) -> pair_1753 {
+    __try_key_extraction_impl_Builtin_e1f1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Builtin_Lambda_86dd(
+    __with_key: __tree_Builtin_262a___emplace_unique_Builtin_ref_Lambda_1078,
+    __without_key: __tree_Builtin_262a___emplace_unique_Builtin_ref_Lambda_1090,
+    __args: *mut Builtin,
+) -> pair_f0ff {
+    __try_key_extraction_impl_Builtin_6541(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_CodeEntry_ptr_da95(
+    __with_key: __hash_table_CodeEntry_ptr_0766___emplace_unique_CodeEntry_ptr_ref_Lambda_792,
+    __without_key: __hash_table_CodeEntry_ptr_0766___emplace_unique_CodeEntry_ptr_ref_Lambda_841,
+    __args: *const *mut CodeEntry,
+) -> pair_256c {
+    __try_key_extraction_impl_CodeEntry_ptr_5ca2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_a34e(
+    __with_key: __hash_table_2945___emplace_unique_e736_Lambda_792,
+    __without_key: __hash_table_2945___emplace_unique_e736_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_CodeEntryAndPosition_ref,
+    __args_5: *mut tuple,
+) -> pair_927e {
+    __try_key_extraction_impl_53cb(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_ElementsKind_a866(
+    __with_key: __tree_ElementsKind_2161___emplace_unique_ElementsKind_ref_Lambda_1078,
+    __without_key: __tree_ElementsKind_2161___emplace_unique_ElementsKind_ref_Lambda_1090,
+    __args: *const ElementsKind,
+) -> pair_1749 {
+    __try_key_extraction_impl_ElementsKind_386d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ElementsKind_a927(
+    __with_key: __tree_ElementsKind_2161___emplace_unique_ElementsKind_Lambda_1078,
+    __without_key: __tree_ElementsKind_2161___emplace_unique_ElementsKind_Lambda_1090,
+    __args: *mut ElementsKind,
+) -> pair_1749 {
+    __try_key_extraction_impl_ElementsKind_571b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ElementsKind_ccf8(
+    __with_key: __tree_ElementsKind_2161___insert_range_unique_fe66_Lambda_1186,
+    __without_key: __tree_ElementsKind_2161___insert_range_unique_fe66_Lambda_1202,
+    __args: *const ElementsKind,
+) {
+    __try_key_extraction_impl_ElementsKind_9650(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_0e23(
+    __with_key: __hash_table_203c___emplace_unique_eaa0_Lambda_792,
+    __without_key: __hash_table_203c___emplace_unique_eaa0_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Handle_HeapObject_ref,
+    __args_5: *mut tuple,
+) -> pair_bb54 {
+    __try_key_extraction_impl_0a19(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_b838(
+    __with_key: __hash_table_b25b___emplace_unique_Handle_HeapObject_ref_Lambda_792,
+    __without_key: __hash_table_b25b___emplace_unique_Handle_HeapObject_ref_Lambda_841,
+    __args: *const Handle_HeapObject,
+) -> pair_ab7c {
+    __try_key_extraction_impl_d3de(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Handle_Module_9204(
+    __with_key: __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_ref_Lambda_792,
+    __without_key: __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_ref_Lambda_841,
+    __args: *const Handle_Module,
+) -> pair_de84 {
+    __try_key_extraction_impl_Handle_Module_2a3c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Handle_Module_2a7d(
+    __with_key: __hash_table_e190___emplace_unique_6a23_Lambda_792,
+    __without_key: __hash_table_e190___emplace_unique_6a23_Lambda_841,
+    __args: *mut pair_0776,
+) -> pair_250c {
+    __try_key_extraction_impl_Handle_Module_edcf(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Handle_Module_934f(
+    __with_key: __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_Lambda_792,
+    __without_key: __hash_table_Handle_Module_e919___emplace_unique_Handle_Module_Lambda_841,
+    __args: *mut Handle_Module,
+) -> pair_de84 {
+    __try_key_extraction_impl_Handle_Module_881b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_b333(
+    __with_key: __tree_165f___emplace_unique_Handle_SourceTextModule_Lambda_1078,
+    __without_key: __tree_165f___emplace_unique_Handle_SourceTextModule_Lambda_1090,
+    __args: *mut Handle_SourceTextModule,
+) -> pair_028e {
+    __try_key_extraction_impl_2fee(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Handle_String__2b4e(
+    __with_key: __hash_table_Handle_String__5826___emplace_unique_Handle_String__ref_Lambda_792,
+    __without_key: __hash_table_Handle_String__5826___emplace_unique_Handle_String__ref_Lambda_841,
+    __args: *const Handle_String_,
+) -> pair_e2f2 {
+    __try_key_extraction_impl_Handle_String__e0bd(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Handle_String__ee56(
+    __with_key: __hash_table_Handle_String__624d___emplace_unique_Handle_String__ref_Lambda_792,
+    __without_key: __hash_table_Handle_String__624d___emplace_unique_Handle_String__ref_Lambda_841,
+    __args: *const Handle_String_,
+) -> pair_e2f2 {
+    __try_key_extraction_impl_Handle_String__fd91(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Handle_String__7dda(
+    __with_key: __hash_table_c9aa___emplace_unique_pair_Handle_String__Handle_Cell_Lambda_792,
+    __without_key: __hash_table_c9aa___emplace_unique_pair_Handle_String__Handle_Cell_Lambda_841,
+    __args: *mut pair_Handle_String__Handle_Cell,
+) -> pair_1627 {
+    __try_key_extraction_impl_Handle_String__36b3(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_InstanceType_fcb4(
+    __with_key: __hash_table_ef08___emplace_unique_9f47_Lambda_792,
+    __without_key: __hash_table_ef08___emplace_unique_9f47_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_InstanceType_ref_1225a,
+    __args_5: *mut tuple,
+) -> pair_4caf {
+    __try_key_extraction_impl_InstanceType_815e(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_InstanceType_dc2f(
+    __with_key: __hash_table_ef08___emplace_unique_ea02_Lambda_792,
+    __without_key: __hash_table_ef08___emplace_unique_ea02_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_InstanceType_ref_6dc79,
+    __args_5: *mut tuple,
+) -> pair_4caf {
+    __try_key_extraction_impl_InstanceType_1e97(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_2624(
+    __with_key: __hash_table_b4cd___emplace_unique_106c_Lambda_792,
+    __without_key: __hash_table_b4cd___emplace_unique_106c_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_Isolate_ptr_ref_e982f,
+    __args_5: *mut tuple,
+) -> pair_fd08 {
+    __try_key_extraction_impl_Isolate_ptr_4cd9(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_f7fc(
+    __with_key: __hash_table_a850___emplace_unique_3b45_Lambda_792,
+    __without_key: __hash_table_a850___emplace_unique_3b45_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_Isolate_ptr_ref_f22b8,
+    __args_5: *mut tuple,
+) -> pair_3e9f {
+    __try_key_extraction_impl_Isolate_ptr_e51c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_78b5(
+    __with_key: __hash_table_497d___emplace_unique_0dbc_Lambda_792,
+    __without_key: __hash_table_497d___emplace_unique_0dbc_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_Isolate_ptr_ref_f22b8,
+    __args_5: *mut tuple,
+) -> pair_3b3d {
+    __try_key_extraction_impl_Isolate_ptr_9c5d(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_988b(
+    __with_key: __hash_table_b4cd___emplace_unique_a951_Lambda_792,
+    __without_key: __hash_table_b4cd___emplace_unique_a951_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_Isolate_ptr_ref_f22b8,
+    __args_5: *mut tuple,
+) -> pair_fd08 {
+    __try_key_extraction_impl_Isolate_ptr_78d6(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_d0a7(
+    __with_key: __hash_table_a850___emplace_unique_Isolate_ptr_ref_71e6_Lambda_792,
+    __without_key: __hash_table_a850___emplace_unique_Isolate_ptr_ref_71e6_Lambda_841,
+    __args: *mut *mut Isolate,
+    __args_4: *mut unique_ptr_IsolateInfo,
+) -> pair_3e9f {
+    __try_key_extraction_impl_Isolate_ptr_909b(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_1b62(
+    __with_key: __hash_table_Isolate_ptr_f61a___emplace_unique_Isolate_ptr_ref_Lambda_792,
+    __without_key: __hash_table_Isolate_ptr_f61a___emplace_unique_Isolate_ptr_ref_Lambda_841,
+    __args: *const *mut Isolate,
+) -> pair_691b {
+    __try_key_extraction_impl_Isolate_ptr_7f3c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_8cd5(
+    __with_key: __tree_c97f___emplace_unique_6d43_Lambda_1078,
+    __without_key: __tree_c97f___emplace_unique_6d43_Lambda_1090,
+    __args: *const pair_const_Isolate_ptr_HeadAndTail,
+) -> pair_41f3 {
+    __try_key_extraction_impl_Isolate_ptr_f90c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Isolate_ptr_feac(
+    __with_key: __tree_c97f___emplace_unique_0668_Lambda_1078,
+    __without_key: __tree_c97f___emplace_unique_0668_Lambda_1090,
+    __args: *mut pair_const_Isolate_ptr_HeadAndTail,
+) -> pair_41f3 {
+    __try_key_extraction_impl_Isolate_ptr_4575(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Label_ptr_Lambda_3318(
+    __with_key: __tree_72db___emplace_unique_77b6_Lambda_1078,
+    __without_key: __tree_72db___emplace_unique_77b6_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Label_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_3c94 {
+    __try_key_extraction_impl_Label_ptr_58f3(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_MemoryChunk_ptr_8918(
+    __with_key: __hash_table_43eb___emplace_unique_cc8b_Lambda_792,
+    __without_key: __hash_table_43eb___emplace_unique_cc8b_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_MemoryChunk_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_6b87 {
+    __try_key_extraction_impl_MemoryChunk_ptr_e38e(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_MutablePage_ptr_aab9(
+    __with_key: __hash_table_2024___emplace_unique_7679_Lambda_792,
+    __without_key: __hash_table_2024___emplace_unique_7679_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_MutablePage_ptr_ref_78e7d,
+    __args_5: *mut tuple,
+) -> pair_1cd4 {
+    __try_key_extraction_impl_MutablePage_ptr_ec9c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_MutablePage_ptr_8ce3(
+    __with_key: __hash_table_6725___emplace_unique_697a_Lambda_792,
+    __without_key: __hash_table_6725___emplace_unique_697a_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_MutablePage_ptr_ref_d103a,
+    __args_5: *mut tuple,
+) -> pair_36b4 {
+    __try_key_extraction_impl_MutablePage_ptr_1a0d(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_RootIndex_Lambda_7ba2(
+    __with_key: __tree_10dd___emplace_unique_RootIndex_ref_39aa_Lambda_1078,
+    __without_key: __tree_10dd___emplace_unique_RootIndex_ref_39aa_Lambda_1090,
+    __args: *mut RootIndex,
+    __args_4: *mut *mut RootConstant,
+) -> pair_2d07 {
+    __try_key_extraction_impl_RootIndex_9da7(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Sample_ptr_7ed9(
+    __with_key: __hash_table_acd9___emplace_unique_Sample_ptr_unique_ptr_Sample_Lambda_792,
+    __without_key: __hash_table_acd9___emplace_unique_Sample_ptr_unique_ptr_Sample_Lambda_841,
+    __args: *mut *mut SamplingHeapProfiler_Sample,
+    __args_4: *mut unique_ptr_Sample,
+) -> pair_939f {
+    __try_key_extraction_impl_Sample_ptr_1766(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Scope_ptr_Lambda_e688(
+    __with_key: __hash_table_45ab___emplace_unique_Scope_ptr_ref_i32_ref_Lambda_792,
+    __without_key: __hash_table_45ab___emplace_unique_Scope_ptr_ref_i32_ref_Lambda_841,
+    __args: *mut *mut Scope,
+    __args_4: *mut i32,
+) -> pair_80ff {
+    __try_key_extraction_impl_Scope_ptr_4158(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Segment_Lambda_5270(
+    __with_key: __tree_Segment_c664___emplace_unique_Segment_ref_Lambda_1078,
+    __without_key: __tree_Segment_c664___emplace_unique_Segment_ref_Lambda_1090,
+    __args: *const SegmentedTable_f810_Segment,
+) -> pair_983c {
+    __try_key_extraction_impl_Segment_d91e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Segment_Lambda_30fc(
+    __with_key: __tree_Segment_7d6c___emplace_unique_Segment_ref_Lambda_1078,
+    __without_key: __tree_Segment_7d6c___emplace_unique_Segment_ref_Lambda_1090,
+    __args: *const SegmentedTable_63dc_Segment,
+) -> pair_4285 {
+    __try_key_extraction_impl_Segment_88a2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Segment_Lambda_a4ad(
+    __with_key: __tree_Segment_c8a3___emplace_unique_Segment_ref_Lambda_1078,
+    __without_key: __tree_Segment_c8a3___emplace_unique_Segment_ref_Lambda_1090,
+    __args: *const SegmentedTable_JSDispatchEntry_536870912_Segment,
+) -> pair_f2c3 {
+    __try_key_extraction_impl_Segment_bf8b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Segment_Lambda_4fa8(
+    __with_key: __tree_Segment_50b2___emplace_unique_Segment_ref_Lambda_1078,
+    __without_key: __tree_Segment_50b2___emplace_unique_Segment_ref_Lambda_1090,
+    __args: *const SegmentedTable_6649_Segment,
+) -> pair_c1be {
+    __try_key_extraction_impl_Segment_d923(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_FunctionSig_8b06(
+    __with_key: __hash_table_e5af___emplace_unique_FunctionSig_ref_db0f_Lambda_792,
+    __without_key: __hash_table_e5af___emplace_unique_FunctionSig_ref_db0f_Lambda_841,
+    __args: *const FunctionSig,
+    __args_4: *mut ModuleTypeIndex,
+) -> pair_25f2 {
+    __try_key_extraction_impl_FunctionSig_d642(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_39ba(
+    __with_key: __tree_16d0___emplace_unique_Tagged_AccessorPair_ref_Lambda_1078,
+    __without_key: __tree_16d0___emplace_unique_Tagged_AccessorPair_ref_Lambda_1090,
+    __args: *const Tagged_AccessorPair,
+) -> pair_3394 {
+    __try_key_extraction_impl_5734(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_3905(
+    __with_key: __hash_table_070f___emplace_unique_ae7c_Lambda_792,
+    __without_key: __hash_table_070f___emplace_unique_ae7c_Lambda_841,
+    __args: *mut pair_0cf4,
+) -> pair_d462 {
+    __try_key_extraction_impl_9e7e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_f497(
+    __with_key: __hash_table_070f___emplace_unique_6ca3_Lambda_792,
+    __without_key: __hash_table_070f___emplace_unique_6ca3_Lambda_841,
+    __args: *mut Tagged_EphemeronHashTable,
+    __args_4: *mut flat_hash_set_i32_Hash_i32_e113,
+) -> pair_d462 {
+    __try_key_extraction_impl_556d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_2330(
+    __with_key: __hash_table_1a95___emplace_unique_Tagged_HeapObject_ref_Lambda_792,
+    __without_key: __hash_table_1a95___emplace_unique_Tagged_HeapObject_ref_Lambda_841,
+    __args: *const Tagged_HeapObject,
+) -> pair_7e95 {
+    __try_key_extraction_impl_66cc(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_261b(
+    __with_key: __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_792_eabc4,
+    __without_key: __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_841_089f8,
+    __args: *const Tagged_HeapObject,
+) -> pair_7e95 {
+    __try_key_extraction_impl_0fb5(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_3239(
+    __with_key: __hash_table_6326___emplace_unique_903f_Lambda_792,
+    __without_key: __hash_table_6326___emplace_unique_903f_Lambda_841,
+    __args: *mut pair_b12d,
+) -> pair_bd12 {
+    __try_key_extraction_impl_bd3b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_692e(
+    __with_key: __hash_table_2529___emplace_unique_930c_Lambda_792,
+    __without_key: __hash_table_2529___emplace_unique_930c_Lambda_841,
+    __args: *mut Tagged_HeapObject,
+    __args_4: *mut Tagged_HeapObject,
+) -> pair_2700 {
+    __try_key_extraction_impl_070f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_e0ce(
+    __with_key: __hash_table_485b___emplace_unique_b303_Lambda_792,
+    __without_key: __hash_table_485b___emplace_unique_b303_Lambda_841,
+    __args: *mut Tagged_HeapObject,
+    __args_4: *mut V8HeapExplorer_NativeContextTagInfo,
+) -> pair_1fb2 {
+    __try_key_extraction_impl_9dd9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_27a9(
+    __with_key: __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_792_611c9,
+    __without_key: __Cr___hash_table_0965___emplace_unique_Tagged_HeapObject_ref_Lambda_841_e8c48,
+    __args: *mut Tagged_HeapObject,
+) -> pair_7e95 {
+    __try_key_extraction_impl_d823(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_6d3d(
+    __with_key: __hash_table_2a2a___emplace_unique_Tagged_HeapObject_i8_ptr_ref_Lambda_792,
+    __without_key: __hash_table_2a2a___emplace_unique_Tagged_HeapObject_i8_ptr_ref_Lambda_841,
+    __args: *mut Tagged_HeapObject,
+    __args_4: *mut *const i8,
+) -> pair_c171 {
+    __try_key_extraction_impl_7bcb(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_8d72(
+    __with_key: __hash_table_485b___emplace_unique_ac4c_Lambda_792,
+    __without_key: __hash_table_485b___emplace_unique_ac4c_Lambda_841,
+    __args: *mut Tagged_HeapObject,
+    __args_4: *mut V8HeapExplorer_NativeContextTagInfo,
+) -> pair_1fb2 {
+    __try_key_extraction_impl_0bb4(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_accc(
+    __with_key: __hash_table_485b___emplace_unique_3fa5_Lambda_792,
+    __without_key: __hash_table_485b___emplace_unique_3fa5_Lambda_841,
+    __args: *mut Tagged_JSPrototype,
+    __args_4: *mut V8HeapExplorer_NativeContextTagInfo,
+) -> pair_1fb2 {
+    __try_key_extraction_impl_102d(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Tagged_Map_83ea(
+    __with_key: __hash_table_bda6___emplace_unique_62b5_Lambda_792,
+    __without_key: __hash_table_bda6___emplace_unique_62b5_Lambda_841,
+    __args: *mut pair_Tagged_Map_JSObjectFieldStats,
+) -> pair_4cd1 {
+    __try_key_extraction_impl_Tagged_Map_13b7(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Tagged_Object_7511(
+    __with_key: __hash_table_Tagged_Object_07b9___emplace_unique_Tagged_Object_Lambda_792,
+    __without_key: __hash_table_Tagged_Object_07b9___emplace_unique_Tagged_Object_Lambda_841,
+    __args: *mut Tagged_Object,
+) -> pair_b85f {
+    __try_key_extraction_impl_Tagged_Object_1248(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Tagged_Smi_ba8a(
+    __with_key: __tree_4b89___emplace_unique_7402_Lambda_1078,
+    __without_key: __tree_4b89___emplace_unique_7402_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Tagged_Smi_ref,
+    __args_5: *mut tuple,
+) -> pair_f06c {
+    __try_key_extraction_impl_Tagged_Smi_f5e4(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Tagged_Smi_64d2(
+    __with_key: __tree_4b89___emplace_unique_Tagged_Smi_ref_u32_Lambda_1078,
+    __without_key: __tree_4b89___emplace_unique_Tagged_Smi_ref_u32_Lambda_1090,
+    __args: *mut Tagged_Smi,
+    __args_4: *mut u32,
+) -> pair_f06c {
+    __try_key_extraction_impl_Tagged_Smi_3644(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_335b(
+    __with_key: __hash_table_9cb6___emplace_unique_Tagged_SourceTextModule_ref_Lambda_792,
+    __without_key: __hash_table_9cb6___emplace_unique_Tagged_SourceTextModule_ref_Lambda_841,
+    __args: *const Tagged_SourceTextModule,
+) -> pair_b7e3 {
+    __try_key_extraction_impl_9c17(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Variable_ptr_7619(
+    __with_key: __tree_Variable_ptr_6773___emplace_unique_Variable_ptr_Lambda_1078,
+    __without_key: __tree_Variable_ptr_6773___emplace_unique_Variable_ptr_Lambda_1090,
+    __args: *mut *mut Variable,
+) -> pair_03a8 {
+    __try_key_extraction_impl_Variable_ptr_c53b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Zone_ptr_Lambda_7950(
+    __with_key: __tree_7884___emplace_unique_pair_Zone_ptr_usize_Lambda_1078,
+    __without_key: __tree_7884___emplace_unique_pair_Zone_ptr_usize_Lambda_1090,
+    __args: *mut pair_Zone_ptr_usize,
+) -> pair_1c08 {
+    __try_key_extraction_impl_Zone_ptr_8d5f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_2877(
+    __with_key: __tree_3773___emplace_unique_5bf6_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_5bf6_Lambda_1090,
+    __args: *mut *mut BinaryOperation,
+    __args_4: *mut *mut BinaryOperationSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_5a4a(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_7fe5(
+    __with_key: __tree_3773___emplace_unique_Block_ptr_ref_0d04_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_Block_ptr_ref_0d04_Lambda_1090,
+    __args: *mut *mut Block,
+    __args_4: *mut *mut BlockSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_677d(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_293a(
+    __with_key: __tree_3773___emplace_unique_8782_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_8782_Lambda_1090,
+    __args: *mut *mut CaseClause,
+    __args_4: *mut *mut CaseClauseSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_855f(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_00a3(
+    __with_key: __tree_3773___emplace_unique_ae31_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_ae31_Lambda_1090,
+    __args: *mut *mut Conditional,
+    __args_4: *mut *mut ConditionalSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_0604(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_3b10(
+    __with_key: __tree_3773___emplace_unique_77b6_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_77b6_Lambda_1090,
+    __args: *mut *mut ConditionalChain,
+    __args_4: *mut *mut ConditionalChainSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_78be(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_1dd7(
+    __with_key: __tree_3773___emplace_unique_4203_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_4203_Lambda_1090,
+    __args: *mut *mut Expression,
+    __args_4: *mut *mut ExpressionSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_e8a3(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_5826(
+    __with_key: __tree_3773___emplace_unique_883f_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_883f_Lambda_1090,
+    __args: *mut *mut FunctionLiteral,
+    __args_4: *mut *mut FunctionLiteralSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_2da6(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_192b(
+    __with_key: __tree_3773___emplace_unique_b287_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_b287_Lambda_1090,
+    __args: *mut *mut IfStatement,
+    __args_4: *mut *mut IfStatementSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_fdac(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_75c7(
+    __with_key: __tree_3773___emplace_unique_62d2_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_62d2_Lambda_1090,
+    __args: *mut *mut IterationStatement,
+    __args_4: *mut *mut IterationStatementSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_ea04(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_9ae6(
+    __with_key: __tree_3773___emplace_unique_3aff_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_3aff_Lambda_1090,
+    __args: *mut *mut JumpStatement,
+    __args_4: *mut *mut JumpStatementSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_733d(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_9274(
+    __with_key: __tree_3773___emplace_unique_a336_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_a336_Lambda_1090,
+    __args: *mut *mut NaryOperation,
+    __args_4: *mut *mut NaryOperationSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_3da3(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_00c9(
+    __with_key: __tree_3773___emplace_unique_Suspend_ptr_ref_30ca_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_Suspend_ptr_ref_30ca_Lambda_1090,
+    __args: *mut *mut Suspend,
+    __args_4: *mut *mut SuspendSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_4388(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_d3ab(
+    __with_key: __tree_3773___emplace_unique_8a05_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_8a05_Lambda_1090,
+    __args: *mut *mut SwitchStatement,
+    __args_4: *mut *mut SwitchStatementSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_1bc3(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_807b(
+    __with_key: __tree_3773___emplace_unique_Throw_ptr_ref_02a7_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_Throw_ptr_ref_02a7_Lambda_1090,
+    __args: *mut *mut Throw,
+    __args_4: *mut *mut ThrowSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_687f(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_2cd8(
+    __with_key: __tree_3773___emplace_unique_e425_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_e425_Lambda_1090,
+    __args: *mut *mut TryCatchStatement,
+    __args_4: *mut *mut TryCatchStatementSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_53e4(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ZoneObject_ptr_8758(
+    __with_key: __tree_3773___emplace_unique_c396_Lambda_1078,
+    __without_key: __tree_3773___emplace_unique_c396_Lambda_1090,
+    __args: *mut *mut TryFinallyStatement,
+    __args_4: *mut *mut TryFinallyStatementSourceRanges,
+) -> pair_2536 {
+    __try_key_extraction_impl_ZoneObject_ptr_ec7c(
+        *(&mut rt::zeroed!(__priority_tag_1) as *mut __priority_tag_1 as *mut __priority_tag_0),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_MoveKey_Lambda_484c(
+    __with_key: __tree_44a0___emplace_unique_pair_const_MoveKey_Dummy_Lambda_1078,
+    __without_key: __tree_44a0___emplace_unique_pair_const_MoveKey_Dummy_Lambda_1090,
+    __args: *mut pair_const_MoveKey_Dummy,
+) -> pair_3995 {
+    __try_key_extraction_impl_MoveKey_4253(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_MoveKey_Lambda_a789(
+    __with_key: __tree_6abb___emplace_unique_pair_const_MoveKey_usize_Lambda_1078,
+    __without_key: __tree_6abb___emplace_unique_pair_const_MoveKey_usize_Lambda_1090,
+    __args: *mut pair_const_MoveKey_usize,
+) -> pair_87d1 {
+    __try_key_extraction_impl_MoveKey_8262(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_MoveKey_Lambda_af62(
+    __with_key: __tree_44a0___emplace_unique_MoveKey_ref_Dummy_Lambda_1078,
+    __without_key: __tree_44a0___emplace_unique_MoveKey_ref_Dummy_Lambda_1090,
+    __args: *mut MoveKey,
+    __args_4: *mut MoveOptimizer_MigrateMoves_Dummy,
+) -> pair_3995 {
+    __try_key_extraction_impl_MoveKey_9114(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_MoveKey_Lambda_9353(
+    __with_key: __tree_6abb___emplace_unique_MoveKey_ref_i32_Lambda_1078,
+    __without_key: __tree_6abb___emplace_unique_MoveKey_ref_i32_Lambda_1090,
+    __args: *mut MoveKey,
+    __args_4: *mut i32,
+) -> pair_87d1 {
+    __try_key_extraction_impl_MoveKey_9527(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_BasicBlock_ptr_f903(
+    __with_key: __tree_a94c___emplace_unique_73f9_Lambda_1078,
+    __without_key: __tree_a94c___emplace_unique_73f9_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_BasicBlock_ptr_ref_9716d,
+    __args_5: *mut tuple,
+) -> pair_00cb {
+    __try_key_extraction_impl_BasicBlock_ptr_2536(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Impl_ptr_Lambda_672b(
+    __with_key: __tree_5517___emplace_unique_a45e_Lambda_1078,
+    __without_key: __tree_5517___emplace_unique_a45e_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Impl_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_d089 {
+    __try_key_extraction_impl_Impl_ptr_b552(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Impl_ptr_Lambda_3326(
+    __with_key: __tree_4858___emplace_unique_39ec_Lambda_1078,
+    __without_key: __tree_4858___emplace_unique_39ec_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Impl_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_38a5 {
+    __try_key_extraction_impl_Impl_ptr_f3b6(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Impl_ptr_Lambda_1c19(
+    __with_key: __tree_Impl_ptr_1fa0___emplace_unique_Impl_ptr_ref_Lambda_1078,
+    __without_key: __tree_Impl_ptr_1fa0___emplace_unique_Impl_ptr_ref_Lambda_1090,
+    __args: *const *mut CodeAssemblerVariable_Impl,
+) -> pair_f9ca {
+    __try_key_extraction_impl_Impl_ptr_40d1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_FeedbackSource_296e(
+    __with_key: __hash_table_789d___emplace_unique_e79d_Lambda_792,
+    __without_key: __hash_table_789d___emplace_unique_e79d_Lambda_841,
+    __args: *mut pair_cfb2,
+) -> pair_6ae5 {
+    __try_key_extraction_impl_FeedbackSource_0142(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_HeapObjectRef_5e0c(
+    __with_key: __tree_c811___emplace_unique_9907_Lambda_1078,
+    __without_key: __tree_c811___emplace_unique_9907_Lambda_1090,
+    __args: *mut HeapObjectRef,
+    __args_4: *mut *mut HeapConstant,
+) -> pair_4ae2 {
+    __try_key_extraction_impl_HeapObjectRef_069b(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_HeapObjectRef_f814(
+    __with_key: __tree_533d___emplace_unique_8082_Lambda_1078,
+    __without_key: __tree_533d___emplace_unique_8082_Lambda_1090,
+    __args: *mut HeapObjectRef,
+    __args_4: *mut *mut TrustedConstant,
+) -> pair_4601 {
+    __try_key_extraction_impl_HeapObjectRef_8433(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_05eb(
+    __with_key: __tree_7bd4___emplace_unique_90a4_Lambda_1078,
+    __without_key: __tree_7bd4___emplace_unique_90a4_Lambda_1090,
+    __args: *mut pair_25c0,
+) -> pair_82b9 {
+    __try_key_extraction_impl_4ed2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_b129(
+    __with_key: __tree_22e9___emplace_unique_9976_Lambda_1078,
+    __without_key: __tree_22e9___emplace_unique_9976_Lambda_1090,
+    __args: *const pair_1e97,
+) -> pair_abfa {
+    __try_key_extraction_impl_a4b6(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_48a3(
+    __with_key: __tree_22e9___emplace_unique_1746_Lambda_1078,
+    __without_key: __tree_22e9___emplace_unique_1746_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_InstructionOperand_ref,
+    __args_5: *mut tuple,
+) -> pair_abfa {
+    __try_key_extraction_impl_b22f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_89f7(
+    __with_key: __tree_d3a8___emplace_unique_InstructionOperand_ref_Lambda_1078,
+    __without_key: __tree_d3a8___emplace_unique_InstructionOperand_ref_Lambda_1090,
+    __args: *const InstructionOperand,
+) -> pair_5285 {
+    __try_key_extraction_impl_4879(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_c80d(
+    __with_key: __tree_766f___emplace_unique_pair_InstructionOperand_i32_Lambda_1078,
+    __without_key: __tree_766f___emplace_unique_pair_InstructionOperand_i32_Lambda_1090,
+    __args: *mut pair_InstructionOperand_i32,
+) -> pair_eb63 {
+    __try_key_extraction_impl_c0a8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_4efb(
+    __with_key: __tree_22e9___emplace_unique_028f_Lambda_1078,
+    __without_key: __tree_22e9___emplace_unique_028f_Lambda_1090,
+    __args: *mut pair_4378,
+) -> pair_abfa {
+    __try_key_extraction_impl_2856(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_875f(
+    __with_key: __tree_22e9___emplace_unique_b9f9_Lambda_1078,
+    __without_key: __tree_22e9___emplace_unique_b9f9_Lambda_1090,
+    __args: *mut pair_ca6b,
+) -> pair_abfa {
+    __try_key_extraction_impl_a49a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_4a3f(
+    __with_key: __tree_22e9___emplace_unique_0f31_Lambda_1078,
+    __without_key: __tree_22e9___emplace_unique_0f31_Lambda_1090,
+    __args: *mut pair_7e41,
+) -> pair_abfa {
+    __try_key_extraction_impl_5c6f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_d147(
+    __with_key: __tree_22e9___insert_range_unique_cc9b_Lambda_1186,
+    __without_key: __tree_22e9___insert_range_unique_cc9b_Lambda_1202,
+    __args: *const pair_1e97,
+) {
+    __try_key_extraction_impl_41ec(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_fbfd(
+    __with_key: __tree_d3a8___insert_range_unique_cb77_Lambda_1186,
+    __without_key: __tree_d3a8___insert_range_unique_cb77_Lambda_1202,
+    __args: *const InstructionOperand,
+) {
+    __try_key_extraction_impl_930e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_Candidate_Lambda_ee12(
+    __with_key: __tree_Candidate_5708___emplace_unique_Candidate_ref_Lambda_1078,
+    __without_key: __tree_Candidate_5708___emplace_unique_Candidate_ref_Lambda_1090,
+    __args: *const JSInliningHeuristic_Candidate,
+) -> pair_76e5 {
+    __try_key_extraction_impl_Candidate_41e1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_MapRef_Lambda_79cb(
+    __with_key: __tree_60ba___emplace_unique_f79f_Lambda_1078,
+    __without_key: __tree_60ba___emplace_unique_f79f_Lambda_1090,
+    __args: *mut pair_const_MapRef_ZoneVector_MapRef,
+) -> pair_0b5c {
+    __try_key_extraction_impl_MapRef_9281(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_64d3(
+    __with_key: __hash_table_6669___emplace_unique_3547_Lambda_792,
+    __without_key: __hash_table_6669___emplace_unique_3547_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Node_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_78d7 {
+    __try_key_extraction_impl_Node_ptr_c3a0(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_74c7(
+    __with_key: __hash_table_327a___emplace_unique_238c_Lambda_792,
+    __without_key: __hash_table_327a___emplace_unique_238c_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Node_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_9755 {
+    __try_key_extraction_impl_Node_ptr_590a(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_001a(
+    __with_key: __hash_table_e1fc___emplace_unique_Node_ptr_ref_ZoneVector_Node_ptr_Lambda_792,
+    __without_key: __hash_table_e1fc___emplace_unique_Node_ptr_ref_ZoneVector_Node_ptr_Lambda_841,
+    __args: *mut *mut Node,
+    __args_4: *mut internal_ZoneVector_Node_ptr_45226,
+) -> pair_560d {
+    __try_key_extraction_impl_Node_ptr_6d18(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_Lambda_Node_ptr(
+    __with_key: __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_Lambda_792,
+    __without_key: __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_Lambda_841,
+    __args: *mut *mut Node,
+) -> pair_d675 {
+    __try_key_extraction_impl_Node_ptr_ab95(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_189b(
+    __with_key: __hash_table_Node_ptr_5837___emplace_unique_Node_ptr_ref_Lambda_792,
+    __without_key: __hash_table_Node_ptr_5837___emplace_unique_Node_ptr_ref_Lambda_841,
+    __args: *const *mut Node,
+) -> pair_d675 {
+    __try_key_extraction_impl_Node_ptr_a648(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_e301(
+    __with_key: __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_ref_Lambda_792,
+    __without_key: __hash_table_Node_ptr_1960___emplace_unique_Node_ptr_ref_Lambda_841,
+    __args: *const *mut Node,
+) -> pair_d675 {
+    __try_key_extraction_impl_Node_ptr_9d53(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_e703(
+    __with_key: __hash_table_Node_ptr_ad7a___emplace_unique_Node_ptr_ref_Lambda_792,
+    __without_key: __hash_table_Node_ptr_ad7a___emplace_unique_Node_ptr_ref_Lambda_841,
+    __args: *const *mut Node,
+) -> pair_d675 {
+    __try_key_extraction_impl_Node_ptr_1015(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_b402(
+    __with_key: __tree_d801___emplace_unique_10c2_Lambda_1078,
+    __without_key: __tree_d801___emplace_unique_10c2_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Node_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_48df {
+    __try_key_extraction_impl_Node_ptr_96f3(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_2b3f(
+    __with_key: __tree_52ea___emplace_unique_e2f4_Lambda_1078,
+    __without_key: __tree_52ea___emplace_unique_e2f4_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Node_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_145a {
+    __try_key_extraction_impl_Node_ptr_9d1c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_e2d8(
+    __with_key: __tree_d801___emplace_unique_c50d_Lambda_1078,
+    __without_key: __tree_d801___emplace_unique_c50d_Lambda_1090,
+    __args: *mut pair_Node_ptr_ZoneCompactSet_MapRef,
+) -> pair_48df {
+    __try_key_extraction_impl_Node_ptr_50bc(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_2d28(
+    __with_key: __tree_52ea___emplace_unique_pair_Node_ptr_FieldInfo_Lambda_1078,
+    __without_key: __tree_52ea___emplace_unique_pair_Node_ptr_FieldInfo_Lambda_1090,
+    __args: *mut __Cr_pair_Node_ptr_FieldInfo_6e49c,
+) -> pair_145a {
+    __try_key_extraction_impl_Node_ptr_b561(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_1dff(
+    __with_key: __tree_d801___emplace_unique_a2c8_Lambda_1078,
+    __without_key: __tree_d801___emplace_unique_a2c8_Lambda_1090,
+    __args: *mut pair_const_Node_ptr_89b7,
+) -> pair_48df {
+    __try_key_extraction_impl_Node_ptr_d6c9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_f032(
+    __with_key: __tree_60fd___emplace_unique_4ba7_Lambda_1078,
+    __without_key: __tree_60fd___emplace_unique_4ba7_Lambda_1090,
+    __args: *mut pair_const_Node_ptr_e8ba,
+) -> pair_001d {
+    __try_key_extraction_impl_Node_ptr_bce1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_ebda(
+    __with_key: __tree_52ea___emplace_unique_f63e_Lambda_1078,
+    __without_key: __tree_52ea___emplace_unique_f63e_Lambda_1090,
+    __args: *mut __Cr_pair_const_Node_ptr_FieldInfo_6db4b,
+) -> pair_145a {
+    __try_key_extraction_impl_Node_ptr_d5e3(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_0f6f(
+    __with_key: __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1078_39b39,
+    __without_key: __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1090_b2c49,
+    __args: *mut *mut Node,
+    __args_4: *mut CsaLoadElimination_FieldInfo,
+) -> pair_e22d {
+    __try_key_extraction_impl_Node_ptr_8dab(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_3607(
+    __with_key: __tree_6b46___emplace_unique_Node_ptr_ref_2044_Lambda_1078,
+    __without_key: __tree_6b46___emplace_unique_Node_ptr_ref_2044_Lambda_1090,
+    __args: *mut *mut Node,
+    __args_4: *mut PersistentMap_Node_ptr_FieldInfo,
+) -> pair_a073 {
+    __try_key_extraction_impl_Node_ptr_d850(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_0137(
+    __with_key: __tree_1115___emplace_unique_Node_ptr_ref_8d20_Lambda_1078,
+    __without_key: __tree_1115___emplace_unique_Node_ptr_ref_8d20_Lambda_1090,
+    __args: *mut *mut Node,
+    __args_4: *mut WasmLoadElimination_FieldOrElementValue,
+) -> pair_0a81 {
+    __try_key_extraction_impl_Node_ptr_19e9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_2d93(
+    __with_key: __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1078_4ecd0,
+    __without_key: __Cr___tree_b651___emplace_unique_Node_ptr_ref_FieldInfo_ref_Lambda_1090_beea2,
+    __args: *const *mut Node,
+    __args_4: *const CsaLoadElimination_FieldInfo,
+) -> pair_e22d {
+    __try_key_extraction_impl_Node_ptr_51cc(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_4317(
+    __with_key: __tree_6b46___emplace_unique_Node_ptr_ref_3f03_Lambda_1078,
+    __without_key: __tree_6b46___emplace_unique_Node_ptr_ref_3f03_Lambda_1090,
+    __args: *const *mut Node,
+    __args_4: *const PersistentMap_Node_ptr_FieldInfo,
+) -> pair_a073 {
+    __try_key_extraction_impl_Node_ptr_4286(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_9c6e(
+    __with_key: __tree_1115___emplace_unique_Node_ptr_ref_76c3_Lambda_1078,
+    __without_key: __tree_1115___emplace_unique_Node_ptr_ref_76c3_Lambda_1090,
+    __args: *const *mut Node,
+    __args_4: *const WasmLoadElimination_FieldOrElementValue,
+) -> pair_0a81 {
+    __try_key_extraction_impl_Node_ptr_a794(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_9151(
+    __with_key: __tree_Node_ptr_7bf9___emplace_unique_Node_ptr_ref_Lambda_1078,
+    __without_key: __tree_Node_ptr_7bf9___emplace_unique_Node_ptr_ref_Lambda_1090,
+    __args: *const *mut Node,
+) -> pair_ac44 {
+    __try_key_extraction_impl_Node_ptr_8de6(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Node_ptr_Lambda_22de(
+    __with_key: __tree_Node_ptr_f7d2___emplace_unique_Node_ptr_ref_Lambda_1078,
+    __without_key: __tree_Node_ptr_f7d2___emplace_unique_Node_ptr_ref_Lambda_1090,
+    __args: *const *mut Node,
+) -> pair_ac44 {
+    __try_key_extraction_impl_Node_ptr_56e3(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_c385(
+    __with_key: __hash_table_4784___emplace_unique_3420_Lambda_792,
+    __without_key: __hash_table_4784___emplace_unique_3420_Lambda_841,
+    __args: *mut pair_454e,
+) -> pair_b398 {
+    __try_key_extraction_impl_bf4a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_RpoNumber_Lambda_cf8c(
+    __with_key: __hash_table_5e05___emplace_unique_78c3_Lambda_792,
+    __without_key: __hash_table_5e05___emplace_unique_78c3_Lambda_841,
+    __args: *mut pair_const_RpoNumber_2ac4,
+) -> pair_e935 {
+    __try_key_extraction_impl_RpoNumber_1145(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_RpoNumber_Lambda_6e24(
+    __with_key: __tree_e066___emplace_unique_9b00_Lambda_1078,
+    __without_key: __tree_e066___emplace_unique_9b00_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_RpoNumber_ref_3ef85,
+    __args_5: *mut tuple,
+) -> pair_7a26 {
+    __try_key_extraction_impl_RpoNumber_bc05(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_RpoNumber_Lambda_1373(
+    __with_key: __tree_dd27___emplace_unique_2f2c_Lambda_1078,
+    __without_key: __tree_dd27___emplace_unique_2f2c_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_RpoNumber_ref_3ef85,
+    __args_5: *mut tuple,
+) -> pair_4cee {
+    __try_key_extraction_impl_RpoNumber_92a0(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_RpoNumber_Lambda_9d64(
+    __with_key: __tree_e066___emplace_unique_7308_Lambda_1078,
+    __without_key: __tree_e066___emplace_unique_7308_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_RpoNumber_ref_d1976,
+    __args_5: *mut tuple,
+) -> pair_7a26 {
+    __try_key_extraction_impl_RpoNumber_07ac(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_RpoNumber_Lambda_d8eb(
+    __with_key: __tree_RpoNumber_b1c7___emplace_unique_RpoNumber_ref_Lambda_1078,
+    __without_key: __tree_RpoNumber_b1c7___emplace_unique_RpoNumber_ref_Lambda_1090,
+    __args: *const RpoNumber,
+) -> pair_4eb5 {
+    __try_key_extraction_impl_RpoNumber_b32a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_RpoNumber_Lambda_8656(
+    __with_key: __tree_RpoNumber_ec60___emplace_unique_RpoNumber_Lambda_1078,
+    __without_key: __tree_RpoNumber_ec60___emplace_unique_RpoNumber_Lambda_1090,
+    __args: *mut RpoNumber,
+) -> pair_4eb5 {
+    __try_key_extraction_impl_RpoNumber_47c8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ea98(
+    __with_key: __tree_dd07___emplace_unique_97df_Lambda_1078,
+    __without_key: __tree_dd07___emplace_unique_97df_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_TopLevelLiveRange_ptr_ref,
+    __args_5: *mut __Cr_tuple_i32_ref_7cb02,
+) -> pair_0374 {
+    __try_key_extraction_impl_feff(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_8e09(
+    __with_key: __tree_b74c___emplace_unique_218d_Lambda_1078,
+    __without_key: __tree_b74c___emplace_unique_218d_Lambda_1090,
+    __args: *mut pair_d755,
+) -> pair_0288 {
+    __try_key_extraction_impl_f36b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_f54d(
+    __with_key: __tree_dd07___emplace_unique_4c3b_Lambda_1078,
+    __without_key: __tree_dd07___emplace_unique_4c3b_Lambda_1090,
+    __args: *mut pair_const_TopLevelLiveRange_ptr_Vote,
+) -> pair_0374 {
+    __try_key_extraction_impl_8127(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_2526(
+    __with_key: __tree_d122___emplace_unique_1260_Lambda_1078,
+    __without_key: __tree_d122___emplace_unique_1260_Lambda_1090,
+    __args: *mut pair_const_TopLevelLiveRange_ptr_i32,
+) -> pair_71a1 {
+    __try_key_extraction_impl_5e0b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_9211(
+    __with_key: __tree_b74c___emplace_unique_TopLevelLiveRange_ptr_ref_Dummy_Lambda_1078,
+    __without_key: __tree_b74c___emplace_unique_TopLevelLiveRange_ptr_ref_Dummy_Lambda_1090,
+    __args: *mut *mut TopLevelLiveRange,
+    __args_4: *mut LinearScanAllocator_ChooseOneOfTwoPredecessorStates_Dummy,
+) -> pair_0288 {
+    __try_key_extraction_impl_8391(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_b0ed(
+    __with_key: __tree_ad24___emplace_unique_4fc4_Lambda_1078,
+    __without_key: __tree_ad24___emplace_unique_4fc4_Lambda_1090,
+    __args: *mut *mut TopLevelLiveRange,
+    __args_4: *mut *mut AllocatedOperand,
+) -> pair_3e89 {
+    __try_key_extraction_impl_d4ad(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_f0ec(
+    __with_key: __tree_d122___emplace_unique_TopLevelLiveRange_ptr_i32_Lambda_1078,
+    __without_key: __tree_d122___emplace_unique_TopLevelLiveRange_ptr_i32_Lambda_1090,
+    __args: *mut *mut TopLevelLiveRange,
+    __args_4: *mut i32,
+) -> pair_71a1 {
+    __try_key_extraction_impl_17f6(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_bee1(
+    __with_key: __tree_d122___emplace_unique_adc8_Lambda_1078,
+    __without_key: __tree_d122___emplace_unique_adc8_Lambda_1090,
+    __args: *const *mut TopLevelLiveRange,
+    __args_4: *mut i32,
+) -> pair_71a1 {
+    __try_key_extraction_impl_a86b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Variable_Lambda_77ed(
+    __with_key: __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1078_b6845,
+    __without_key: __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1090_6a1aa,
+    __args: *const crate::src::compiler::escape_analysis::Variable,
+    __args_4: *const *mut Node,
+) -> pair_b29e {
+    __try_key_extraction_impl_Variable_0ab9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Variable_Lambda_0328(
+    __with_key: __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1078_f1243,
+    __without_key: __Cr___tree_af6c___emplace_unique_Variable_ref_Node_ptr_ref_Lambda_1090_ac88a,
+    __args: *mut crate::src::compiler::escape_analysis::Variable,
+    __args_4: *mut *mut Node,
+) -> pair_b29e {
+    __try_key_extraction_impl_Variable_9da1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_c9be(
+    __with_key: __hash_table_fd5f___emplace_unique_f5af_Lambda_792,
+    __without_key: __hash_table_fd5f___emplace_unique_f5af_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_OpIndex_ref_edc3d,
+    __args_5: *mut tuple,
+) -> pair_f2f5 {
+    __try_key_extraction_impl_OpIndex_be26(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_bb07(
+    __with_key: __hash_table_d854___emplace_unique_9d89_Lambda_792,
+    __without_key: __hash_table_d854___emplace_unique_9d89_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_OpIndex_ref_4861b,
+    __args_5: *mut tuple,
+) -> pair_351e {
+    __try_key_extraction_impl_OpIndex_bb4c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_52d9(
+    __with_key: __hash_table_1199___emplace_unique_OpIndex_ref_d04f_Lambda_792,
+    __without_key: __hash_table_1199___emplace_unique_OpIndex_ref_d04f_Lambda_841,
+    __args: *const OpIndex,
+    __args_4: *mut ZoneVector_PackNode_ptr,
+) -> pair_2b02 {
+    __try_key_extraction_impl_OpIndex_8fa5(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_1af9(
+    __with_key: __hash_table_8204___emplace_unique_OpIndex_ref_f78b_Lambda_792,
+    __without_key: __hash_table_8204___emplace_unique_OpIndex_ref_f78b_Lambda_841,
+    __args: *const OpIndex,
+    __args_4: *mut ZoneVector_ShufflePackNode_ptr,
+) -> pair_fd0b {
+    __try_key_extraction_impl_OpIndex_686a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_9409(
+    __with_key: __hash_table_OpIndex_66dc___emplace_unique_OpIndex_ref_Lambda_792,
+    __without_key: __hash_table_OpIndex_66dc___emplace_unique_OpIndex_ref_Lambda_841,
+    __args: *const OpIndex,
+) -> pair_e0b7 {
+    __try_key_extraction_impl_OpIndex_4853(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_bd7c(
+    __with_key: __hash_table_212d___emplace_unique_pair_const_OpIndex_BaseData_Lambda_792,
+    __without_key: __hash_table_212d___emplace_unique_pair_const_OpIndex_BaseData_Lambda_841,
+    __args: *mut __Cr_pair_const_OpIndex_BaseData_6c8c3,
+) -> pair_acab {
+    __try_key_extraction_impl_OpIndex_6d51(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_65c8(
+    __with_key: __hash_table_1199___emplace_unique_OpIndex_ref_3fde_Lambda_792,
+    __without_key: __hash_table_1199___emplace_unique_OpIndex_ref_3fde_Lambda_841,
+    __args: *mut OpIndex,
+    __args_4: *mut ZoneVector_PackNode_ptr,
+) -> pair_2b02 {
+    __try_key_extraction_impl_OpIndex_b162(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_9ced(
+    __with_key: __hash_table_8204___emplace_unique_OpIndex_ref_3612_Lambda_792,
+    __without_key: __hash_table_8204___emplace_unique_OpIndex_ref_3612_Lambda_841,
+    __args: *mut OpIndex,
+    __args_4: *mut ZoneVector_ShufflePackNode_ptr,
+) -> pair_fd0b {
+    __try_key_extraction_impl_OpIndex_0d87(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_5e44(
+    __with_key: __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_ref_Lambda_1078,
+    __without_key: __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_ref_Lambda_1090,
+    __args: *const pair_const_OpIndex_OpIndex,
+) -> pair_c4ed {
+    __try_key_extraction_impl_OpIndex_c89b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_8f83(
+    __with_key: __tree_e08b___emplace_unique_f21e_Lambda_1078,
+    __without_key: __tree_e08b___emplace_unique_f21e_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_OpIndex_ref_edc3d,
+    __args_5: *mut tuple,
+) -> pair_bf57 {
+    __try_key_extraction_impl_OpIndex_244c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_9d54(
+    __with_key: __tree_141c___emplace_unique_82d9_Lambda_1078,
+    __without_key: __tree_141c___emplace_unique_82d9_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_OpIndex_ref_edc3d,
+    __args_5: *mut tuple,
+) -> pair_0312 {
+    __try_key_extraction_impl_OpIndex_10b7(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_c6b8(
+    __with_key: __tree_7e15___emplace_unique_c4b2_Lambda_1078,
+    __without_key: __tree_7e15___emplace_unique_c4b2_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_OpIndex_ref_edc3d,
+    __args_5: *mut tuple,
+) -> pair_c4ed {
+    __try_key_extraction_impl_OpIndex_eebc(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_364a(
+    __with_key: __tree_OpIndex_3013___emplace_unique_OpIndex_ref_Lambda_1078,
+    __without_key: __tree_OpIndex_3013___emplace_unique_OpIndex_ref_Lambda_1090,
+    __args: *const OpIndex,
+) -> pair_3a48 {
+    __try_key_extraction_impl_OpIndex_cbc3(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_28d8(
+    __with_key: __tree_141c___emplace_unique_pair_const_OpIndex_usize_Lambda_1078,
+    __without_key: __tree_141c___emplace_unique_pair_const_OpIndex_usize_Lambda_1090,
+    __args: *mut pair_const_OpIndex_usize,
+) -> pair_0312 {
+    __try_key_extraction_impl_OpIndex_5953(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_OpIndex_Lambda_93a9(
+    __with_key: __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_Lambda_1078,
+    __without_key: __tree_7e15___emplace_unique_pair_const_OpIndex_OpIndex_Lambda_1090,
+    __args: *mut pair_const_OpIndex_OpIndex,
+) -> pair_c4ed {
+    __try_key_extraction_impl_OpIndex_5c50(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_9728(
+    __with_key: __tree_c6c1___emplace_unique_StoreLoadInfo_StoreOp_ref_Lambda_1078,
+    __without_key: __tree_c6c1___emplace_unique_StoreLoadInfo_StoreOp_ref_Lambda_1090,
+    __args: *const StoreLoadInfo_StoreOp,
+) -> pair_c5d6 {
+    __try_key_extraction_impl_ddd2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_7957(
+    __with_key: __hash_table_c325___emplace_unique_cc7e_Lambda_792,
+    __without_key: __hash_table_c325___emplace_unique_cc7e_Lambda_841,
+    __args: *mut pair_df50,
+) -> pair_0e86 {
+    __try_key_extraction_impl_e189(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_BasicBlock_ptr_0527(
+    __with_key: __tree_BasicBlock_ptr_8317___emplace_unique_BasicBlock_ptr_Lambda_1078,
+    __without_key: __tree_BasicBlock_ptr_8317___emplace_unique_BasicBlock_ptr_Lambda_1090,
+    __args: *mut *mut BasicBlock,
+) -> pair_6727 {
+    __try_key_extraction_impl_BasicBlock_ptr_cf4e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_BasicBlock_ptr_489b(
+    __with_key: __tree_BasicBlock_ptr_8317___insert_range_unique_7a3d_Lambda_1186,
+    __without_key: __tree_BasicBlock_ptr_8317___insert_range_unique_7a3d_Lambda_1202,
+    __args: *const *mut BasicBlock,
+) {
+    __try_key_extraction_impl_BasicBlock_ptr_e32f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_f215(
+    __with_key: __hash_table_3ef3___emplace_unique_2247_Lambda_792,
+    __without_key: __hash_table_3ef3___emplace_unique_2247_Lambda_841,
+    __args: *mut pair_70af,
+) -> pair_24d8 {
+    __try_key_extraction_impl_7483(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_e963(
+    __with_key: __hash_table_364f___emplace_unique_InlinedAllocation_ptr_ref_Lambda_792,
+    __without_key: __hash_table_364f___emplace_unique_InlinedAllocation_ptr_ref_Lambda_841,
+    __args: *const *mut InlinedAllocation,
+) -> pair_1cf2 {
+    __try_key_extraction_impl_35f5(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_3bc1(
+    __with_key: __tree_b11a___emplace_unique_9e2a_Lambda_1078,
+    __without_key: __tree_b11a___emplace_unique_9e2a_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_InlinedAllocation_ptr_ref_f4f60,
+    __args_5: *mut tuple_Zone_ptr_ref,
+) -> pair_3502 {
+    __try_key_extraction_impl_70aa(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_502d(
+    __with_key: __tree_b11a___emplace_unique_1803_Lambda_1078,
+    __without_key: __tree_b11a___emplace_unique_1803_Lambda_1090,
+    __args: *mut *mut InlinedAllocation,
+    __args_4: *mut *mut Zone,
+) -> pair_3502 {
+    __try_key_extraction_impl_ef5a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_8bdf(
+    __with_key: __tree_f9ff___emplace_unique_InlinedAllocation_ptr_ref_Lambda_1078,
+    __without_key: __tree_f9ff___emplace_unique_InlinedAllocation_ptr_ref_Lambda_1090,
+    __args: *const *mut InlinedAllocation,
+) -> pair_e950 {
+    __try_key_extraction_impl_79a9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_6006(
+    __with_key: __tree_f9ff___insert_range_unique_2465_Lambda_1186,
+    __without_key: __tree_f9ff___insert_range_unique_2465_Lambda_1202,
+    __args: *const *mut InlinedAllocation,
+) {
+    __try_key_extraction_impl_4eb6(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_PropertyKey_8a3a(
+    __with_key: __tree_PropertyKey_fe47___emplace_unique_PropertyKey_ref_Lambda_1078,
+    __without_key: __tree_PropertyKey_fe47___emplace_unique_PropertyKey_ref_Lambda_1090,
+    __args: *const PropertyKey,
+) -> pair_7c0b {
+    __try_key_extraction_impl_PropertyKey_b19c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_PropertyKey_e36b(
+    __with_key: __tree_PropertyKey_fe47___emplace_unique_PropertyKey_Lambda_1078,
+    __without_key: __tree_PropertyKey_fe47___emplace_unique_PropertyKey_Lambda_1090,
+    __args: *mut PropertyKey,
+) -> pair_7c0b {
+    __try_key_extraction_impl_PropertyKey_303e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_PropertyKey_3154(
+    __with_key: __tree_PropertyKey_fe47___insert_range_unique_a88f_Lambda_1186,
+    __without_key: __tree_PropertyKey_fe47___insert_range_unique_a88f_Lambda_1202,
+    __args: *const PropertyKey,
+) {
+    __try_key_extraction_impl_PropertyKey_void_0236(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_ValueNode_ptr_b54d(
+    __with_key: __hash_table_240d___emplace_unique_8067_Lambda_792,
+    __without_key: __hash_table_240d___emplace_unique_8067_Lambda_841,
+    __args: *mut pair_5713,
+) -> pair_40c7 {
+    __try_key_extraction_impl_ValueNode_ptr_cc6c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ValueNode_ptr_de8a(
+    __with_key: __tree_adf9___emplace_unique_00ff_Lambda_1078,
+    __without_key: __tree_adf9___emplace_unique_00ff_Lambda_1090,
+    __args: *mut pair_303e,
+) -> pair_571f {
+    __try_key_extraction_impl_ValueNode_ptr_89d6(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ValueNode_ptr_4e9e(
+    __with_key: __tree_02d0___emplace_unique_ValueNode_ptr_ref_NodeUse_Lambda_1078,
+    __without_key: __tree_02d0___emplace_unique_ValueNode_ptr_ref_NodeUse_Lambda_1090,
+    __args: *mut *mut ValueNode,
+    __args_4: *mut LiveRangeAndNextUseProcessor_NodeUse,
+) -> pair_5712 {
+    __try_key_extraction_impl_ValueNode_ptr_c28a(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ValueNode_ptr_e2f8(
+    __with_key: __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_Lambda_1078,
+    __without_key: __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_Lambda_1090,
+    __args: *mut *mut ValueNode,
+) -> pair_19a7 {
+    __try_key_extraction_impl_ValueNode_ptr_6e4c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ValueNode_ptr_8338(
+    __with_key: __tree_e27c___emplace_unique_ValueNode_ptr_ref_Range_ref_Lambda_1078,
+    __without_key: __tree_e27c___emplace_unique_ValueNode_ptr_ref_Range_ref_Lambda_1090,
+    __args: *const *mut ValueNode,
+    __args_4: *mut Range,
+) -> pair_55a2 {
+    __try_key_extraction_impl_ValueNode_ptr_d326(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+    )
+}
+
+pub unsafe fn __try_key_extraction_ValueNode_ptr_2e9b(
+    __with_key: __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_ref_Lambda_1078,
+    __without_key: __tree_ValueNode_ptr_6a81___emplace_unique_ValueNode_ptr_ref_Lambda_1090,
+    __args: *const *mut ValueNode,
+) -> pair_19a7 {
+    __try_key_extraction_impl_ValueNode_ptr_298f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_ValueNode_ptr_4b3e(
+    __with_key: __tree_ValueNode_ptr_6a81___insert_range_unique_72f4_Lambda_1186,
+    __without_key: __tree_ValueNode_ptr_6a81___insert_range_unique_72f4_Lambda_1202,
+    __args: *const *mut ValueNode,
+) {
+    __try_key_extraction_impl_ValueNode_ptr_190b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
+}
+
+pub unsafe fn __try_key_extraction_Bytecode_Lambda_837a(
+    __with_key: __hash_table_03b1___emplace_unique_1a51_Lambda_792,
+    __without_key: __hash_table_03b1___emplace_unique_1a51_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Bytecode_ref,
+    __args_5: *mut tuple,
+) -> pair_4620 {
+    __try_key_extraction_impl_Bytecode_4192(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Capture_ptr_6ab6(
+    __with_key: __tree_d276___emplace_unique_b51f_Lambda_1078,
+    __without_key: __tree_d276___emplace_unique_b51f_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Capture_ptr_ref,
+    __args_5: *mut tuple_ZoneList_i32_ptr_ref,
+) -> pair_8604 {
+    __try_key_extraction_impl_Capture_ptr_d915(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Capture_ptr_b519(
+    __with_key: __tree_bbbf___emplace_unique_2997_Lambda_1078,
+    __without_key: __tree_bbbf___emplace_unique_2997_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Capture_ptr_ref,
+    __args_5: *mut tuple_ZoneList_i32_ptr_ref,
+) -> pair_8604 {
+    __try_key_extraction_impl_Capture_ptr_b3b8(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Capture_ptr_02ba(
+    __with_key: __tree_5bbe___emplace_unique_2405_Lambda_1078,
+    __without_key: __tree_5bbe___emplace_unique_2405_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Capture_ptr_ref,
+    __args_5: *mut tuple_ZoneList_i32_ptr_ref,
+) -> pair_8604 {
+    __try_key_extraction_impl_Capture_ptr_9263(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_Capture_ptr_9aa2(
+    __with_key: __tree_8b25___emplace_unique_6bcc_Lambda_1078,
+    __without_key: __tree_8b25___emplace_unique_6bcc_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_Capture_ptr_ref,
+    __args_5: *mut tuple_ZoneList_i32_ptr_ref,
+) -> pair_8604 {
+    __try_key_extraction_impl_Capture_ptr_2d8a(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_86ee(
+    __with_key: __hash_table_5f4a___emplace_unique_b02c_Lambda_792,
+    __without_key: __hash_table_5f4a___emplace_unique_b02c_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_AsyncCompileJob_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_4e3e {
+    __try_key_extraction_impl_6bd1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_5225(
+    __with_key: __hash_table_0bbf___emplace_unique_75f9_Lambda_792,
+    __without_key: __hash_table_0bbf___emplace_unique_75f9_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_ImportWrapperCacheKey_ref,
+    __args_5: *mut tuple,
+) -> pair_ab58 {
+    __try_key_extraction_impl_7cd9(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_NativeModule_ptr_76c5(
+    __with_key: __hash_table_8b75___emplace_unique_f1f5_Lambda_792,
+    __without_key: __hash_table_8b75___emplace_unique_f1f5_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_NativeModule_ptr_ref_92fb5,
+    __args_5: *mut tuple,
+) -> pair_e17f {
+    __try_key_extraction_impl_NativeModule_ptr_4a76(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_NativeModule_ptr_0837(
+    __with_key: __hash_table_1e69___emplace_unique_cfc7_Lambda_792,
+    __without_key: __hash_table_1e69___emplace_unique_cfc7_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_NativeModule_ptr_ref_92fb5,
+    __args_5: *mut tuple,
+) -> pair_3dfe {
+    __try_key_extraction_impl_NativeModule_ptr_ade8(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_NativeModule_ptr_3c23(
+    __with_key: __hash_table_16e8___emplace_unique_238e_Lambda_792,
+    __without_key: __hash_table_16e8___emplace_unique_238e_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_NativeModule_ptr_ref_15857,
+    __args_5: *mut tuple,
+) -> pair_b5c7 {
+    __try_key_extraction_impl_NativeModule_ptr_4f2d(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_NativeModule_ptr_f502(
+    __with_key: __hash_table_8b75___emplace_unique_1b88_Lambda_792,
+    __without_key: __hash_table_8b75___emplace_unique_1b88_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_NativeModule_ptr_ref_15857,
+    __args_5: *mut tuple,
+) -> pair_e17f {
+    __try_key_extraction_impl_NativeModule_ptr_e506(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_NativeModule_ptr_bda8(
+    __with_key: __hash_table_c6ac___emplace_unique_18bf_Lambda_792,
+    __without_key: __hash_table_c6ac___emplace_unique_18bf_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_NativeModule_ptr_ref_15857,
+    __args_5: *mut tuple,
+) -> pair_86aa {
+    __try_key_extraction_impl_NativeModule_ptr_eb32(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_NativeModule_ptr_9d14(
+    __with_key: __hash_table_c6ac___emplace_unique_b30a_Lambda_792,
+    __without_key: __hash_table_c6ac___emplace_unique_b30a_Lambda_841,
+    __args: *mut pair_NativeModule_ptr_039e,
+) -> pair_86aa {
+    __try_key_extraction_impl_NativeModule_ptr_2fe7(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_NativeModule_ptr_fec9(
+    __with_key: __hash_table_NativeModule_ptr_3da6___emplace_unique_NativeModule_ptr_ref_Lambda_792,
+    __without_key: __hash_table_NativeModule_ptr_3da6___emplace_unique_NativeModule_ptr_ref_Lambda_841,
+    __args: *const *mut NativeModule,
+) -> pair_0d35 {
+    __try_key_extraction_impl_NativeModule_ptr_5f18(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_Key_Lambda_5d50(
+    __with_key: __tree_697a___emplace_unique_Key_ref_bc02_Lambda_1078,
+    __without_key: __tree_697a___emplace_unique_Key_ref_bc02_Lambda_1090,
+    __args: *const NativeModuleCache_Key,
+    __args_4: *mut optional_weak_ptr_NativeModule,
+) -> pair_ab05 {
+    __try_key_extraction_impl_Key_bb6f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_Key_Lambda_8041(
+    __with_key: __tree_697a___emplace_unique_Key_ref_nullopt_t_ref_Lambda_1078,
+    __without_key: __tree_697a___emplace_unique_Key_ref_nullopt_t_ref_Lambda_1090,
+    __args: *mut NativeModuleCache_Key,
+    __args_4: *const nullopt_t,
+) -> pair_ab05 {
+    __try_key_extraction_impl_Key_d766(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_594c(
+    __with_key: __hash_table_0adc___emplace_unique_b154_Lambda_792,
+    __without_key: __hash_table_0adc___emplace_unique_b154_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_StackEntryWrapperCacheKey_ref,
+    __args_5: *mut tuple,
+) -> pair_fc52 {
+    __try_key_extraction_impl_083a(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_CanonicalGroup_3198(
+    __with_key: __hash_table_CanonicalGroup_c1c1___emplace_unique_CanonicalGroup_ref_Lambda_792,
+    __without_key: __hash_table_CanonicalGroup_c1c1___emplace_unique_CanonicalGroup_ref_Lambda_841,
+    __args: *mut TypeCanonicalizer_CanonicalGroup,
+) -> pair_d537 {
+    __try_key_extraction_impl_CanonicalGroup_915c(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_3eea(
+    __with_key: __hash_table_a359___emplace_unique_CanonicalSingletonGroup_ref_Lambda_792,
+    __without_key: __hash_table_a359___emplace_unique_CanonicalSingletonGroup_ref_Lambda_841,
+    __args: *mut TypeCanonicalizer_CanonicalSingletonGroup,
+) -> pair_7d92 {
+    __try_key_extraction_impl_a6eb(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_WasmCode_ptr_23bc(
+    __with_key: __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_Lambda_792,
+    __without_key: __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_Lambda_841,
+    __args: *mut *mut WasmCode,
+) -> pair_d535 {
+    __try_key_extraction_impl_WasmCode_ptr_d76b(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_WasmCode_ptr_63c9(
+    __with_key: __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_ref_Lambda_792,
+    __without_key: __hash_table_WasmCode_ptr_03fe___emplace_unique_WasmCode_ptr_ref_Lambda_841,
+    __args: *const *mut WasmCode,
+) -> pair_d535 {
+    __try_key_extraction_impl_WasmCode_ptr_ba5d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_WeakPtr_ptr_64a9(
+    __with_key: __hash_table_WeakPtr_ptr_2fcb___emplace_unique_WeakPtr_ptr_Lambda_792,
+    __without_key: __hash_table_WeakPtr_ptr_2fcb___emplace_unique_WeakPtr_ptr_Lambda_841,
+    __args: *mut *mut DomainDispatcher_WeakPtr,
+) -> pair_a79a {
+    __try_key_extraction_impl_WeakPtr_ptr_247e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_cf6f(
+    __with_key: __hash_table_011e___emplace_unique_0ec5_Lambda_792,
+    __without_key: __hash_table_011e___emplace_unique_0ec5_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_b979 {
+    __try_key_extraction_impl_String16_21dd(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_c038(
+    __with_key: __hash_table_4568___emplace_unique_a936_Lambda_792,
+    __without_key: __hash_table_4568___emplace_unique_a936_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_9fbc {
+    __try_key_extraction_impl_String16_c9a3(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_9ab3(
+    __with_key: __hash_table_9ebc___emplace_unique_6aee_Lambda_792,
+    __without_key: __hash_table_9ebc___emplace_unique_6aee_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_30a8 {
+    __try_key_extraction_impl_String16_096b(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_8ad4(
+    __with_key: __hash_table_36f8___emplace_unique_64d2_Lambda_792,
+    __without_key: __hash_table_36f8___emplace_unique_64d2_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_928b {
+    __try_key_extraction_impl_String16_834c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_b6a9(
+    __with_key: __hash_table_377b___emplace_unique_3578_Lambda_792,
+    __without_key: __hash_table_377b___emplace_unique_3578_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_5c4a {
+    __try_key_extraction_impl_String16_16b2(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_23b4(
+    __with_key: __hash_table_64e0___emplace_unique_0ace_Lambda_792,
+    __without_key: __hash_table_64e0___emplace_unique_0ace_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_9286 {
+    __try_key_extraction_impl_String16_8b49(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_558d(
+    __with_key: __hash_table_3f4f___emplace_unique_97a1_Lambda_792,
+    __without_key: __hash_table_3f4f___emplace_unique_97a1_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_6cb2 {
+    __try_key_extraction_impl_String16_3b70(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_c787(
+    __with_key: __hash_table_36f8___emplace_unique_8b07_Lambda_792,
+    __without_key: __hash_table_36f8___emplace_unique_8b07_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_3f7ca,
+    __args_5: *mut tuple,
+) -> pair_928b {
+    __try_key_extraction_impl_String16_6110(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_7948(
+    __with_key: __hash_table_String16_63bc___emplace_unique_String16_ref_Lambda_792,
+    __without_key: __hash_table_String16_63bc___emplace_unique_String16_ref_Lambda_841,
+    __args: *const String16,
+) -> pair_b036 {
+    __try_key_extraction_impl_String16_1e58(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_6f2b(
+    __with_key: __tree_5132___emplace_unique_d98d_Lambda_1078,
+    __without_key: __tree_5132___emplace_unique_d98d_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_f5cd {
+    __try_key_extraction_impl_String16_b62a(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_ba58(
+    __with_key: __tree_9bbe___emplace_unique_5e26_Lambda_1078,
+    __without_key: __tree_9bbe___emplace_unique_5e26_Lambda_1090,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut __Cr_tuple_String16_ref_e014f,
+    __args_5: *mut tuple,
+) -> pair_7915 {
+    __try_key_extraction_impl_String16_ec1c(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_e45f(
+    __with_key: __tree_0a02___emplace_unique_String16_ref_unique_ptr_Location_Lambda_1078,
+    __without_key: __tree_0a02___emplace_unique_String16_ref_unique_ptr_Location_Lambda_1090,
+    __args: *const String16,
+    __args_4: *mut unique_ptr_Location,
+) -> pair_20bc {
+    __try_key_extraction_impl_String16_5e19(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_String16_Lambda_1c48(
+    __with_key: __tree_String16_f71d___emplace_hint_unique_String16_ref_Lambda_1109,
+    __without_key: __tree_String16_f71d___emplace_hint_unique_String16_ref_Lambda_1122,
+    __args: *const String16,
+) -> pair_cbe3 {
+    __try_key_extraction_impl_String16_5510(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_43a3(
+    __with_key: __hash_table_1af9___emplace_unique_129b_Lambda_792,
+    __without_key: __hash_table_1af9___emplace_unique_129b_Lambda_841,
+    __args: *mut V8Debugger_CachedStackFrameKey,
+    __args_4: *mut shared_ptr_StackFrame,
+) -> pair_0047 {
+    __try_key_extraction_impl_0d43(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_9dcf(
+    __with_key: __hash_table_fffa___emplace_unique_f4bc_Lambda_792,
+    __without_key: __hash_table_fffa___emplace_unique_f4bc_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_V8DebuggerAgentImpl_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_3de9 {
+    __try_key_extraction_impl_df07(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_7581(
+    __with_key: __hash_table_4873___emplace_unique_45b7_Lambda_792,
+    __without_key: __hash_table_4873___emplace_unique_45b7_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_V8RuntimeAgentImpl_ptr_ref,
+    __args_5: *mut tuple,
+) -> __Cr_pair_e2ed_6e2ed {
+    __try_key_extraction_impl_f038(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4, __args_5)
+}
+
+pub unsafe fn __try_key_extraction_void_ptr_Lambda_cb6f(
+    __with_key: __hash_table_9b45___emplace_unique_38c3_Lambda_792,
+    __without_key: __hash_table_9b45___emplace_unique_38c3_Lambda_841,
+    __args: *const piecewise_construct_t,
+    __args_4: *mut tuple_void_ptr_ref,
+    __args_5: *mut tuple,
+) -> pair_2d99 {
+    __try_key_extraction_impl_void_ptr_2048(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_4,
+        __args_5,
+    )
+}
+
+pub unsafe fn __try_key_extraction_void_ptr_Lambda_083c(
+    __with_key: __hash_table_d3be___emplace_unique_pair_const_void_ptr_usize_Lambda_792,
+    __without_key: __hash_table_d3be___emplace_unique_pair_const_void_ptr_usize_Lambda_841,
+    __args: *mut __Cr_pair_const_void_ptr_usize_3db30,
+) -> pair_1fef {
+    __try_key_extraction_impl_void_ptr_1fd8(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_void_ptr_Lambda_9ba7(
+    __with_key: __hash_table_7b12___emplace_unique_void_ptr_ref_daea_Lambda_792,
+    __without_key: __hash_table_7b12___emplace_unique_void_ptr_ref_daea_Lambda_841,
+    __args: *mut *mut rt::c_void,
+    __args_4: *mut SerializerReference,
+) -> pair_38a7 {
+    __try_key_extraction_impl_void_ptr_5c25(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
+}
+
+pub unsafe fn __try_key_extraction_void_ptr_Lambda_d37a(
+    __with_key: __hash_table_void_ptr_8737___emplace_unique_void_ptr_ref_Lambda_792,
+    __without_key: __hash_table_void_ptr_8737___emplace_unique_void_ptr_ref_Lambda_841,
+    __args: *const *mut rt::c_void,
+) -> pair_dd51 {
+    __try_key_extraction_impl_void_ptr_18ba(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_void_ptr_Lambda_5c25(
+    __with_key: __tree_082f___emplace_unique_3c2b_Lambda_1078,
+    __without_key: __tree_082f___emplace_unique_3c2b_Lambda_1090,
+    __args: *const pair_const_void_ptr_HeadAndTail,
+) -> pair_a5b0 {
+    __try_key_extraction_impl_void_ptr_6d7f(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_void_ptr_Lambda_3002(
+    __with_key: __tree_082f___emplace_unique_pair_const_void_ptr_HeadAndTail_Lambda_1078,
+    __without_key: __tree_082f___emplace_unique_pair_const_void_ptr_HeadAndTail_Lambda_1090,
+    __args: *mut pair_const_void_ptr_HeadAndTail,
+) -> pair_a5b0 {
+    __try_key_extraction_impl_void_ptr_6b02(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_void_ptr_Lambda_78b6(
+    __with_key: __tree_void_ptr_60f7___emplace_unique_void_ptr_ref_Lambda_1078,
+    __without_key: __tree_void_ptr_60f7___emplace_unique_void_ptr_ref_Lambda_1090,
+    __args: *const *mut rt::c_void,
+) -> pair_c44d {
+    __try_key_extraction_impl_void_ptr_13ac(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}

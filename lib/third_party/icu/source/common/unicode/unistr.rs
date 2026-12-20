@@ -1,0 +1,596 @@
+// © 2016 and later: Unicode, Inc. and others.
+// License & terms of use: http://www.unicode.org/copyright.html
+//
+//
+// *********************************************************************
+//   Copyright (C) 1998-2016, International Business Machines
+//   Corporation and others.  All Rights Reserved.
+// *********************************************************************
+//
+// File unistr.h
+//
+// Modification History:
+//
+//   Date        Name        Description
+//   09/25/98    stephen     Creation.
+//   11/11/98    stephen     Changed per 11/9 code review.
+//   04/20/99    stephen     Overhauled per 4/16 code review.
+//   11/18/99    aliu        Made to inherit from Replaceable.  Added method
+//                           handleReplaceBetween(); other methods unchanged.
+//   06/25/01    grhoten     Remove dependency on iostream.
+// *****************************************************************************
+//
+// From third_party/icu/source/common/unicode/unistr.h
+
+use crate::imports::icu_78_dtor_7fb41;
+use crate::lib::third_party::icu::source::common::unicode::rep::Replaceable;
+#[cfg(feature = "v8")]
+use crate::imports::{
+    UnicodeString_VTABLE, append, doAppend_UnicodeString_ref, doAppend_u16_ptr, doEquals, doEqualsSubstring, doIndexOf,
+    doIndexOf_u16, doReplace_u16_ptr, findAndReplace, indexOf, tempSubString, u_strlen_78,
+};
+#[cfg(feature = "v8")]
+use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar16Ptr, toUCharPtr};
+
+// *
+// UnicodeString is a string class that stores Unicode characters directly and provides
+// similar functionality as the Java String and StringBuffer/StringBuilder classes.
+// It is a concrete implementation of the abstract class Replaceable (for transliteration).
+//
+// The UnicodeString equivalent of std::string’s clear() is remove().
+//
+// Starting with ICU 78, a UnicodeString is a C++ "range" of char16_t code units.
+// utfStringCodePoints() and unsafeUTFStringCodePoints() can be used to iterate over
+// the code points.
+//
+// A UnicodeString may "alias" an external array of characters
+// (that is, point to it, rather than own the array)
+// whose lifetime must then at least match the lifetime of the aliasing object.
+// This aliasing may be preserved when returning a UnicodeString by value,
+// depending on the compiler and the function implementation,
+// via Return Value Optimization (RVO) or the move assignment operator.
+// (However, the copy assignment operator does not preserve aliasing.)
+// For details see the description of storage models at the end of the class API docs
+// and in the User Guide chapter linked from there.
+//
+// The UnicodeString class is not suitable for subclassing.
+//
+// For an overview of Unicode strings in C and C++ see the
+// [User Guide Strings chapter](https://unicode-org.github.io/icu/userguide/strings#strings-in-cc).
+//
+// In ICU, a Unicode string consists of 16-bit Unicode *code units*.
+// A Unicode character may be stored with either one code unit
+// (the most common case) or with a matched pair of special code units
+// ("surrogates"). The data type for code units is char16_t.
+// For single-character handling, a Unicode character code *point* is a value
+// in the range 0..0x10ffff. ICU uses the UChar32 type for code points.
+//
+// Indexes and offsets into and lengths of strings always count code units, not code points.
+// This is the same as with multi-byte char* strings in traditional string handling.
+// Operations on partial strings typically do not test for code point boundaries.
+// If necessary, the user needs to take care of such boundaries by testing for the code unit
+// values or by using functions like
+// UnicodeString::getChar32Start() and UnicodeString::getChar32Limit()
+// (or, in C, the equivalent macros U16_SET_CP_START() and U16_SET_CP_LIMIT(), see utf.h).
+//
+// UnicodeString methods are more lenient with regard to input parameter values
+// than other ICU APIs. In particular:
+// - If indexes are out of bounds for a UnicodeString object
+//  (< 0 or > length()) then they are "pinned" to the nearest boundary.
+// - If the buffer passed to an insert/append/replace operation is owned by the
+//  target object, e.g., calling str.append(str), an extra copy may take place
+//  to ensure safety.
+// - If primitive string pointer values (e.g., const char16_t * or char *)
+//  for input strings are nullptr, then those input string parameters are treated
+//  as if they pointed to an empty string.
+//  However, this is *not* the case for char * parameters for charset names
+//  or other IDs.
+// - Most UnicodeString methods do not take a UErrorCode parameter because
+//  there are usually very few opportunities for failure other than a shortage
+//  of memory, error codes in low-level C++ string methods would be inconvenient,
+//  and the error code as the last parameter (ICU convention) would prevent
+//  the use of default parameter values.
+//  Instead, such methods set the UnicodeString into a "bogus" state
+//  (see isBogus()) if an error occurs.
+//
+// In string comparisons, two UnicodeString objects that are both "bogus"
+// compare equal (to be transitive and prevent endless loops in sorting),
+// and a "bogus" string compares less than any non-"bogus" one.
+//
+// Const UnicodeString methods are thread-safe. Multiple threads can use
+// const methods on the same UnicodeString object simultaneously,
+// but non-const methods must not be called concurrently (in multiple threads)
+// with any other (const or non-const) methods.
+//
+// Similarly, const UnicodeString & parameters are thread-safe.
+// One object may be passed in as such a parameter concurrently in multiple threads.
+// This includes the const UnicodeString & parameters for
+// copy construction, assignment, and cloning.
+//
+// UnicodeString uses several storage methods.
+// String contents can be stored inside the UnicodeString object itself,
+// in an allocated and shared buffer, or in an outside buffer that is "aliased".
+// Most of this is done transparently, but careful aliasing in particular provides
+// significant performance improvements.
+// Also, the internal buffer is accessible via special functions.
+// For details see the
+// [User Guide Strings chapter](https://unicode-org.github.io/icu/userguide/strings#maximizing-performance-with-the-unicodestring-storage-model).
+//
+// @see utf.h
+// @see utfiterator.h
+// @see utfStringCodePoints
+// @see unsafeUTFStringCodePoints
+// @see CharacterIterator
+// @stable ICU 2.0
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnicodeString {
+    pub base: Replaceable,
+    // The following are all the class fields that are stored
+    // in each UnicodeString object.
+    // Note that UnicodeString has virtual functions,
+    // therefore there is an implicit vtable pointer
+    // as the first real field.
+    // The fields should be aligned such that no padding is necessary.
+    // On 32-bit machines, the size should be 32 bytes,
+    // on 64-bit machines (8-byte pointers), it should be 40 bytes.
+    //
+    // We use a hack to achieve this.
+    //
+    // With at least some compilers, each of the following is forced to
+    // a multiple of sizeof(pointer) [the largest field base unit here is a data pointer],
+    // rounded up with additional padding if the fields do not already fit that requirement:
+    // - sizeof(class UnicodeString)
+    // - offsetof(UnicodeString, fUnion)
+    // - sizeof(fUnion)
+    // - sizeof(fStackFields)
+    //
+    // We optimize for the longest possible internal buffer for short strings.
+    // fUnion.fStackFields begins with 2 bytes for storage flags
+    // and the length of relatively short strings,
+    // followed by the buffer for short string contents.
+    // There is no padding inside fStackFields.
+    //
+    // Heap-allocated and aliased strings use fUnion.fFields.
+    // Both fStackFields and fFields must begin with the same fields for flags and short length,
+    // that is, those must have the same memory offsets inside the object,
+    // because the flags must be inspected in order to decide which half of fUnion is being used.
+    // We assume that the compiler does not reorder the fields.
+    //
+    // (Padding at the end of fFields is ok:
+    // As long as it is no larger than fStackFields, it is not wasted space.)
+    //
+    // For some of the history of the UnicodeString class fields layout, see
+    // - ICU ticket #11551 "longer UnicodeString contents in stack buffer"
+    // - ICU ticket #11336 "UnicodeString: recombine stack buffer arrays"
+    // - ICU ticket #8322 "why is sizeof(UnicodeString)==48?"
+    // (implicit) *vtable;
+    pub fUnion: UnicodeString_StackBufferOrFields,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnicodeString_vtable {
+    pub destroy: unsafe extern "C" fn(*mut UnicodeString),
+    pub delete: unsafe extern "C" fn(*mut UnicodeString),
+    pub getDynamicClassID: unsafe extern "C" fn(*const UnicodeString) -> *mut rt::c_void,
+    pub extractBetween: unsafe extern "C" fn(*const UnicodeString, i32, i32, *mut UnicodeString),
+    pub handleReplaceBetween: unsafe extern "C" fn(*mut UnicodeString, i32, i32, *const UnicodeString),
+    pub copy: unsafe extern "C" fn(*mut UnicodeString, i32, i32, i32),
+    pub hasMetaData: unsafe extern "C" fn(*const UnicodeString) -> i8,
+    pub clone: unsafe extern "C" fn(*const UnicodeString) -> *mut UnicodeString,
+    pub getLength: unsafe extern "C" fn(*const UnicodeString) -> i32,
+    pub getCharAt: unsafe extern "C" fn(*const UnicodeString, i32) -> u16,
+    pub getChar32At: unsafe extern "C" fn(*const UnicodeString, i32) -> i32,
+}
+
+impl rt::Destroy for UnicodeString {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnicodeString) { icu_78_dtor_7fb41(this) }
+}
+
+// *
+// Constant to be used in the UnicodeString(char *, int32_t, EInvariant) constructor
+// which constructs a Unicode string from an invariant-character char * string.
+// Use the macro US_INV instead of the full qualification for this value.
+//
+// @see US_INV
+// @stable ICU 3.2
+pub type UnicodeString_EInvariant = u32;
+impl UnicodeString {
+    pub const kInvariant: UnicodeString_EInvariant = 0;
+
+    // *
+    // Internal string contents comparison, called by operator==.
+    // Requires: this & text not bogus and have same lengths.
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn doEquals(this: *const Self, text: *const Self, len: i32) -> i8 {
+        doEquals(this, Self::getArrayStart(text), len)
+    }
+}
+
+// constants
+pub type UnicodeString_Enum = u32;
+impl UnicodeString {
+    pub const US_STACKBUF_SIZE: UnicodeString_Enum = ((64 - size_of::<*mut rt::c_void>() - 2) as i32 / 2) as u32;
+    pub const kInvalidUChar: UnicodeString_Enum = 0xffff;
+    pub const kInvalidHashCode: UnicodeString_Enum = 0;
+    pub const kEmptyHashCode: UnicodeString_Enum = 1;
+    pub const kIsBogus: UnicodeString_Enum = 1;
+    pub const kUsingStackBuffer: UnicodeString_Enum = 2;
+    pub const kRefCounted: UnicodeString_Enum = 4;
+    pub const kBufferIsReadonly: UnicodeString_Enum = 8;
+    pub const kOpenGetBuffer: UnicodeString_Enum = 16;
+    pub const kAllStorageFlags: UnicodeString_Enum = 0x1f;
+    pub const kLengthShift: UnicodeString_Enum = 5;
+    pub const kLength1: UnicodeString_Enum = (1i32 << UnicodeString::kLengthShift as i32) as u32;
+    pub const kMaxShortLength: UnicodeString_Enum = 0x3ff;
+    pub const kLengthIsLarge: UnicodeString_Enum = 0xffe0;
+    pub const kShortString: UnicodeString_Enum = UnicodeString::kUsingStackBuffer;
+    pub const kLongString: UnicodeString_Enum = UnicodeString::kRefCounted;
+    pub const kReadonlyAlias: UnicodeString_Enum = UnicodeString::kBufferIsReadonly;
+    pub const kWritableAlias: UnicodeString_Enum = 0;
+}
+
+// The following are all the class fields that are stored
+// in each UnicodeString object.
+// Note that UnicodeString has virtual functions,
+// therefore there is an implicit vtable pointer
+// as the first real field.
+// The fields should be aligned such that no padding is necessary.
+// On 32-bit machines, the size should be 32 bytes,
+// on 64-bit machines (8-byte pointers), it should be 40 bytes.
+//
+// We use a hack to achieve this.
+//
+// With at least some compilers, each of the following is forced to
+// a multiple of sizeof(pointer) [the largest field base unit here is a data pointer],
+// rounded up with additional padding if the fields do not already fit that requirement:
+// - sizeof(class UnicodeString)
+// - offsetof(UnicodeString, fUnion)
+// - sizeof(fUnion)
+// - sizeof(fStackFields)
+//
+// We optimize for the longest possible internal buffer for short strings.
+// fUnion.fStackFields begins with 2 bytes for storage flags
+// and the length of relatively short strings,
+// followed by the buffer for short string contents.
+// There is no padding inside fStackFields.
+//
+// Heap-allocated and aliased strings use fUnion.fFields.
+// Both fStackFields and fFields must begin with the same fields for flags and short length,
+// that is, those must have the same memory offsets inside the object,
+// because the flags must be inspected in order to decide which half of fUnion is being used.
+// We assume that the compiler does not reorder the fields.
+//
+// (Padding at the end of fFields is ok:
+// As long as it is no larger than fStackFields, it is not wasted space.)
+//
+// For some of the history of the UnicodeString class fields layout, see
+// - ICU ticket #11551 "longer UnicodeString contents in stack buffer"
+// - ICU ticket #11336 "UnicodeString: recombine stack buffer arrays"
+// - ICU ticket #8322 "why is sizeof(UnicodeString)==48?"
+// (implicit) *vtable;
+#[repr(C, align(8))]
+#[derive(Clone, Copy)]
+pub struct UnicodeString_StackBufferOrFields {
+    // fStackFields is used iff (fLengthAndFlags&kUsingStackBuffer) else fFields is used.
+    // Each struct of the union must begin with fLengthAndFlags.
+    pub fStackFields: UnicodeString_StackBufferOrFields_Struct_4140,
+}
+
+impl UnicodeString_StackBufferOrFields {
+    #[inline(always)]
+    pub unsafe fn fFields(&self) -> *mut UnicodeString_StackBufferOrFields_Struct_4144 {
+        &raw const *self as *mut UnicodeString_StackBufferOrFields_Struct_4144
+    }
+}
+
+// fStackFields is used iff (fLengthAndFlags&kUsingStackBuffer) else fFields is used.
+// Each struct of the union must begin with fLengthAndFlags.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnicodeString_StackBufferOrFields_Struct_4140 {
+    pub fLengthAndFlags: i16,
+    pub fBuffer: [u16; 27],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct UnicodeString_StackBufferOrFields_Struct_4144 {
+    pub fLengthAndFlags: i16,
+    pub fLength: i32,
+    pub fCapacity: i32,
+    // array pointer last to minimize padding for machines with P128 data model
+    // or pointer sizes that are not a power of 2
+    pub fArray: *mut u16,
+}
+
+impl UnicodeString {
+    #[inline]
+    pub unsafe fn pinIndex(this: *const Self, start: *mut i32) {
+        // pin index
+        if *start < 0 {
+            *start = 0;
+        } else if *start > Self::length(this) {
+            *start = Self::length(this);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn pinIndices(this: *const Self, start: *mut i32, _length: *mut i32) {
+        // pin indices
+        let len = Self::length(this);
+        if *start < 0 {
+            *start = 0;
+        } else if *start > len {
+            *start = len;
+        }
+        if *_length < 0 {
+            *_length = 0;
+        } else if *_length > len.wrapping_sub(*start) {
+            *_length = len.wrapping_sub(*start);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn getArrayStart(this: *const Self) -> *const u16 {
+        if ((*(*this).fUnion.fFields()).fLengthAndFlags as i32 & Self::kUsingStackBuffer as i32) != 0 {
+            &raw const (*this).fUnion.fStackFields.fBuffer as *const u16
+        } else {
+            (*(*this).fUnion.fFields()).fArray
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        *(this as *mut Replaceable) = Replaceable::new();
+        (*this).base.base.vptr = (UnicodeString_VTABLE.p() as *const usize).add(2) as *const rt::Table;
+        (*this).fUnion.fStackFields.fLengthAndFlags = Self::kShortString as i16;
+    }
+
+    // ========================================
+    // Read-only implementation methods
+    // ========================================
+    #[inline]
+    pub unsafe fn hasShortLength(this: *const Self) -> i8 { ((*(*this).fUnion.fFields()).fLengthAndFlags >= 0) as i8 }
+
+    #[inline]
+    pub unsafe fn getShortLength(this: *const Self) -> i32 {
+        // fLengthAndFlags must be non-negative -> short length >= 0
+        // and arithmetic or logical shift does not matter.
+        ((*(*this).fUnion.fFields()).fLengthAndFlags as i32).wrapping_shr(Self::kLengthShift)
+    }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> i32 {
+        if Self::hasShortLength(this) != 0 { Self::getShortLength(this) } else { (*(*this).fUnion.fFields()).fLength }
+    }
+
+    #[inline]
+    pub unsafe fn isBogus(this: *const Self) -> i8 {
+        (*(*this).fUnion.fFields()).fLengthAndFlags as i8 & Self::kIsBogus as i8
+    }
+
+    #[inline]
+    pub unsafe fn getBuffer(this: *const Self) -> *const u16 {
+        if ((*(*this).fUnion.fFields()).fLengthAndFlags as i32 & (Self::kIsBogus as i32 | Self::kOpenGetBuffer as i32))
+            != 0
+        {
+            std::ptr::null::<u16>()
+        } else if ((*(*this).fUnion.fFields()).fLengthAndFlags as i32 & Self::kUsingStackBuffer as i32) != 0 {
+            &raw const (*this).fUnion.fStackFields.fBuffer as *const u16
+        } else {
+            (*(*this).fUnion.fFields()).fArray
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn doEqualsSubstring(
+        this: *const Self,
+        start: i32,
+        thisLength: i32,
+        srcText: *const Self,
+        mut srcStart: i32,
+        mut srcLength: i32,
+    ) -> i8 {
+        if Self::isBogus(srcText) != 0 {
+            Self::isBogus(this)
+        } else {
+            Self::pinIndices(srcText, &raw mut srcStart, &raw mut srcLength);
+            (Self::isBogus(this) == 0
+                && doEqualsSubstring(this, start, thisLength, Self::getArrayStart(srcText), srcStart, srcLength) != 0)
+                as i8
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn op_eq(this: *const Self, text: *const Self) -> bool {
+        if Self::isBogus(this) != 0 {
+            Self::isBogus(text) != 0
+        } else {
+            let len = Self::length(this);
+            let textLength = Self::length(text);
+            Self::isBogus(text) == 0 && len == textLength && Self::doEquals(this, text, len) != 0
+        }
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn op_ne(this: *const Self, text: *const Self) -> bool { !Self::op_eq(this, text) }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn indexOf_UnicodeString_ref_i32_i32_i32_i32_const(
+        this: *const Self,
+        srcText: *const Self,
+        mut srcStart: i32,
+        mut srcLength: i32,
+        start: i32,
+        _length: i32,
+    ) -> i32 {
+        if Self::isBogus(srcText) == 0 {
+            Self::pinIndices(srcText, &raw mut srcStart, &raw mut srcLength);
+            if srcLength > 0 {
+                return indexOf(this, Self::getArrayStart(srcText), srcStart, srcLength, start, _length);
+            }
+        }
+        -1
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn indexOf_UnicodeString_ref_const(this: *const Self, text: *const Self) -> i32 {
+        Self::indexOf_UnicodeString_ref_i32_i32_i32_i32_const(this, text, 0, Self::length(text), 0, Self::length(this))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn indexOf_UnicodeString_ref_i32_const(this: *const Self, text: *const Self, mut start: i32) -> i32 {
+        Self::pinIndex(this, &raw mut start);
+        Self::indexOf_UnicodeString_ref_i32_i32_i32_i32_const(
+            this,
+            text,
+            0,
+            Self::length(text),
+            start,
+            Self::length(this).wrapping_sub(start),
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn indexOf_i32(this: *const Self, c: i32, start: i32, _length: i32) -> i32 {
+        doIndexOf(this, c, start, _length)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn indexOf_u16(this: *const Self, c: u16) -> i32 { doIndexOf_u16(this, c, 0, Self::length(this)) }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn indexOf(this: *const Self, c: i32) -> i32 { Self::indexOf_i32(this, c, 0, Self::length(this)) }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn startsWith(this: *const Self, text: *const Self) -> i8 {
+        Self::doEqualsSubstring(this, 0, Self::length(text), text, 0, Self::length(text))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn startsWith_ConstChar16Ptr(
+        this: *const Self,
+        srcChars: *mut ConstChar16Ptr,
+        mut srcLength: i32,
+    ) -> i8 {
+        if srcLength < 0 {
+            srcLength = u_strlen_78(toUCharPtr(ConstChar16Ptr::to_u16_ptr(srcChars)));
+        }
+        doEqualsSubstring(this, 0, srcLength, ConstChar16Ptr::to_u16_ptr(srcChars), 0, srcLength)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn findAndReplace(this: *mut Self, oldText: *const Self, newText: *const Self) -> *mut Self {
+        findAndReplace(
+            this,
+            0,
+            Self::length(this),
+            oldText,
+            0,
+            Self::length(oldText),
+            newText,
+            0,
+            Self::length(newText),
+        )
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn tempSubStringBetween(ret: *mut Self, this: *const Self, start: i32, limit: i32) {
+        tempSubString(ret, this, start, limit.wrapping_sub(start));
+    }
+
+    #[inline]
+    pub unsafe fn doCharAt(this: *const Self, offset: i32) -> u16 {
+        if (offset as u32) < Self::length(this) as u32 {
+            *Self::getArrayStart(this).offset(offset as isize)
+        } else {
+            Self::kInvalidUChar as u16
+        }
+    }
+
+    #[inline]
+    pub unsafe fn charAt(this: *const Self, offset: i32) -> u16 { Self::doCharAt(this, offset) }
+
+    #[inline]
+    pub unsafe fn op_index(this: *const Self, offset: i32) -> u16 { Self::doCharAt(this, offset) }
+
+    #[inline]
+    pub unsafe fn isEmpty(this: *const Self) -> i8 {
+        // Arithmetic or logical right shift does not matter: only testing for 0.
+        (((*(*this).fUnion.fFields()).fLengthAndFlags as i32).wrapping_shr(Self::kLengthShift) == 0) as i8
+    }
+
+    // ========================================
+    // Write implementation methods
+    // ========================================
+    #[inline]
+    pub unsafe fn setZeroLength(this: *mut Self) {
+        (*(*this).fUnion.fFields()).fLengthAndFlags &= Self::kAllStorageFlags as i16;
+    }
+
+    #[inline]
+    pub unsafe fn setToEmpty(this: *mut Self) {
+        (*(*this).fUnion.fFields()).fLengthAndFlags = Self::kShortString as i16;
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn append(this: *mut Self, srcChar: u16) -> *mut Self {
+        doAppend_u16_ptr(this, &raw const srcChar, 0, 1)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn op_add_assign_u16(this: *mut Self, ch: u16) -> *mut Self {
+        doAppend_u16_ptr(this, &raw const ch, 0, 1)
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn op_add_assign(this: *mut Self, ch: i32) -> *mut Self { append(this, ch) }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn op_add_assign_UnicodeString_ref(this: *mut Self, srcText: *const Self) -> *mut Self {
+        doAppend_UnicodeString_ref(this, srcText, 0, Self::length(srcText))
+    }
+
+    #[inline]
+    pub unsafe fn remove(this: *mut Self) -> *mut Self {
+        // remove() of a bogus string makes the string empty and non-bogus
+        if Self::isBogus(this) != 0 {
+            Self::setToEmpty(this);
+        } else {
+            Self::setZeroLength(this);
+        }
+        this
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn remove_i32(this: *mut Self, start: i32, _length: i32) -> *mut Self {
+        if start <= 0 && _length == i32::MAX {
+            // remove(guaranteed everything) of a bogus string makes the string empty and non-bogus
+            return Self::remove(this);
+        }
+        doReplace_u16_ptr(this, start, _length, std::ptr::null::<u16>(), 0, 0)
+    }
+}

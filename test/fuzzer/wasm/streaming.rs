@@ -1,0 +1,346 @@
+// Copyright 2022 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From test/fuzzer/wasm/streaming.cc
+
+use crate::include::libplatform::libplatform::message_loop_behavior;
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__memory::shared_ptr::{
+    shared_ptr_CompilationResultResolver, shared_ptr_NativeModule, shared_ptr_StreamingDecoder, weak_ptr_NativeModule,
+};
+use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::base::unique_array::{UniqueArray_const_u8, UniqueArray_u8, UniqueCopyOf_Vector_const_u8};
+use crate::src::base::vector::Vector_const_u8;
+use crate::src::copies::lib::__functional::function::__Cr_function_fn_68286;
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::handles::{
+    DirectHandle_JSAny, DirectHandle_Object, DirectHandle_String_, DirectHandle_WasmModuleObject, HandleScope,
+};
+use crate::src::handles::maybe_handles::MaybeDirectHandle_Map;
+use crate::src::heap::heap::DisableConservativeStackScanningScopeForTesting;
+use crate::src::objects::managed::CppGCManaged_NativeModule_Ptr;
+use crate::src::objects::objects::Object;
+use crate::src::objects::string::String_;
+use crate::src::wasm::streaming_decoder::StreamingDecoder;
+use crate::src::wasm::wasm_code_manager::NativeModule;
+use crate::src::wasm::wasm_engine::{CompilationResultResolver, GetWasmEngine, WasmEngine};
+use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures};
+use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_objects::WasmModuleObject;
+use crate::src::wasm::wasm_result::ErrorThrower;
+use crate::test_::common::copies::lib::__memory::shared_ptr::make_shared_TestResolver_Isolate_ptr_ref_0;
+use crate::test_::fuzzer::fuzzer_support::FuzzerSupport;
+
+// Some properties of the compilation result to check. Extend if needed.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CompilationResult {
+    pub failed: bool,
+    pub error_message: string,
+    // If successful:
+    pub imported_functions: u32,
+    pub declared_functions: u32,
+}
+
+impl rt::Destroy for CompilationResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut CompilationResult) { CompilationResult::dtor(this) }
+}
+
+impl CompilationResult {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        (*this).failed = false;
+        string::ctor(&raw mut (*this).error_message);
+        (*this).imported_functions = 0;
+        (*this).declared_functions = 0;
+    }
+
+    #[inline]
+    pub unsafe fn ctor_CompilationResult_ref(this: *mut Self, p1: *mut Self) {
+        (*this).failed = (*p1).failed;
+        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).error_message, &raw mut (*p1).error_message);
+        (*this).imported_functions = (*p1).imported_functions;
+        (*this).declared_functions = (*p1).declared_functions;
+    }
+
+    #[inline]
+    pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
+        (*this).failed = (*p1).failed;
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).error_message, &raw mut (*p1).error_message);
+        (*this).imported_functions = (*p1).imported_functions;
+        (*this).declared_functions = (*p1).declared_functions;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).error_message); }
+
+    #[inline]
+    pub unsafe fn ForFailure(ret: *mut Self, error_message: *mut string) {
+        (*ret).failed = true;
+        string::__Cr_ctor_string_ref_c350e(&raw mut (*ret).error_message, error_message);
+        (*ret).imported_functions = 0;
+        (*ret).declared_functions = 0;
+    }
+
+    #[inline]
+    pub unsafe fn ForSuccess(ret: *mut Self, module: *const WasmModule) {
+        (*ret).failed = false;
+        string::ctor(&raw mut (*ret).error_message);
+        (*ret).imported_functions = (*module).num_imported_functions;
+        (*ret).declared_functions = (*module).num_declared_functions;
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestResolver_vtable {
+    pub OnCompilationSucceeded: unsafe fn(*mut TestResolver, usize),
+    pub OnCompilationFailed: unsafe fn(*mut TestResolver, usize),
+    pub destroy: unsafe fn(*mut TestResolver),
+    pub delete: unsafe fn(*mut TestResolver),
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestResolver {
+    pub base: CompilationResultResolver,
+    pub isolate_: *mut Isolate,
+    pub done_: bool,
+    pub failed_: bool,
+    pub error_message_: string,
+    pub native_module_: CppGCManaged_NativeModule_Ptr,
+}
+
+pub static TestResolver_VTABLE: rt::Const<(rt::VTable<TestResolver_vtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestResolver_vtable {
+        OnCompilationSucceeded: |p0, p1| unsafe { TestResolver::OnCompilationSucceeded(p0, rt::same_bytes(p1)) },
+        OnCompilationFailed: |p0, p1| unsafe { TestResolver::OnCompilationFailed(p0, rt::same_bytes(p1)) },
+        destroy: TestResolver::dtor,
+        delete: |p0| unsafe {
+            TestResolver::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+    },
+},));
+
+impl TestResolver {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        (*this).base.vptr = &raw const TestResolver_VTABLE.0.0.slots as *const rt::Table;
+        CppGCManaged_NativeModule_Ptr::dtor(&raw mut (*this).native_module_);
+        string::dtor(&raw mut (*this).error_message_);
+        CompilationResultResolver::dtor(this as *mut CompilationResultResolver);
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
+        *(this as *mut CompilationResultResolver) = CompilationResultResolver::new();
+        (*this).base.vptr = &raw const TestResolver_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate_ = isolate;
+        (*this).done_ = false;
+        (*this).failed_ = false;
+        string::ctor(&raw mut (*this).error_message_);
+        (*this).native_module_ = CppGCManaged_NativeModule_Ptr::new();
+    }
+
+    #[inline]
+    pub unsafe fn OnCompilationSucceeded(this: *mut Self, module: DirectHandle_WasmModuleObject) {
+        (*this).done_ = true;
+        CppGCManaged_NativeModule_Ptr::op_assign(
+            &raw mut (*this).native_module_,
+            &mut rt::scoped(WasmModuleObject::native_module(module.op_arrow().op_arrow().op_arrow())).0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn OnCompilationFailed(this: *mut Self, error_reason: DirectHandle_JSAny) {
+        (*this).done_ = true;
+        (*this).failed_ = true;
+        let str_: DirectHandle_String_ =
+            Object::ToString_JSAny_DirectHandle((*this).isolate_, error_reason).ToHandleChecked();
+        string::assign(
+            &raw mut (*this).error_message_,
+            rt::scoped(String_::ToCString(str_.op_arrow().op_arrow().op_arrow(), std::ptr::null_mut::<usize>()))
+                .0
+                .get(),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn done(this: *const Self) -> bool { (*this).done_ }
+
+    #[inline]
+    pub unsafe fn failed(this: *const Self) -> bool { (*this).failed_ }
+
+    #[inline]
+    pub unsafe fn native_module(this: *mut Self) -> *mut NativeModule {
+        CppGCManaged_NativeModule_Ptr::raw(&raw mut (*this).native_module_)
+    }
+
+    #[inline]
+    pub unsafe fn shared_native_module(this: *mut Self) -> shared_ptr_NativeModule {
+        CppGCManaged_NativeModule_Ptr::internal_as_shared_ptr_35bd6(&raw mut (*this).native_module_)
+    }
+
+    #[inline]
+    pub unsafe fn error_message(this: *const Self) -> *const string { &raw const (*this).error_message_ }
+}
+
+pub unsafe fn CompileStreaming(
+    ret: *mut CompilationResult,
+    support: *mut FuzzerSupport,
+    enabled_features: WasmEnabledFeatures,
+    data: Vector_const_u8,
+    config: u8,
+) {
+    let isolate = FuzzerSupport::GetIsolate(support);
+    let mut i_isolate = isolate as *mut Isolate;
+    let mut result = rt::room!(CompilationResult);
+    CompilationResult::ctor(&raw mut result);
+    let _result = rt::guard(&raw mut result);
+    let mut weak_native_module = weak_ptr_NativeModule::new();
+    let _weak_native_module = rt::guard(&raw mut weak_native_module);
+    {
+        let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
+        let mut resolver = make_shared_TestResolver_Isolate_ptr_ref_0(&raw mut i_isolate);
+        let _resolver = rt::guard(&raw mut resolver);
+        let mut stream: shared_ptr_StreamingDecoder = {
+            rt::temp!(t_1, CompileTimeImports);
+            WasmEngine::StartStreamingCompilation(
+                GetWasmEngine(),
+                enabled_features,
+                {
+                    CompileTimeImports::ctor(t_1.p());
+                    t_1.live()
+                },
+                c"wasm-streaming-fuzzer".as_ptr(),
+                shared_ptr_CompilationResultResolver::__Cr_new_TestResolver_0_shared_ptr_TestResolver_ref_407_3746e(
+                    resolver,
+                ),
+            )
+        };
+        let _stream = rt::guard(&raw mut stream);
+        StreamingDecoder::InitializeIsolateSpecificInfo(stream.op_arrow(), i_isolate);
+        if data.size() > 0 {
+            let split: usize = rt::rem(config as usize, data.size());
+            StreamingDecoder::OnBytesReceived(stream.op_arrow(), data.SubVector(0, split));
+            StreamingDecoder::OnBytesReceived(stream.op_arrow(), data.SubVectorFrom(split));
+        }
+        StreamingDecoder::Finish(stream.op_arrow(), &mut rt::scoped(__Cr_function_fn_68286::new()).0, false);
+        // Wait for the promise to resolve or reject.
+        while !TestResolver::done(resolver.op_arrow()) {
+            FuzzerSupport::PumpMessageLoop(support, message_loop_behavior::kWaitForWork);
+            crate::include::v8_isolate::Isolate::PerformMicrotaskCheckpoint(isolate);
+        }
+        if TestResolver::failed(resolver.op_arrow()) {
+            {
+                rt::temp!(t_2, string);
+                string::__Cr_ctor_string_ref_366d5(t_2.p(), TestResolver::error_message(resolver.op_arrow()));
+                CompilationResult::ForFailure(ret, t_2.live());
+            }
+            return;
+        }
+        {
+            rt::temp!(t_3, CompilationResult);
+            CompilationResult::ForSuccess(
+                t_3.p(),
+                NativeModule::module(TestResolver::native_module(resolver.op_arrow())),
+            );
+            CompilationResult::op_assign(&raw mut result, t_3.live())
+        };
+        weak_ptr_NativeModule::op_assign_NativeModule_0(
+            &raw mut weak_native_module,
+            rt::scoped(TestResolver::shared_native_module(resolver.op_arrow())).0,
+        );
+    }
+    // Collect garbage until the native module is collected. This ensures that we
+    // recompile the module for sync compilation instead of taking it from the
+    // cache.
+    // If this turns out to be too slow, we could try to explicitly clear the
+    // cache, but we have to be careful not to break other internal assumptions
+    // then (because we have several identical modules / scripts).
+    while rt::scoped(weak_ptr_NativeModule::lock(&raw const weak_native_module)).0.to_bool() {
+        // We need to invoke GC without stack, otherwise the native module may
+        // survive.
+        let mut no_stack_scanning = rt::room!(DisableConservativeStackScanningScopeForTesting);
+        DisableConservativeStackScanningScopeForTesting::ctor(&raw mut no_stack_scanning, Isolate::heap(i_isolate));
+        let _no_stack_scanning = rt::guard(&raw mut no_stack_scanning);
+        crate::include::v8_isolate::Isolate::RequestGarbageCollectionForTesting(
+            isolate,
+            crate::include::v8_isolate::Isolate::kFullGarbageCollection,
+        );
+    }
+    CompilationResult::ctor_CompilationResult_ref(ret, &raw mut result);
+}
+
+pub unsafe fn CompileSync(
+    ret: *mut CompilationResult,
+    isolate: *mut Isolate,
+    enabled_features: WasmEnabledFeatures,
+    data: Vector_const_u8,
+) {
+    let mut thrower = rt::room!(ErrorThrower);
+    ErrorThrower::ctor(&raw mut thrower, isolate, c"wasm-streaming-fuzzer".as_ptr());
+    let _thrower = rt::guard(&raw mut thrower);
+    let mut module_object = DirectHandle_WasmModuleObject::new();
+    let mut result = rt::room!(CompilationResult);
+    CompilationResult::ctor(&raw mut result);
+    let _result = rt::guard(&raw mut result);
+    if {
+        rt::temp!(t_1, CompileTimeImports);
+        rt::temp!(t_3, UniqueArray_u8);
+        rt::temp!(t_2, UniqueArray_const_u8);
+        !WasmEngine::SyncCompile(
+            GetWasmEngine(),
+            isolate,
+            enabled_features,
+            {
+                CompileTimeImports::ctor(t_1.p());
+                t_1.live()
+            },
+            &raw mut thrower,
+            {
+                UniqueArray_const_u8::ctor_u8(t_2.p(), {
+                    UniqueCopyOf_Vector_const_u8(t_3.p(), data);
+                    t_3.live()
+                });
+                t_2.live()
+            },
+            string_view::__Cr_new_41bb1(),
+            MaybeDirectHandle_Map::new(),
+        )
+        .ToHandle_WasmModuleObject(&raw mut module_object)
+    } {
+        let error = DirectHandle_Object::new_JSObject_DirectHandle_JSObject(ErrorThrower::Reify(&raw mut thrower));
+        let error_msg: DirectHandle_String_ = Object::ToString_Object_DirectHandle(isolate, error).ToHandleChecked();
+        {
+            rt::temp!(t_5, unique_ptr_i8_array);
+            rt::temp!(t_4, string);
+            string::ctor_0(
+                t_4.p(),
+                (*{
+                    *t_5.p() =
+                        String_::ToCString(error_msg.op_arrow().op_arrow().op_arrow(), std::ptr::null_mut::<usize>());
+                    t_5.live()
+                })
+                .get(),
+                rt::zeroed!(allocator_i8),
+            );
+            CompilationResult::ForFailure(ret, t_4.live());
+        }
+        return;
+    }
+    CompilationResult::ForSuccess(
+        ret,
+        NativeModule::module(CppGCManaged_NativeModule_Ptr::op_arrow(
+            &mut rt::scoped(WasmModuleObject::native_module(module_object.op_arrow().op_arrow().op_arrow())).0,
+        )),
+    );
+}

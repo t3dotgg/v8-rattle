@@ -1,0 +1,31 @@
+// Copyright 2025 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From third_party/partition_alloc/src/partition_alloc/bucket_lookup.h
+
+pub type BucketDistribution = u8;
+pub mod bucket_distribution {
+    pub const kNeutral: u8 = 0;
+    pub const kDenser: u8 = 1;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BucketIndexLookup {
+    pub _empty: u8,
+}
+
+impl BucketIndexLookup {
+    // 8 buckets per order (for the higher orders).
+    // Note: this is not what is used by neutral distribution, but the maximum
+    // amount of buckets per order. For neutral distribution, only 4 are used.
+    pub const kNumBucketsPerOrderBits: usize = 3;
+
+    // The largest bucketed order is 20, storing nearly 1 MiB (983040 bytes
+    // precisely).
+    pub const kMaxBucketedOrder: usize = 20;
+
+    pub const kMaxBucketSize: usize =
+        (1 << Self::kMaxBucketedOrder) - (1 << (Self::kMaxBucketedOrder - Self::kNumBucketsPerOrderBits - 1));
+}

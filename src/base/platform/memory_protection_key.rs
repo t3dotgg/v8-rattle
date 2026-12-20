@@ -1,0 +1,237 @@
+// Copyright 2021 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/base/platform/memory-protection-key.cc, src/base/platform/memory-protection-key.h
+
+use crate::imports::{
+    __errno_location, address_of_pkey_alloc, address_of_pkey_free, address_of_pkey_get, address_of_pkey_mprotect,
+    address_of_pkey_set, pkey_alloc, pkey_free, pkey_get, pkey_mprotect, pkey_set, pthread_attr_destroy,
+    pthread_attr_getstack, pthread_getattr_np, pthread_self, sysconf,
+};
+use crate::include::v8_platform::PagePermissions;
+use crate::lib::array::array_bool_16;
+use crate::lib::x86_64_linux_gnu::bits::confname::_SC_PAGESIZE;
+use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_attr_t;
+use crate::src::base::address_region::AddressRegion;
+use crate::src::base::logging::{
+    CmpEQImpl_i32_i32, CmpGTImpl_usize_usize, CmpLTImpl_i32_i32, CmpLTImpl_usize_usize, V8_Fatal,
+};
+use crate::src::base::macros::RoundUp_usize;
+
+pub unsafe fn pkey_mprotect_plain(p0: *mut rt::c_void, p1: usize, p2: i32, p3: i32) -> i32 {
+    pkey_mprotect(p0, p1, p2, p3)
+}
+
+pub unsafe fn pkey_get_plain(p0: i32) -> i32 { pkey_get(p0) }
+
+pub unsafe fn pkey_set_plain(p0: i32, p1: u32) -> i32 { pkey_set(p0, p1) }
+
+pub unsafe fn pkey_alloc_plain(p0: u32, p1: u32) -> i32 { pkey_alloc(p0, p1) }
+
+pub unsafe fn pkey_free_plain(p0: i32) -> i32 { pkey_free(p0) }
+
+pub unsafe fn GetProtectionFromMemoryPermission(permission: PagePermissions) -> i32 { permission }
+
+// 16 keys on x64, 8 keys on arm64.
+pub const kMaxAvailableKeys: i32 = 16;
+
+pub static g_active_keys: rt::Global<array_bool_16> = rt::Global::zeroed();
+
+impl MemoryProtectionKey {
+    pub unsafe fn HasMemoryProtectionKeyAPIs() -> bool {
+        if !rt::if_defined(
+            address_of_pkey_mprotect(),
+            Some(pkey_mprotect_plain as unsafe fn(*mut rt::c_void, usize, i32, i32) -> i32),
+        )
+        .is_some()
+        {
+            return false;
+        }
+        rt::check!(
+            rt::if_defined(address_of_pkey_get(), Some(pkey_get_plain as unsafe fn(i32) -> i32)).is_some()
+                && rt::if_defined(address_of_pkey_set(), Some(pkey_set_plain as unsafe fn(i32, u32) -> i32)).is_some()
+                && rt::if_defined(address_of_pkey_alloc(), Some(pkey_alloc_plain as unsafe fn(u32, u32) -> i32))
+                    .is_some()
+                && rt::if_defined(address_of_pkey_free(), Some(pkey_free_plain as unsafe fn(i32) -> i32)).is_some(),
+            V8_Fatal,
+            c"pkey_get && pkey_set && pkey_alloc && pkey_free"
+        );
+        true
+    }
+
+    // static
+    pub unsafe fn TestKeyAllocation() -> bool {
+        if !Self::HasMemoryProtectionKeyAPIs() {
+            return false;
+        }
+        let key = Self::AllocateKey();
+        if key == Self::kNoMemoryProtectionKey {
+            return false;
+        }
+        Self::FreeKey(key);
+        true
+    }
+
+    // static
+    pub unsafe fn AllocateKey() -> i32 {
+        if !rt::if_defined(address_of_pkey_alloc(), Some(pkey_alloc_plain as unsafe fn(u32, u32) -> i32)).is_some() {
+            return Self::kNoMemoryProtectionKey;
+        }
+        let key = pkey_alloc(0, Self::kNoRestrictions);
+        if key != Self::kNoMemoryProtectionKey {
+            let _cmp = CmpLTImpl_i32_i32(key, kMaxAvailableKeys);
+            rt::check!(_cmp, V8_Fatal, c"key < kMaxAvailableKeys");
+            *array_bool_16::op_index(g_active_keys.p(), key as usize) = true;
+        }
+        key
+    }
+
+    // static
+    pub unsafe fn FreeKey(key: i32) {
+        let _cmp = CmpEQImpl_i32_i32(pkey_free(key), 0);
+        rt::check!(_cmp, V8_Fatal, c"pkey_free(key) == 0");
+        *array_bool_16::op_index(g_active_keys.p(), key as usize) = false;
+    }
+
+    // static
+    pub unsafe fn RegisterExternallyAllocatedKey(key: i32) {
+        let _cmp = CmpLTImpl_i32_i32(key, kMaxAvailableKeys);
+        rt::check!(_cmp, V8_Fatal, c"key < kMaxAvailableKeys");
+        *array_bool_16::op_index(g_active_keys.p(), key as usize) = true;
+    }
+
+    // static
+    pub unsafe fn SetPermissionsAndKey(region: AddressRegion, permissions: PagePermissions, key: i32) -> bool {
+        rt::check!(
+            !rt::if_defined(
+                address_of_pkey_mprotect(),
+                Some(pkey_mprotect_plain as unsafe fn(*mut rt::c_void, usize, i32, i32) -> i32)
+            )
+            .is_none(),
+            V8_Fatal,
+            c"(pkey_mprotect) != nullptr"
+        );
+        let address = region.begin() as *mut rt::c_void;
+        let size: usize = region.size();
+        let protection = GetProtectionFromMemoryPermission(permissions);
+        let success: bool = pkey_mprotect(address, size, protection, key) == 0;
+        rt::check!(success || *__errno_location() == 12, V8_Fatal, c"success || errno == ENOMEM");
+        success
+    }
+
+    // static
+    pub unsafe fn SetPermissionsForKey(key: i32, permissions: MemoryProtectionKey_Permission) {
+        let _cmp = CmpEQImpl_i32_i32(0, pkey_set(key, permissions));
+        rt::check!(_cmp, V8_Fatal, c"0 == pkey_set(key, permissions)");
+    }
+
+    // static
+    pub unsafe fn GetKeyPermission(key: i32) -> MemoryProtectionKey_Permission {
+        let permission = pkey_get(key);
+        rt::check!(
+            permission == Self::kNoRestrictions as i32
+                || permission == Self::kDisableAccess as i32
+                || permission == Self::kDisableWrite as i32,
+            V8_Fatal,
+            c"permission == kNoRestrictions || permission == kDisableAccess || permission == kDisableWrite"
+        );
+        permission as MemoryProtectionKey_Permission
+    }
+
+    // static
+    pub unsafe fn ComputeRegisterMaskForPermissionSwitch(key: i32, permissions: MemoryProtectionKey_Permission) -> u32 {
+        let kBitsPerKey: i32 = 2;
+        (permissions as i32).wrapping_shl(key.wrapping_mul(kBitsPerKey) as u32) as u32
+    }
+
+    // static
+    pub unsafe fn SetDefaultPermissionsForAllKeysInSignalHandler(needs_full_access: bool) {
+        // As a future optimization, we could compute the register state first (or
+        // even let g_active_keys already resemble the final register state), and
+        // then perform a single WRPKRU instruction.
+        let permission: MemoryProtectionKey_Permission =
+            if needs_full_access { Self::kNoRestrictions } else { Self::kDisableWrite };
+        for key in 0..kMaxAvailableKeys {
+            if *array_bool_16::op_index(g_active_keys.p(), key as usize) {
+                Self::SetPermissionsForKey(key, permission);
+            }
+        }
+    }
+
+    pub unsafe fn SetKeyForCurrentThreadsStack(key: i32, limit_address: *mut rt::c_void) -> bool {
+        rt::large!(attr, pthread_attr_t);
+        let mut stackaddr = std::ptr::null_mut::<rt::c_void>();
+        let mut stacksize: usize = 0;
+        let _cmp = CmpEQImpl_i32_i32(pthread_getattr_np(pthread_self(), attr), 0);
+        rt::check!(_cmp, V8_Fatal, c"pthread_getattr_np(pthread_self(), &attr) == 0");
+        let _cmp = CmpEQImpl_i32_i32(pthread_attr_getstack(attr, &raw mut stackaddr, &raw mut stacksize), 0);
+        rt::check!(_cmp, V8_Fatal, c"pthread_attr_getstack(&attr, &stackaddr, &stacksize) == 0");
+        let _cmp = CmpEQImpl_i32_i32(pthread_attr_destroy(attr), 0);
+        rt::check!(_cmp, V8_Fatal, c"pthread_attr_destroy(&attr) == 0");
+        if !limit_address.is_null() {
+            let start = stackaddr as usize;
+            let end: usize = start.wrapping_add(stacksize);
+            let kPageSize = sysconf(_SC_PAGESIZE as i32) as usize;
+            let limit = RoundUp_usize(limit_address as usize, kPageSize as isize);
+            let _cmp = CmpGTImpl_usize_usize(limit, start);
+            rt::check!(_cmp, V8_Fatal, c"limit > start");
+            let _cmp = CmpLTImpl_usize_usize(limit, end);
+            rt::check!(_cmp, V8_Fatal, c"limit < end");
+            stacksize = limit.wrapping_sub(start);
+        }
+        let mut flags: i32 = 1 | 2;
+        let mut success: bool = pkey_mprotect(stackaddr, stacksize, flags, key) == 0;
+        if !success {
+            // Retry with PROT_GROWSDOWN. This is typically required for the main
+            // thread's stack.
+            flags |= 0x01000000;
+            success = pkey_mprotect(stackaddr, stacksize, flags, key) == 0;
+        }
+        success
+    }
+}
+
+// ----------------------------------------------------------------------------
+// MemoryProtectionKey
+//
+// This class has static methods for the different platform specific
+// functions related to memory protection key support.
+//
+// TODO(416209124): Once this has stabilized further, consider moving it into a
+// MemoryProtectionKeyProvider or similar class expsed via the Platform and
+// provided by the Embedder.
+// TODO(416209124): Formalize the interaction between this class (which manages
+// memory protection keys), and VirtualAddressSpace (which manages memory,
+// potentially using a key managed by this class).
+// TODO(416209124): Consider reusing the MemoryProtectionKeyId type from
+// VirtualAddressSpace instead of raw ints. That would also give us some
+// assurance that the values are compatible.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MemoryProtectionKey {
+    pub _empty: u8,
+}
+
+impl MemoryProtectionKey {
+    // Sentinel value if there is no PKU support or allocation of a key failed.
+    // This is also the return value on an error of pkey_alloc() and has the
+    // benefit that calling pkey_mprotect() with -1 behaves the same as regular
+    // mprotect().
+    // TODO(416209124): consider using an std::optional instead like we do in the
+    // VirtualAddressSpace API.
+    pub const kNoMemoryProtectionKey: i32 = -1;
+
+    // The default ProtectionKey can be used to remove pkey assignments.
+    pub const kDefaultProtectionKey: i32 = 0;
+}
+
+// Permissions for memory protection keys on top of the page's permissions.
+// NOTE: Since there is no executable bit, the executable permission cannot be
+// withdrawn by memory protection keys.
+pub type MemoryProtectionKey_Permission = u32;
+impl MemoryProtectionKey {
+    pub const kNoRestrictions: MemoryProtectionKey_Permission = 0;
+    pub const kDisableAccess: MemoryProtectionKey_Permission = 1;
+    pub const kDisableWrite: MemoryProtectionKey_Permission = 2;
+}

@@ -1,0 +1,6224 @@
+// Copyright 2011 the V8 project authors. All rights reserved.
+// Copyright 2012 the V8 project authors. All rights reserved.
+// Copyright 2015 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/objects/contexts-inl.h, src/objects/contexts.cc, src/objects/contexts.h
+
+use crate::imports::stdout;
+use crate::include::v8_internal::kHeapObjectTag;
+use crate::include::v8_maybe::{
+    Just_PropertyAttributes, Just_bool_148, Maybe_PropertyAttributes, Maybe_bool, Nothing_PropertyAttributes,
+    kNullMaybe,
+};
+use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_release};
+use crate::lib::__optional::optional::optional_i32;
+use crate::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
+use crate::src::ast::modules::SourceTextModuleDescriptor;
+use crate::src::base::atomic_utils::AsAtomic32;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::globals::{
+    AcquireLoadTag, AllocationHint, AllocationType, InitializationFlag, IsImmutableLexicalOrPrivateVariableMode,
+    MaybeAssignedFlag, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag, USE_DEFAULT_MINIMUM_CAPACITY, VariableMode,
+    allocation_type, is_sloppy, kAcquireLoad, kCppHeapPointerSlotSize, kCreatedInitialized, kNeedsInitialization,
+    kRelaxedLoad, kRelaxedStore, kReleaseStore, kTaggedSize, language_mode, variable_mode,
+};
+use crate::src::copies::base::flags::Flags_DependencyGroup_u32;
+use crate::src::copies::lib::__atomic::atomic::{__Cr___atomic_base_State_0_606e5, __Cr_atomic_State_9614d};
+use crate::src::copies::lib::__math::traits::signbit_void_f64;
+use crate::src::copies::lib::__optional::optional::optional_DisallowGarbageCollection;
+use crate::src::execution::isolate::Isolate;
+use crate::src::execution::microtask_queue::MicrotaskQueue;
+use crate::src::flags::flags::FlagValues;
+use crate::src::handles::handles::{
+    DirectHandle_Context, DirectHandle_ContextCell, DirectHandle_JSAny, DirectHandle_JSReceiver, DirectHandle_Name,
+    DirectHandle_Object, DirectHandle_ScopeInfo, DirectHandle_String_, Handle_Context, Handle_JSReceiver,
+    Handle_NameToIndexHashTable, Handle_Object, Handle_ScriptContextTable, Handle_String_, Is_ContextCell_Object,
+    direct_handle_ScopeInfo, handle_Context, handle_JSAny, handle_Object, handle_Smi, handle_SourceTextModule,
+};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::heap::Heap;
+use crate::src::heap::heap_write_barrier::WriteBarrier;
+use crate::src::objects::casting::{
+    Cast_7273, Cast_ByteArray_Object_Tagged, Cast_ContextCell_Object_DirectHandle, Cast_Context_Object_Tagged,
+    Cast_EphemeronHashTable_Object_Tagged, Cast_FixedArray_Object_Tagged, Cast_HeapNumber_JSAny_Tagged,
+    Cast_HeapNumber_Object_Tagged, Cast_HeapObject_Object_Tagged, Cast_JSAny_Object_DirectHandle,
+    Cast_JSFunction_Object_Tagged, Cast_JSGlobalObject_HeapObject_Tagged, Cast_JSGlobalProxy_Object_Tagged,
+    Cast_JSObject_HeapObject_Tagged, Cast_JSObject_Object_Tagged, Cast_JSReceiver_HeapObject_Tagged,
+    Cast_JSReceiver_JSAny_DirectHandle, Cast_JSReceiver_Object_DirectHandle, Cast_JSReceiver_Object_Tagged,
+    Cast_Map_Map_Tagged, Cast_Map_Object_Tagged, Cast_ObjectTemplateInfo_Object_Tagged, Cast_Object_Object_Tagged,
+    Cast_OrderedHashSet_Object_Tagged, Cast_RegExpMatchInfo_Object_Tagged, Cast_ScopeInfo_Object_Tagged,
+    Cast_ScriptContextTable_Object_Tagged, Cast_Smi_Object_Tagged, Cast_SourceTextModule_4c08, Cast_StringSet_99a6,
+    Cast_dbf9, Is_HeapNumber_JSAny, Is_HeapNumber_Object, Is_NativeContext, Is_Smi_Object,
+    UncheckedCast_Context_Object,
+};
+use crate::src::objects::dependent_code::DependentCode;
+use crate::src::objects::elements_kind::{ElementsKind, FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, IsFastElementsKind};
+use crate::src::objects::fixed_array::TaggedArrayBase_442b;
+use crate::src::objects::function_kind::{
+    FunctionKind, IsAsyncFunction, IsClassConstructor, IsFunctionWithoutPrototype, IsGeneratorFunction,
+    IsModuleWithTopLevelAwait,
+};
+use crate::src::objects::hash_table::{HashTable_3975, NameToIndexHashTable, NameToIndexShape};
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::heap_object::{
+    HeapObject, IsContext, IsEphemeronHashTable, IsHeapNumber, IsJSContextExtensionObject_Tagged_HeapObject,
+    IsJSReceiver, IsNativeContext_Tagged_HeapObject, op_eq,
+};
+use crate::src::objects::instance_type::{
+    BLOCK_CONTEXT_TYPE, CATCH_CONTEXT_TYPE, DEBUG_EVALUATE_CONTEXT_TYPE, EVAL_CONTEXT_TYPE, FUNCTION_CONTEXT_TYPE,
+    MODULE_CONTEXT_TYPE, SCRIPT_CONTEXT_TYPE, WITH_CONTEXT_TYPE,
+};
+use crate::src::objects::js_function::JSFunction;
+use crate::src::objects::js_objects::{JSGlobalObject, JSReceiver};
+use crate::src::objects::lookup::LookupIterator;
+use crate::src::objects::map::Map;
+use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::oddball_predicates::{
+    IsTdzHole, IsTheHole_Tagged_HeapObject, IsUndefined, IsUndefinedContextCell, IsUndefined_Tagged_HeapObject,
+};
+use crate::src::objects::property_details::{ABSENT, NONE, PropertyAttributes, READ_ONLY};
+use crate::src::objects::scope_info::{
+    ScopeInfo, ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo,
+    ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_, VariableLookupResult,
+    internal_op_ne_Iterator__ref_Iterator__ref_0e936,
+};
+use crate::src::objects::slots::MemsetTagged_CompressedObjectSlot;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::string_set::StringSet;
+use crate::src::objects::tagged::{
+    Tagged_ByteArray, Tagged_Cell, Tagged_Context, Tagged_DependentCode, Tagged_EphemeronHashTable, Tagged_FixedArray,
+    Tagged_HeapNumber, Tagged_HeapObject, Tagged_JSAny, Tagged_JSArray, Tagged_JSFunction, Tagged_JSGlobalObject,
+    Tagged_JSGlobalProxy, Tagged_JSObject, Tagged_JSReceiver, Tagged_Map, Tagged_MaybeObject, Tagged_Name,
+    Tagged_NameToIndexHashTable, Tagged_NativeContext, Tagged_Object, Tagged_ObjectTemplateInfo, Tagged_OrderedHashSet,
+    Tagged_RegExpMatchInfo, Tagged_ScopeInfo, Tagged_ScriptContextTable, Tagged_Smi, Tagged_SourceTextModule,
+    Tagged_Union_Smi_Undefined, Tagged_Union_Undefined_FixedDoubleArray, Tagged_ea67,
+};
+use crate::src::objects::tagged_field::{
+    TaggedMember_Context, TaggedMember_DependentCode, TaggedMember_JSAny, TaggedMember_NameToIndexHashTable,
+    TaggedMember_Object, TaggedMember_Smi, UnalignedDoubleMember,
+};
+use crate::src::objects::tagged_impl::ShortPrint_1_usize__IO_FILE_ptr;
+use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
+use crate::src::sandbox::cppheap_pointer_tag::kMicrotaskQueueTag;
+use crate::src::sandbox::isolate::IsolateForPointerCompression;
+use crate::src::utils::utils::PrintF;
+use std::mem::offset_of;
+
+impl ScriptContextTable {
+    #[inline]
+    pub unsafe fn length(this: *const Self, p1: AcquireLoadTag) -> SafeHeapObjectSize {
+        SafeHeapObjectSize::base_new_u32_ref_d5f9d(AsAtomic32::Acquire_Load_const_u32(&raw const (*this).length_))
+    }
+
+    #[inline]
+    pub unsafe fn set_length(this: *mut Self, value: u32, p2: ReleaseStoreTag) {
+        AsAtomic32::Release_Store_u32(&raw mut (*this).length_, value);
+    }
+
+    #[inline]
+    pub unsafe fn names_to_context_index(this: *const Self) -> Tagged_NameToIndexHashTable {
+        (*this).names_to_context_index_.load()
+    }
+
+    #[inline]
+    pub unsafe fn set_names_to_context_index(
+        this: *mut Self,
+        value: Tagged_NameToIndexHashTable,
+        mode: WriteBarrierMode,
+    ) {
+        TaggedMember_NameToIndexHashTable::store(
+            &raw mut (*this).names_to_context_index_,
+            &raw mut (*this).base.base,
+            value,
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get(this: *const Self, i: u32) -> Tagged_Context {
+        TaggedArrayBase_442b::get(this as *const TaggedArrayBase_442b, i)
+    }
+
+    #[inline]
+    pub unsafe fn get_AcquireLoadTag(this: *const Self, i: u32, tag: AcquireLoadTag) -> Tagged_Context {
+        TaggedArrayBase_442b::get_AcquireLoadTag(this as *const TaggedArrayBase_442b, i, tag)
+    }
+}
+
+impl Context {
+    #[inline]
+    pub unsafe fn AllocatedSize(this: *const Self) -> i32 {
+        Self::SizeFor(Self::length_RelaxedLoadTag(this, kRelaxedLoad))
+    }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> i32 { (*this).length_.load().value() }
+
+    #[inline]
+    pub unsafe fn set_length(this: *mut Self, value: i32) {
+        TaggedMember_Smi::store_no_write_barrier(&raw mut (*this).length_, Smi::FromInt(value));
+    }
+
+    #[inline]
+    pub unsafe fn length_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> i32 {
+        TaggedMember_Smi::Relaxed_Load(&raw const (*this).length_).value()
+    }
+
+    #[inline(always)]
+    pub unsafe fn IsElementTdzHole(this: *mut Self, index: i32) -> bool {
+        let value = Self::get_RelaxedLoadTag(this, index, kRelaxedLoad);
+        IsTdzHole(value)
+    }
+
+    #[inline(always)]
+    pub unsafe fn GetNoCell_AcquireLoadTag(this: *mut Self, index: i32, tag: AcquireLoadTag) -> Tagged_Object {
+        let value = Self::get(this, index, tag);
+        value
+    }
+
+    #[inline(always)]
+    pub unsafe fn GetNoCell_RelaxedLoadTag(this: *mut Self, index: i32, tag: RelaxedLoadTag) -> Tagged_Object {
+        let value = Self::get_RelaxedLoadTag(this, index, tag);
+        value
+    }
+
+    #[inline(always)]
+    pub unsafe fn GetNoCell(this: *mut Self, index: i32) -> Tagged_Object {
+        Self::GetNoCell_RelaxedLoadTag(this, index, kRelaxedLoad)
+    }
+
+    #[inline(always)]
+    pub unsafe fn SetNoCell_RelaxedStoreTag(
+        this: *mut Self,
+        index: i32,
+        value: Tagged_Object,
+        tag: RelaxedStoreTag,
+        mode: WriteBarrierMode,
+    ) {
+        Self::set_RelaxedStoreTag(this, index, value, mode, tag);
+    }
+
+    #[inline(always)]
+    pub unsafe fn SetNoCell_ReleaseStoreTag(
+        this: *mut Self,
+        index: i32,
+        value: Tagged_Object,
+        tag: ReleaseStoreTag,
+        mode: WriteBarrierMode,
+    ) {
+        Self::set_ReleaseStoreTag(this, index, value, mode, tag);
+    }
+
+    #[inline(always)]
+    pub unsafe fn SetNoCell(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
+        Self::SetNoCell_RelaxedStoreTag(this, index, value, kRelaxedStore, mode);
+    }
+
+    #[inline(always)]
+    pub unsafe fn get_RelaxedLoadTag(this: *const Self, index: i32, p2: RelaxedLoadTag) -> Tagged_Object {
+        TaggedMember_Object::Relaxed_Load(
+            (Self::elements_const(this) as *const TaggedMember_Object).offset(index as isize),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn get(this: *const Self, index: i32, p2: AcquireLoadTag) -> Tagged_Object {
+        TaggedMember_Object::Acquire_Load(
+            (Self::elements_const(this) as *const TaggedMember_Object).offset(index as isize),
+        )
+    }
+
+    #[inline(always)]
+    pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
+        Self::set_RelaxedStoreTag(this, index, value, mode, kRelaxedStore);
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_RelaxedStoreTag(
+        this: *mut Self,
+        index: i32,
+        value: Tagged_Object,
+        mode: WriteBarrierMode,
+        p4: RelaxedStoreTag,
+    ) {
+        TaggedMember_Object::Relaxed_Store(
+            (Self::elements(this) as *mut TaggedMember_Object).offset(index as isize),
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
+    }
+
+    #[inline(always)]
+    pub unsafe fn set_ReleaseStoreTag(
+        this: *mut Self,
+        index: i32,
+        value: Tagged_Object,
+        mode: WriteBarrierMode,
+        p4: ReleaseStoreTag,
+    ) {
+        TaggedMember_Object::Release_Store(
+            (Self::elements(this) as *mut TaggedMember_Object).offset(index as isize),
+            this as *mut HeapObject,
+            value,
+            mode,
+        );
+    }
+}
+
+impl NativeContext {
+    #[inline(always)]
+    pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode, tag: ReleaseStoreTag) {
+        Context::set_ReleaseStoreTag(this as *mut Context, index, value, mode, tag);
+    }
+}
+
+impl Context {
+    #[inline]
+    pub unsafe fn scope_info(this: *const Self) -> Tagged_ScopeInfo {
+        Cast_ScopeInfo_Object_Tagged(
+            (*(Self::elements_const(this) as *const TaggedMember_Object).offset(Self::SCOPE_INFO_INDEX as isize))
+                .load(),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_scope_info(this: *mut Self, value: Tagged_ScopeInfo, mode: WriteBarrierMode) {
+        TaggedMember_Object::store(
+            (Self::elements(this) as *mut TaggedMember_Object).offset(Self::SCOPE_INFO_INDEX as isize),
+            this as *mut HeapObject,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            mode,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn unchecked_previous(this: *const Self) -> Tagged_Object {
+        Self::get_RelaxedLoadTag(this, Self::PREVIOUS_INDEX as i32, kRelaxedLoad)
+    }
+
+    #[inline]
+    pub unsafe fn previous(this: *const Self) -> Tagged_Context {
+        let result = Self::get_RelaxedLoadTag(this, Self::PREVIOUS_INDEX as i32, kRelaxedLoad);
+        UncheckedCast_Context_Object(result)
+    }
+
+    #[inline]
+    pub unsafe fn set_previous(this: *mut Self, context: Tagged_Context, mode: WriteBarrierMode) {
+        Self::set(this, Self::PREVIOUS_INDEX as i32, Tagged_Object::new_TaggedImpl_1_usize(context.base.base), mode);
+    }
+
+    #[inline]
+    pub unsafe fn next_context_link(this: *const Self) -> Tagged_Object {
+        Self::get_RelaxedLoadTag(this, Self::NEXT_CONTEXT_LINK as i32, kRelaxedLoad)
+    }
+
+    #[inline]
+    pub unsafe fn set_next_context_link(this: *mut Self, object: Tagged_Object, mode: WriteBarrierMode) {
+        Self::set(this, Self::NEXT_CONTEXT_LINK as i32, object, mode);
+    }
+
+    #[inline]
+    pub unsafe fn has_extension(this: *const Self) -> bool {
+        ScopeInfo::HasContextExtensionSlot(Self::scope_info(this).op_arrow())
+            && !IsUndefined_Tagged_HeapObject(Self::extension(this))
+    }
+
+    #[inline]
+    pub unsafe fn extension(this: *const Self) -> Tagged_HeapObject {
+        Cast_HeapObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::EXTENSION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn native_context(this: *const Self) -> Tagged_NativeContext {
+        Map::native_context(HeapObject::map(this as *const HeapObject).op_arrow())
+    }
+
+    #[inline]
+    pub unsafe fn global_object(this: *const Self) -> Tagged_JSGlobalObject {
+        NativeContext::global_object(Self::native_context(this).op_arrow())
+    }
+
+    #[inline]
+    pub unsafe fn global_proxy(this: *const Self) -> Tagged_JSGlobalProxy {
+        NativeContext::global_proxy(Self::native_context(this).op_arrow())
+    }
+
+    #[inline]
+    pub unsafe fn IsFunctionContext(this: *const Self) -> bool {
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == FUNCTION_CONTEXT_TYPE
+    }
+
+    #[inline]
+    pub unsafe fn IsCatchContext(this: *const Self) -> bool {
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == CATCH_CONTEXT_TYPE
+    }
+
+    #[inline]
+    pub unsafe fn IsWithContext(this: *const Self) -> bool {
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == WITH_CONTEXT_TYPE
+    }
+
+    #[inline]
+    pub unsafe fn IsDebugEvaluateContext(this: *const Self) -> bool {
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == DEBUG_EVALUATE_CONTEXT_TYPE
+    }
+
+    #[inline]
+    pub unsafe fn IsBlockContext(this: *const Self) -> bool {
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == BLOCK_CONTEXT_TYPE
+    }
+
+    #[inline]
+    pub unsafe fn IsModuleContext(this: *const Self) -> bool {
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == MODULE_CONTEXT_TYPE
+    }
+
+    #[inline]
+    pub unsafe fn IsEvalContext(this: *const Self) -> bool {
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == EVAL_CONTEXT_TYPE
+    }
+
+    #[inline]
+    pub unsafe fn IsScriptContext(this: *const Self) -> bool {
+        Map::instance_type(HeapObject::map(this as *const HeapObject).op_arrow()) == SCRIPT_CONTEXT_TYPE
+    }
+
+    #[inline]
+    pub unsafe fn HasContextCells(this: *const Self) -> bool {
+        ScopeInfo::HasContextCells(Self::scope_info(this).op_arrow())
+    }
+
+    #[inline]
+    pub unsafe fn abstract_module_source_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ABSTRACT_MODULE_SOURCE_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn abstract_module_source_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ABSTRACT_MODULE_SOURCE_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn accessor_property_descriptor_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ACCESSOR_PROPERTY_DESCRIPTOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn aggregate_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::AGGREGATE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn allow_code_gen_from_strings(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ALLOW_CODE_GEN_FROM_STRINGS_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn array_buffer_fun(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ARRAY_BUFFER_FUN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn array_entries_iterator(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ARRAY_ENTRIES_ITERATOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn array_for_each_iterator(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ARRAY_FOR_EACH_ITERATOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn array_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ARRAY_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn array_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::ARRAY_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn array_keys_iterator(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ARRAY_KEYS_ITERATOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn array_values_iterator(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ARRAY_VALUES_ITERATOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn async_from_sync_iterator_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ASYNC_FROM_SYNC_ITERATOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn async_function_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ASYNC_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn async_function_object_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::ASYNC_FUNCTION_OBJECT_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn async_function_with_name_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ASYNC_FUNCTION_WITH_NAME_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_function_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ASYNC_GENERATOR_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_function_with_name_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn async_generator_object_prototype_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ASYNC_GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn async_module_evaluate_internal(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ASYNC_MODULE_EVALUATE_INTERNAL as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn atomics_waitasync_promises(this: *const Self) -> Tagged_OrderedHashSet {
+        Cast_OrderedHashSet_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ATOMICS_WAITASYNC_PROMISES as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn bigint_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::BIGINT_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn bigint_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::BIGINT_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn block_context_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::BLOCK_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn block_context_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::BLOCK_CONTEXT_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn boolean_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::BOOLEAN_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn boolean_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::BOOLEAN_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn bound_function_with_constructor_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn bound_function_with_constructor_map_AcquireLoadTag(
+        this: *const Self,
+        tag: AcquireLoadTag,
+    ) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn bound_function_without_constructor_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn bound_function_without_constructor_map_AcquireLoadTag(
+        this: *const Self,
+        tag: AcquireLoadTag,
+    ) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn callsite_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::CALLSITE_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn catch_context_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::CATCH_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn catch_context_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::CATCH_CONTEXT_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn class_function_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::CLASS_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn context_extension_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::CONTEXT_EXTENSION_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn data_property_descriptor_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::DATA_PROPERTY_DESCRIPTOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn data_view_fun(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::DATA_VIEW_FUN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn date_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::DATE_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn debug_context_id(this: *const Self) -> Tagged_Union_Smi_Undefined {
+        Cast_dbf9(
+            Self::get_RelaxedLoadTag(this, Self::DEBUG_CONTEXT_ID_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn debug_evaluate_context_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::DEBUG_EVALUATE_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn embedder_data(this: *const Self) -> Tagged_HeapObject {
+        Cast_HeapObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::EMBEDDER_DATA_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn empty_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::EMPTY_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn error_message_for_code_gen_from_strings(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ERROR_MESSAGE_FOR_CODE_GEN_FROM_STRINGS_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn error_message_for_wasm_code_gen(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ERROR_MESSAGE_FOR_WASM_CODE_GEN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn error_to_string(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ERROR_TO_STRING as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn errors_thrown(this: *const Self) -> Tagged_Smi {
+        Cast_Smi_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ERRORS_THROWN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn eval_context_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::EVAL_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn eval_context_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::EVAL_CONTEXT_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn eval_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::EVAL_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn extras_binding_object(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::EXTRAS_BINDING_OBJECT_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn fast_aliased_arguments_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FAST_ALIASED_ARGUMENTS_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn fast_aliased_arguments_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::FAST_ALIASED_ARGUMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn fast_template_instantiations_cache(this: *const Self) -> Tagged_FixedArray {
+        Cast_FixedArray_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FAST_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_context_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_context_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::FUNCTION_CONTEXT_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_prototype_apply(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_PROTOTYPE_APPLY_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_prototype_apply_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::FUNCTION_PROTOTYPE_APPLY_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_to_string(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_TO_STRING_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_with_name_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_WITH_NAME_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_with_readonly_prototype_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_WITH_READONLY_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn function_without_prototype_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn generator_function_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GENERATOR_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn generator_function_with_name_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn generator_next_internal(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GENERATOR_NEXT_INTERNAL as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn generator_object_prototype_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn global_eval_fun(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GLOBAL_EVAL_FUN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn global_parse_float_fun(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GLOBAL_PARSE_FLOAT_FUN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn global_parse_int_fun(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GLOBAL_PARSE_INT_FUN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn global_proxy_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GLOBAL_PROXY_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn global_proxy_object(this: *const Self) -> Tagged_JSGlobalProxy {
+        Cast_JSGlobalProxy_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::GLOBAL_PROXY_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn global_proxy_object_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSGlobalProxy {
+        Cast_JSGlobalProxy_Object_Tagged(
+            Self::get(this, Self::GLOBAL_PROXY_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_array_iterator_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ARRAY_ITERATOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_array_iterator_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::INITIAL_ARRAY_ITERATOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_array_iterator_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ARRAY_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_array_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ARRAY_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_array_prototype_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get(this, Self::INITIAL_ARRAY_PROTOTYPE_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_async_generator_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ASYNC_GENERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_async_iterator_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ASYNC_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_error_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ERROR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_generator_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_GENERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_iterator_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ITERATOR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_iterator_helper_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ITERATOR_HELPER_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_iterator_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_map_iterator_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_object_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_OBJECT_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_object_prototype_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get(this, Self::INITIAL_OBJECT_PROTOTYPE_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_set_iterator_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_SET_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_string_iterator_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_STRING_ITERATOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_string_iterator_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::INITIAL_STRING_ITERATOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn initial_string_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_STRING_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_collator_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_COLLATOR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_date_time_format_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_DATE_TIME_FORMAT_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_duration_format_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_DURATION_FORMAT_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_locale_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_LOCALE_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_number_format_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_NUMBER_FORMAT_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_segment_data_object_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_SEGMENT_DATA_OBJECT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_segment_data_object_wordlike_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_SEGMENT_DATA_OBJECT_WORDLIKE_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_segment_iterator_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_SEGMENT_ITERATOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn intl_segments_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INTL_SEGMENTS_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn is_initial_array_prototype(this: *const Self, value: Tagged_JSObject) -> bool {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::INITIAL_ARRAY_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+        .base
+        .base
+        .op_eq_1_usize(value.base.base)
+    }
+
+    #[inline]
+    pub unsafe fn is_js_array_template_literal_object_map(this: *const Self, value: Tagged_Map) -> bool {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+        .base
+        .base
+        .op_eq_1_usize(value.base.base)
+    }
+
+    #[inline]
+    pub unsafe fn is_wasm_js_installed(this: *const Self) -> Tagged_Smi {
+        Cast_Smi_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::IS_WASM_JS_INSTALLED_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn is_wasm_jspi_installed(this: *const Self) -> Tagged_Smi {
+        Cast_Smi_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::IS_WASM_JSPI_INSTALLED_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn iterator_result_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::ITERATOR_RESULT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn iterator_result_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::ITERATOR_RESULT_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_array_holey_double_elements_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::JS_ARRAY_HOLEY_DOUBLE_ELEMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_array_holey_elements_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::JS_ARRAY_HOLEY_ELEMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_array_holey_smi_elements_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::JS_ARRAY_HOLEY_SMI_ELEMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_array_packed_double_elements_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::JS_ARRAY_PACKED_DOUBLE_ELEMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_array_packed_elements_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::JS_ARRAY_PACKED_ELEMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_array_packed_smi_elements_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_array_template_literal_object_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_deferred_module_namespace_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_DEFERRED_MODULE_NAMESPACE_MAP as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_disposable_stack_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_DISPOSABLE_STACK_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_map_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_MAP_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_module_namespace_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_MODULE_NAMESPACE_MAP as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_rab_gsab_data_view_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_RAB_GSAB_DATA_VIEW_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_raw_json_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_RAW_JSON_MAP as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_set_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_SET_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn js_weak_map_fun(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_WEAK_MAP_FUN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn map_cache(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::MAP_CACHE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn map_delete(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::MAP_DELETE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn map_get(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::MAP_GET_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn map_has(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::MAP_HAS_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn map_key_iterator_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::MAP_KEY_ITERATOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn map_key_value_iterator_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::MAP_KEY_VALUE_ITERATOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn map_set(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::MAP_SET_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn map_value_iterator_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::MAP_VALUE_ITERATOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn math_random_cache(this: *const Self) -> Tagged_Union_Undefined_FixedDoubleArray {
+        Cast_7273(
+            Self::get_RelaxedLoadTag(this, Self::MATH_RANDOM_CACHE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn math_random_state(this: *const Self) -> Tagged_ByteArray {
+        Cast_ByteArray_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::MATH_RANDOM_STATE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn meta_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::META_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn meta_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(Self::get(this, Self::META_MAP_INDEX as i32, tag), SourceLocation::CurrentIfDebug())
+    }
+
+    #[inline]
+    pub unsafe fn module_context_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::MODULE_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn normalized_map_cache(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::NORMALIZED_MAP_CACHE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn number_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::NUMBER_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn number_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::NUMBER_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn object_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::OBJECT_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn object_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::OBJECT_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn object_function_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::OBJECT_FUNCTION_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn object_function_prototype_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::OBJECT_FUNCTION_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn object_to_string(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::OBJECT_TO_STRING as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn object_value_of_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::OBJECT_VALUE_OF_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn perform_promise_then(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PERFORM_PROMISE_THEN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_all(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROMISE_ALL_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_all_settled(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROMISE_ALL_SETTLED_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_any(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROMISE_ANY_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROMISE_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::PROMISE_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_prototype(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get(this, Self::PROMISE_PROTOTYPE_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_resolve(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROMISE_RESOLVE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_then(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROMISE_THEN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn promise_then_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::PROMISE_THEN_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn proxy_callable_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROXY_CALLABLE_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn proxy_constructor_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROXY_CONSTRUCTOR_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn proxy_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::PROXY_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn range_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::RANGE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn recorder_context_id(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::RECORDER_CONTEXT_ID as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn reference_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::REFERENCE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn regexp_exec_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::REGEXP_EXEC_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn regexp_exec_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::REGEXP_EXEC_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn regexp_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::REGEXP_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn regexp_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::REGEXP_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn regexp_last_match_info(this: *const Self) -> Tagged_RegExpMatchInfo {
+        Cast_RegExpMatchInfo_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::REGEXP_LAST_MATCH_INFO_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn regexp_prototype_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::REGEXP_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn regexp_result_indices_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::REGEXP_RESULT_INDICES_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn retained_maps(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::RETAINED_MAPS as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn script_context_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SCRIPT_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn script_context_table(this: *const Self) -> Tagged_ScriptContextTable {
+        Cast_ScriptContextTable_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SCRIPT_CONTEXT_TABLE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn script_context_table_AcquireLoadTag(
+        this: *const Self,
+        tag: AcquireLoadTag,
+    ) -> Tagged_ScriptContextTable {
+        Cast_ScriptContextTable_Object_Tagged(
+            Self::get(this, Self::SCRIPT_CONTEXT_TABLE_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn script_execution_callback(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SCRIPT_EXECUTION_CALLBACK_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn security_token(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SECURITY_TOKEN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn serialized_objects(this: *const Self) -> Tagged_HeapObject {
+        Cast_HeapObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SERIALIZED_OBJECTS as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_abstract_module_source_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ABSTRACT_MODULE_SOURCE_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_abstract_module_source_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ABSTRACT_MODULE_SOURCE_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_accessor_property_descriptor_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ACCESSOR_PROPERTY_DESCRIPTOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_add(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SET_ADD_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_allow_code_gen_from_strings(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ALLOW_CODE_GEN_FROM_STRINGS_INDEX as i32,
+            value,
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_array_buffer_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ARRAY_BUFFER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_array_buffer_noinit_fun(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ARRAY_BUFFER_NOINIT_FUN_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_array_entries_iterator(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ARRAY_ENTRIES_ITERATOR_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_array_for_each_iterator(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ARRAY_FOR_EACH_ITERATOR_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_array_join_stack(this: *mut Self, value: Tagged_HeapObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ARRAY_JOIN_STACK_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_array_keys_iterator(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ARRAY_KEYS_ITERATOR_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_array_values_iterator(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ARRAY_VALUES_ITERATOR_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_from_sync_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_FROM_SYNC_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_function_constructor(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_FUNCTION_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_function_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_FUNCTION_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_function_object_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_FUNCTION_OBJECT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_function_with_name_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_FUNCTION_WITH_NAME_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_generator_function_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_GENERATOR_FUNCTION_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_generator_function_with_name_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_generator_object_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_async_module_evaluate_internal(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ASYNC_MODULE_EVALUATE_INTERNAL as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_atomics_waitasync_promises(this: *mut Self, value: Tagged_OrderedHashSet) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ATOMICS_WAITASYNC_PROMISES as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_await_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::AWAIT_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_block_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::BLOCK_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_bound_function_with_constructor_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_bound_function_without_constructor_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_call_as_constructor_delegate(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::CALL_AS_CONSTRUCTOR_DELEGATE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_call_as_function_delegate(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::CALL_AS_FUNCTION_DELEGATE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_callsite_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::CALLSITE_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_catch_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::CATCH_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_class_function_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::CLASS_FUNCTION_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_context_extension_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::CONTEXT_EXTENSION_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_data_property_descriptor_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::DATA_PROPERTY_DESCRIPTOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_debug_context_id(this: *mut Self, value: Tagged_Union_Smi_Undefined) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::DEBUG_CONTEXT_ID_INDEX as i32,
+            value.base,
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_debug_evaluate_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::DEBUG_EVALUATE_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_delete(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SET_DELETE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_embedder_data(this: *mut Self, value: Tagged_HeapObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::EMBEDDER_DATA_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_empty_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::EMPTY_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_error_message_for_code_gen_from_strings(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ERROR_MESSAGE_FOR_CODE_GEN_FROM_STRINGS_INDEX as i32,
+            value,
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_error_message_for_wasm_code_gen(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ERROR_MESSAGE_FOR_WASM_CODE_GEN_INDEX as i32,
+            value,
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_error_to_string(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ERROR_TO_STRING as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_errors_thrown(this: *mut Self, value: Tagged_Smi) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ERRORS_THROWN_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_eval_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::EVAL_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_extras_binding_object(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::EXTRAS_BINDING_OBJECT_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_fast_aliased_arguments_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FAST_ALIASED_ARGUMENTS_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_fast_template_instantiations_cache(this: *mut Self, value: Tagged_FixedArray) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FAST_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_has_instance(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_HAS_INSTANCE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_prototype_apply(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_PROTOTYPE_APPLY_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_to_string(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_TO_STRING_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_with_name_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_WITH_NAME_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_with_readonly_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_WITH_READONLY_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_function_without_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_generator_function_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GENERATOR_FUNCTION_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_generator_function_with_name_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_generator_next_internal(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GENERATOR_NEXT_INTERNAL as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_generator_object_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_global_eval_fun(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GLOBAL_EVAL_FUN_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_global_parse_float_fun(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GLOBAL_PARSE_FLOAT_FUN_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_global_parse_int_fun(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GLOBAL_PARSE_INT_FUN_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_global_proxy_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GLOBAL_PROXY_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_global_proxy_object(this: *mut Self, value: Tagged_JSGlobalProxy) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::GLOBAL_PROXY_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_has(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SET_HAS_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_array_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ARRAY_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_array_iterator_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ARRAY_ITERATOR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_array_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ARRAY_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_array_prototype_validity_cell(this: *mut Self, value: Tagged_Cell) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ARRAY_PROTOTYPE_VALIDITY_CELL_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_async_generator_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ASYNC_GENERATOR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_async_iterator_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ASYNC_ITERATOR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_error_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ERROR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_generator_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_GENERATOR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_iterator_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ITERATOR_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_iterator_helper_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ITERATOR_HELPER_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_iterator_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_ITERATOR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_map_iterator_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_map_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_MAP_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_object_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_OBJECT_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_regexp_string_iterator_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_REGEXP_STRING_ITERATOR_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_set_iterator_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_SET_ITERATOR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_set_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_SET_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_set_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_SET_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_string_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_STRING_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_string_iterator_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_STRING_ITERATOR_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_string_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_STRING_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_weakmap_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_WEAKMAP_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_initial_weakset_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INITIAL_WEAKSET_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_intl_segment_data_object_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INTL_SEGMENT_DATA_OBJECT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_intl_segment_data_object_wordlike_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INTL_SEGMENT_DATA_OBJECT_WORDLIKE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_intl_segment_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INTL_SEGMENT_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_intl_segments_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::INTL_SEGMENTS_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_is_wasm_js_installed(this: *mut Self, value: Tagged_Smi) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::IS_WASM_JS_INSTALLED_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_is_wasm_jspi_installed(this: *mut Self, value: Tagged_Smi) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::IS_WASM_JSPI_INSTALLED_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_concat_helper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_CONCAT_HELPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_drop_helper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_DROP_HELPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_filter_helper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_FILTER_HELPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_flatMap_helper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_FLAT_MAP_HELPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_map_helper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_MAP_HELPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_result_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_RESULT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_take_helper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_TAKE_HELPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_zip_helper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_ZIP_HELPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_iterator_zip_keyed_helper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::ITERATOR_ZIP_KEYED_HELPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_js_array_template_literal_object_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_js_deferred_module_namespace_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JS_DEFERRED_MODULE_NAMESPACE_MAP as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_js_disposable_stack_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JS_DISPOSABLE_STACK_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_js_map_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JS_MAP_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_js_module_namespace_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JS_MODULE_NAMESPACE_MAP as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_js_rab_gsab_data_view_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JS_RAB_GSAB_DATA_VIEW_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_js_raw_json_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JS_RAW_JSON_MAP as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_js_set_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JS_SET_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_json_object(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::JSON_OBJECT as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_key_value_iterator_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::SET_KEY_VALUE_ITERATOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_map_cache(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(this, Self::MAP_CACHE_INDEX as i32, value, UPDATE_WRITE_BARRIER, kReleaseStore);
+    }
+
+    #[inline]
+    pub unsafe fn set_map_delete(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MAP_DELETE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_map_get(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MAP_GET_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_map_has(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MAP_HAS_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_map_key_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MAP_KEY_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_map_key_value_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MAP_KEY_VALUE_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_map_set(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MAP_SET_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_map_value_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MAP_VALUE_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_math_random_cache(this: *mut Self, value: Tagged_Union_Undefined_FixedDoubleArray) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MATH_RANDOM_CACHE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_math_random_index(this: *mut Self, value: Tagged_Smi) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MATH_RANDOM_INDEX_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_math_random_state(this: *mut Self, value: Tagged_ByteArray) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MATH_RANDOM_STATE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_meta_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::META_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_method_with_name_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::METHOD_WITH_NAME_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_module_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::MODULE_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_normalized_map_cache(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::NORMALIZED_MAP_CACHE_INDEX as i32,
+            value,
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_object_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::OBJECT_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_object_function_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::OBJECT_FUNCTION_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_object_function_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::OBJECT_FUNCTION_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_object_to_string(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::OBJECT_TO_STRING as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_object_value_of_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::OBJECT_VALUE_OF_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_perform_promise_then(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PERFORM_PROMISE_THEN_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_promise_all(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROMISE_ALL_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_promise_all_settled(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROMISE_ALL_SETTLED_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_promise_any(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROMISE_ANY_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_promise_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROMISE_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_promise_resolve(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROMISE_RESOLVE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_promise_then(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROMISE_THEN_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_promise_withresolvers_result_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROMISE_WITHRESOLVERS_RESULT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_proxy_callable_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROXY_CALLABLE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_proxy_constructor_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROXY_CONSTRUCTOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_proxy_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROXY_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_proxy_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROXY_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_proxy_revocable_result_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::PROXY_REVOCABLE_RESULT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_recorder_context_id(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(this, Self::RECORDER_CONTEXT_ID as i32, value, UPDATE_WRITE_BARRIER, kReleaseStore);
+    }
+
+    #[inline]
+    pub unsafe fn set_reflect_apply(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REFLECT_APPLY_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_reflect_construct(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REFLECT_CONSTRUCT_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_exec_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_EXEC_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_last_match_info(this: *mut Self, value: Tagged_RegExpMatchInfo) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_LAST_MATCH_INFO_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_match_all_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_MATCH_ALL_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_match_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_MATCH_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_replace_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_REPLACE_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_result_indices_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_RESULT_INDICES_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_result_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_RESULT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_result_with_indices_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_RESULT_WITH_INDICES_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_search_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_SEARCH_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_regexp_split_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::REGEXP_SPLIT_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_retained_maps(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(this, Self::RETAINED_MAPS as i32, value, UPDATE_WRITE_BARRIER, kReleaseStore);
+    }
+
+    #[inline]
+    pub unsafe fn set_script_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SCRIPT_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_script_context_table(this: *mut Self, value: Tagged_ScriptContextTable) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SCRIPT_CONTEXT_TABLE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_script_execution_callback(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SCRIPT_EXECUTION_CALLBACK_INDEX as i32,
+            value,
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_security_token(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(this, Self::SECURITY_TOKEN_INDEX as i32, value, UPDATE_WRITE_BARRIER, kReleaseStore);
+    }
+
+    #[inline]
+    pub unsafe fn set_serialized_objects(this: *mut Self, value: Tagged_HeapObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SERIALIZED_OBJECTS as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_set_add(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SET_ADD_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_set_delete(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SET_DELETE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_set_has(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SET_HAS_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_set_key_value_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SET_KEY_VALUE_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_set_unit8_array_result_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SET_UINT8_ARRAY_RESULT_MAP as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_set_value_iterator_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SET_VALUE_ITERATOR_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_shadow_realm_import_value_rejected(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SHADOW_REALM_IMPORT_VALUE_REJECTED_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_sloppy_arguments_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SLOPPY_ARGUMENTS_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_slow_aliased_arguments_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SLOW_ALIASED_ARGUMENTS_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_slow_object_with_null_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_slow_object_with_object_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SLOW_OBJECT_WITH_OBJECT_PROTOTYPE_MAP as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_slow_template_instantiations_cache(this: *mut Self, value: Tagged_EphemeronHashTable) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SLOW_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_strict_arguments_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::STRICT_ARGUMENTS_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_string_function_prototype_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::STRING_FUNCTION_PROTOTYPE_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_symbol_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::SYMBOL_FUNCTION_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_template_weakmap(this: *mut Self, value: Tagged_HeapObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::TEMPLATE_WEAKMAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_temporal_get_epoch_nanoseconds_callback(this: *mut Self, value: Tagged_Object) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::TEMPORAL_GET_EPOCH_NANOSECONDS_CALLBACK_INDEX as i32,
+            value,
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_temporal_object(this: *mut Self, value: Tagged_HeapObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::TEMPORAL_OBJECT_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_typed_array_function(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::TYPED_ARRAY_FUN_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_typed_array_prototype(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::TYPED_ARRAY_PROTOTYPE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_unit8_array_result_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SET_UINT8_ARRAY_RESULT_MAP as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_valid_iterator_wrapper_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::VALID_ITERATOR_WRAPPER_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_value_iterator_map(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::SET_VALUE_ITERATOR_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set_wasm_debug_maps(this: *mut Self, value: Tagged_FixedArray) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WASM_DEBUG_MAPS as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_wasm_exported_function_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WASM_EXPORTED_FUNCTION_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_wasm_js_tag(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WASM_JS_TAG_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_wasm_memory_map_descriptor_constructor(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WASM_MEMORY_MAP_DESCRIPTOR_CONSTRUCTOR_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_wasm_memory_map_descriptor_template(this: *mut Self, value: Tagged_ObjectTemplateInfo) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WASM_MEMORY_MAP_DESCRIPTOR_TEMPLATE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_wasm_webassembly_object(this: *mut Self, value: Tagged_JSObject) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WASM_WEBASSEMBLY_OBJECT_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_weakmap_delete(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WEAKMAP_DELETE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_weakmap_get(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WEAKMAP_GET_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_weakmap_set(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WEAKMAP_SET_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_weakset_add(this: *mut Self, value: Tagged_JSFunction) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WEAKSET_ADD_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_with_context_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WITH_CONTEXT_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_wrapped_function_map(this: *mut Self, value: Tagged_Map) {
+        Self::set_ReleaseStoreTag(
+            this,
+            Self::WRAPPED_FUNCTION_MAP_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn shared_array_buffer_fun(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SHARED_ARRAY_BUFFER_FUN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn sloppy_arguments_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SLOPPY_ARGUMENTS_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn sloppy_arguments_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::SLOPPY_ARGUMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn slow_aliased_arguments_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SLOW_ALIASED_ARGUMENTS_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn slow_object_with_null_prototype_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn slow_object_with_null_prototype_map_AcquireLoadTag(
+        this: *const Self,
+        tag: AcquireLoadTag,
+    ) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn slow_object_with_object_prototype_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SLOW_OBJECT_WITH_OBJECT_PROTOTYPE_MAP as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn slow_template_instantiations_cache(this: *const Self) -> Tagged_EphemeronHashTable {
+        Cast_EphemeronHashTable_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SLOW_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn strict_arguments_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::STRICT_ARGUMENTS_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn strict_arguments_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::STRICT_ARGUMENTS_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn string_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::STRING_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn string_function_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::STRING_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn suppressed_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SUPPRESSED_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn symbol_function(this: *const Self, tag: AcquireLoadTag) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get(this, Self::SYMBOL_FUNCTION_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn syntax_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::SYNTAX_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn template_weakmap(this: *const Self) -> Tagged_HeapObject {
+        Cast_HeapObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::TEMPLATE_WEAKMAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_duration_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_DURATION_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_get_epoch_nanoseconds_callback(this: *const Self) -> Tagged_Object {
+        Cast_Object_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::TEMPORAL_GET_EPOCH_NANOSECONDS_CALLBACK_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_instant_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_INSTANT_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_object(this: *const Self) -> Tagged_HeapObject {
+        Cast_HeapObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::TEMPORAL_OBJECT_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_plain_date_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_DATE_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_plain_date_time_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_DATE_TIME_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_plain_month_day_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_MONTH_DAY_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_plain_time_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_TIME_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_plain_year_month_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_YEAR_MONTH_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn temporal_zoned_date_time_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_ZONED_DATE_TIME_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn type_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::TYPE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn typed_array_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::TYPED_ARRAY_FUN_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn typed_array_prototype(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::TYPED_ARRAY_PROTOTYPE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn uri_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::URI_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_compile_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_COMPILE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_debug_maps(this: *const Self) -> Tagged_FixedArray {
+        Cast_FixedArray_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_DEBUG_MAPS as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_exception_constructor(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_EXCEPTION_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_exported_function_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_EXPORTED_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_global_constructor(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_GLOBAL_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_instance_constructor(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_INSTANCE_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_js_tag(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_JS_TAG_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_link_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_LINK_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_memory_constructor(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_MEMORY_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_memory_map_descriptor_template(this: *const Self) -> Tagged_ObjectTemplateInfo {
+        Cast_ObjectTemplateInfo_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_MEMORY_MAP_DESCRIPTOR_TEMPLATE_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_module_constructor(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_MODULE_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_runtime_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_RUNTIME_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_suspend_error_function(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_SUSPEND_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_suspending_constructor(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_SUSPENDING_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_table_constructor(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_TABLE_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_tag_constructor(this: *const Self) -> Tagged_JSFunction {
+        Cast_JSFunction_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_TAG_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn wasm_webassembly_object(this: *const Self) -> Tagged_JSObject {
+        Cast_JSObject_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WASM_WEBASSEMBLY_OBJECT_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn with_context_map(this: *const Self) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get_RelaxedLoadTag(this, Self::WITH_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn with_context_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> Tagged_Map {
+        Cast_Map_Object_Tagged(
+            Self::get(this, Self::WITH_CONTEXT_MAP_INDEX as i32, tag),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn GetInitialJSArrayMap(this: *const Self, kind: ElementsKind) -> Tagged_Map {
+        if !IsFastElementsKind(kind) {
+            return Tagged_Map::new();
+        }
+        let initial_js_array_map = Self::get_RelaxedLoadTag(this, Self::ArrayMapIndex(kind), kRelaxedLoad);
+        Cast_Map_Object_Tagged(initial_js_array_map, SourceLocation::CurrentIfDebug())
+    }
+}
+
+impl NativeContext {
+    #[inline]
+    pub unsafe fn microtask_queue(this: *const Self) -> *mut MicrotaskQueue {
+        let isolate = IsolateForPointerCompression::new_Isolate(Isolate::Current());
+        Self::microtask_queue_IsolateForPointerCompression(this, isolate)
+    }
+
+    #[inline]
+    pub unsafe fn microtask_queue_IsolateForPointerCompression(
+        this: *const Self,
+        isolate: IsolateForPointerCompression,
+    ) -> *mut MicrotaskQueue {
+        HeapObject::ReadCppHeapPointerField_28672_28672(
+            &raw const (*this).base.base,
+            Self::kMicrotaskQueueOffset as usize,
+            isolate,
+        ) as *mut MicrotaskQueue
+    }
+
+    #[inline]
+    pub unsafe fn set_microtask_queue(
+        this: *mut Self,
+        isolate: IsolateForPointerCompression,
+        queue: *mut MicrotaskQueue,
+    ) {
+        HeapObject::WriteLazilyInitializedCppHeapPointerField(
+            &raw mut (*this).base.base,
+            Self::kMicrotaskQueueOffset as usize,
+            isolate,
+            queue as usize,
+            kMicrotaskQueueTag,
+        );
+        WriteBarrier::ForCppHeapPointer(
+            Tagged_ea67::new_NativeContext(Tagged_NativeContext::new_NativeContext_ptr(this)),
+            HeapObject::RawCppHeapPointerField(&raw const (*this).base.base, Self::kMicrotaskQueueOffset as i32),
+            queue as *mut rt::c_void,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn init_microtask_queue(
+        this: *mut Self,
+        isolate: IsolateForPointerCompression,
+        queue: *mut MicrotaskQueue,
+    ) {
+        HeapObject::SetupLazilyInitializedCppHeapPointerField(
+            &raw mut (*this).base.base,
+            Self::kMicrotaskQueueOffset as usize,
+        );
+        if !queue.is_null() {
+            Self::set_microtask_queue(this, isolate, queue);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn HasSameSecurityTokenAs(this: *const Self, that: Tagged_NativeContext) -> bool {
+        op_eq(&raw const (*this).base.base, that.base.base)
+            || Context::security_token(this as *const Context)
+                .base
+                .op_eq_1_usize(Context::security_token(that.op_arrow() as *const Context).base)
+    }
+
+    #[inline]
+    pub unsafe fn global_proxy(this: *const Self) -> Tagged_JSGlobalProxy {
+        Context::global_proxy_object(this as *const Context)
+    }
+
+    #[inline]
+    pub unsafe fn IsDetached(this: *const Self) -> bool {
+        JSGlobalObject::IsDetached(Self::global_object(this).op_arrow())
+    }
+
+    #[inline]
+    pub unsafe fn global_object(this: *const Self) -> Tagged_JSGlobalObject {
+        Cast_JSGlobalObject_HeapObject_Tagged(
+            Context::extension(this as *const Context),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    // Caution, hack: this getter ignores the AcquireLoadTag. The global_object
+    // slot is safe to read concurrently since it is immutable after
+    // initialization.  This function should *not* be used from anywhere other
+    // than heap-refs.cc.
+    // TODO(jgruber): Remove this function after NativeContextRef is actually
+    // never serialized and BROKER_NATIVE_CONTEXT_FIELDS is removed.
+    #[inline]
+    pub unsafe fn global_object_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> Tagged_JSGlobalObject {
+        Self::global_object(this)
+    }
+
+    #[inline]
+    pub unsafe fn synchronized_set_script_context_table(
+        this: *mut Self,
+        script_context_table: Tagged_ScriptContextTable,
+    ) {
+        Self::set(
+            this,
+            Context::SCRIPT_CONTEXT_TABLE_INDEX as i32,
+            Tagged_Object::new_TaggedImpl_1_usize(script_context_table.base.base),
+            UPDATE_WRITE_BARRIER,
+            kReleaseStore,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn synchronized_script_context_table(this: *const Self) -> Tagged_ScriptContextTable {
+        Cast_ScriptContextTable_Object_Tagged(
+            Context::get(this as *const Context, Context::SCRIPT_CONTEXT_TABLE_INDEX as i32, kAcquireLoad),
+            SourceLocation::CurrentIfDebug(),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn TypedArrayElementsKindToCtorMap(this: *const Self, element_kind: ElementsKind) -> Tagged_Map {
+        let ctor_index: i32 = Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX
+            .wrapping_add(element_kind as i32)
+            .wrapping_sub(FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32);
+        let map = Cast_Map_Map_Tagged(
+            JSFunction::initial_map(
+                Cast_JSFunction_Object_Tagged(
+                    Context::get_RelaxedLoadTag(this as *const Context, ctor_index, kRelaxedLoad),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            ),
+            SourceLocation::CurrentIfDebug(),
+        );
+        map
+    }
+
+    #[inline]
+    pub unsafe fn TypedArrayElementsKindToRabGsabCtorMap(this: *const Self, element_kind: ElementsKind) -> Tagged_Map {
+        let ctor_index: i32 = Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX
+            .wrapping_add(element_kind as i32)
+            .wrapping_sub(FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32);
+        let map = Cast_Map_Object_Tagged(
+            Context::get_RelaxedLoadTag(this as *const Context, ctor_index, kRelaxedLoad),
+            SourceLocation::CurrentIfDebug(),
+        );
+        map
+    }
+}
+
+#[inline]
+pub unsafe fn op_shl(os: *mut ostream, state: ContextCell_State) -> *mut ostream {
+    match state {
+        ContextCell::kConst => {
+            op_shl_char_traits_i8_i8_ptr(os, c"const".as_ptr());
+        }
+        ContextCell::kSmi => {
+            op_shl_char_traits_i8_i8_ptr(os, c"smi".as_ptr());
+        }
+        ContextCell::kInt32 => {
+            op_shl_char_traits_i8_i8_ptr(os, c"int32".as_ptr());
+        }
+        ContextCell::kFloat64 => {
+            op_shl_char_traits_i8_i8_ptr(os, c"float64".as_ptr());
+        }
+        ContextCell::kDetached => {
+            op_shl_char_traits_i8_i8_ptr(os, c"detached".as_ptr());
+        }
+        _ => {}
+    }
+    os
+}
+
+impl ContextCell {
+    #[inline]
+    pub unsafe fn state(this: *const Self) -> ContextCell_State {
+        __Cr___atomic_base_State_0_606e5::load(&raw const (*this).state_.base, memory_order_acquire)
+    }
+
+    #[inline]
+    pub unsafe fn set_state(this: *mut Self, state: ContextCell_State) {
+        __Cr___atomic_base_State_0_606e5::store(&raw mut (*this).state_.base, state, memory_order_release);
+    }
+
+    #[inline]
+    pub unsafe fn dependent_code(this: *const Self) -> Tagged_DependentCode { (*this).dependent_code_.load() }
+
+    #[inline]
+    pub unsafe fn set_dependent_code(this: *mut Self, value: Tagged_DependentCode, mode: WriteBarrierMode) {
+        TaggedMember_DependentCode::store(&raw mut (*this).dependent_code_, this as *mut HeapObject, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn tagged_value(this: *const Self) -> Tagged_JSAny {
+        TaggedMember_JSAny::Relaxed_Load(&raw const (*this).tagged_value_)
+    }
+
+    #[inline]
+    pub unsafe fn set_tagged_value(this: *mut Self, value: Tagged_JSAny, mode: WriteBarrierMode) {
+        TaggedMember_JSAny::Relaxed_Store(&raw mut (*this).tagged_value_, this as *mut HeapObject, value, mode);
+    }
+
+    #[inline]
+    pub unsafe fn set_smi_value(this: *mut Self, value: Tagged_Smi) {
+        TaggedMember_JSAny::Relaxed_Store(
+            &raw mut (*this).tagged_value_,
+            this as *mut HeapObject,
+            Tagged_JSAny::new_Smi(value),
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn clear_tagged_value(this: *mut Self) {
+        Self::set_tagged_value(this, Tagged_JSAny::new_Smi(Smi::FromInt(0)), SKIP_WRITE_BARRIER);
+    }
+
+    #[inline]
+    pub unsafe fn float64_value(this: *const Self) -> f64 {
+        UnalignedDoubleMember::value(&raw const (*this).double_value_)
+    }
+
+    #[inline]
+    pub unsafe fn set_float64_value(this: *mut Self, value: f64) {
+        UnalignedDoubleMember::set_value(&raw mut (*this).double_value_, value);
+    }
+
+    #[inline]
+    pub unsafe fn int32_value(this: *const Self) -> i32 { *(&raw const (*this).double_value_ as *const i32) }
+
+    #[inline]
+    pub unsafe fn set_int32_value(this: *mut Self, value: i32) {
+        *(&raw mut (*this).double_value_ as *mut i32) = value;
+    }
+}
+
+impl ScriptContextTable {
+    // static
+    pub unsafe fn New(isolate: *mut Isolate, capacity: u32, allocation: AllocationType) -> Handle_ScriptContextTable {
+        let names = HashTable_3975::New_Isolate(isolate, 16, allocation_type::kYoung, USE_DEFAULT_MINIMUM_CAPACITY);
+        let mut no_gc = optional_DisallowGarbageCollection::new();
+        let result = TaggedArrayBase_442b::Allocate_Isolate(
+            isolate,
+            capacity,
+            &raw mut no_gc,
+            allocation,
+            AllocationHint::new(),
+        );
+        Self::set_length(result.op_arrow().op_arrow(), 0, kReleaseStore);
+        Self::set_names_to_context_index(result.op_arrow().op_arrow(), names.op_deref(), UPDATE_WRITE_BARRIER);
+        let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
+        MemsetTagged_CompressedObjectSlot(
+            TaggedArrayBase_442b::RawFieldOfFirstElement(result.op_arrow().op_arrow() as *const TaggedArrayBase_442b)
+                .base,
+            Tagged_MaybeObject::new_ReadOnly_Undefined(roots.undefined_value()),
+            capacity as usize,
+        );
+        result
+    }
+}
+
+// Adds local names from `script_context` to the hash table.
+pub unsafe fn AddLocalNamesFromContext(
+    isolate: *mut Isolate,
+    mut names_table: Handle_NameToIndexHashTable,
+    script_context: DirectHandle_Context,
+    ignore_duplicates: bool,
+    script_context_index: i32,
+) -> Handle_NameToIndexHashTable {
+    let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
+    let scope_info = DirectHandle_ScopeInfo::new_Tagged_ScopeInfo_Isolate_ptr(
+        Context::scope_info(script_context.op_arrow().op_arrow().op_arrow()),
+        isolate,
+    );
+    let local_count = ScopeInfo::ContextLocalCount(scope_info.op_arrow().op_arrow().op_arrow());
+    names_table =
+        HashTable_3975::EnsureCapacity_Isolate_Handle(isolate, names_table, local_count, allocation_type::kYoung);
+    let range_1 = ScopeInfo::IterateLocalNames(scope_info);
+    let mut begin_1 = ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo::begin(&raw const range_1);
+    let end_1 = ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo::end(&raw const range_1);
+    while internal_op_ne_Iterator__ref_Iterator__ref_0e936(begin_1, end_1) {
+        'next: {
+            let it = ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::op_deref(&raw const begin_1);
+            let name = DirectHandle_Name::new_Tagged_Name_Isolate_ptr(
+                Tagged_Name::new_String_(ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::name(it)),
+                isolate,
+            );
+            if ignore_duplicates {
+                let hash = NameToIndexShape::Hash(roots, name.op_deref()) as i32;
+                if HashTable_3975::FindEntry(
+                    names_table.op_arrow().op_arrow() as *mut HashTable_3975,
+                    roots,
+                    name.op_deref(),
+                    hash,
+                )
+                .is_found()
+                {
+                    break 'next;
+                }
+            }
+            names_table = NameToIndexHashTable::Add_Isolate(isolate, names_table, name, script_context_index);
+        }
+        ScopeInfo_LocalNamesRange_DirectHandle_ScopeInfo_Iterator_::op_inc(&raw mut begin_1);
+    }
+    names_table
+}
+
+impl ScriptContextTable {
+    pub unsafe fn Add(
+        isolate: *mut Isolate,
+        table: Handle_ScriptContextTable,
+        script_context: DirectHandle_Context,
+        ignore_duplicates: bool,
+    ) -> Handle_ScriptContextTable {
+        let old_length =
+            *SafeHeapObjectSize::base_value_a903e(&mut Self::length(table.op_arrow().op_arrow(), kAcquireLoad));
+        let new_length: u32 = old_length.wrapping_add(1);
+        let mut result = table;
+        let old_capacity = *SafeHeapObjectSize::base_value_a903e(&mut TaggedArrayBase_442b::capacity(
+            table.op_arrow().op_arrow() as *const TaggedArrayBase_442b,
+        ));
+        if old_length == old_capacity {
+            let new_capacity = TaggedArrayBase_442b::NewCapacityForIndex(old_length, old_capacity);
+            let new_table = Self::New(isolate, new_capacity, allocation_type::kYoung);
+            Self::set_length(new_table.op_arrow().op_arrow(), old_length, kReleaseStore);
+            Self::set_names_to_context_index(
+                new_table.op_arrow().op_arrow(),
+                Self::names_to_context_index(table.op_arrow().op_arrow()),
+                UPDATE_WRITE_BARRIER,
+            );
+            TaggedArrayBase_442b::CopyElements(
+                isolate,
+                new_table.op_deref(),
+                0,
+                table.op_deref(),
+                0,
+                old_length,
+                TaggedArrayBase_442b::kDefaultMode,
+            );
+            result = new_table;
+        }
+        let mut names_table = Handle_NameToIndexHashTable::new_Tagged_NameToIndexHashTable(
+            Self::names_to_context_index(result.op_arrow().op_arrow()),
+            isolate,
+        );
+        names_table =
+            AddLocalNamesFromContext(isolate, names_table, script_context, ignore_duplicates, old_length as i32);
+        Self::set_names_to_context_index(result.op_arrow().op_arrow(), names_table.op_deref(), UPDATE_WRITE_BARRIER);
+        TaggedArrayBase_442b::set(
+            result.op_arrow().op_arrow() as *mut TaggedArrayBase_442b,
+            old_length,
+            script_context.op_deref(),
+            kReleaseStore,
+            TaggedArrayBase_442b::kDefaultMode,
+        );
+        Self::set_length(result.op_arrow().op_arrow(), new_length, kReleaseStore);
+        result
+    }
+}
+
+impl Context {
+    pub unsafe fn FunctionMapIndex(kind: FunctionKind, has_shared_name: bool) -> i32 {
+        if IsClassConstructor(kind) {
+            // Like the function map, but with no 'name' accessor. 'name'
+            // needs to be the last property and it is added during instantiation,
+            // in case a static property with the same name exists"
+            return Self::CLASS_FUNCTION_MAP_INDEX as i32;
+        }
+        let mut base: i32 = 0;
+        if IsGeneratorFunction(kind) {
+            base = if IsAsyncFunction(kind) {
+                Self::ASYNC_GENERATOR_FUNCTION_MAP_INDEX
+            } else {
+                Self::GENERATOR_FUNCTION_MAP_INDEX
+            } as i32;
+        } else if IsAsyncFunction(kind) || IsModuleWithTopLevelAwait(kind) {
+            base = Self::ASYNC_FUNCTION_MAP_INDEX as i32;
+        } else if IsFunctionWithoutPrototype(kind) {
+            base = Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32;
+        } else {
+            base = Self::FUNCTION_MAP_INDEX as i32;
+        }
+        let offset = !has_shared_name as i32;
+        base.wrapping_add(offset)
+    }
+
+    pub unsafe fn Initialize(this: *mut Self, isolate: *mut Isolate) {
+        let scope_info = Self::scope_info(this);
+        let header = ScopeInfo::ContextHeaderLength(scope_info.op_arrow());
+        let mut var: i32 = 0;
+        while var < ScopeInfo::ContextLocalCount(scope_info.op_arrow()) {
+            if ScopeInfo::ContextLocalInitFlag(scope_info.op_arrow(), var) == kNeedsInitialization {
+                Self::set(
+                    this,
+                    header.wrapping_add(var),
+                    Tagged_Object::new_TaggedImpl_1_usize(
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).tdz_hole_value().base.base.base,
+                    ),
+                    UPDATE_WRITE_BARRIER,
+                );
+            }
+            var = var.wrapping_add(1);
+        }
+    }
+}
+
+impl ScriptContextTable {
+    pub unsafe fn Lookup(this: *mut Self, name: DirectHandle_String_, result: *mut VariableLookupResult) -> bool {
+        let int_index = NameToIndexHashTable::Lookup(
+            Self::names_to_context_index(this).op_arrow(),
+            Tagged_Name::new_String_(name.op_deref()),
+        );
+        if int_index == -1 {
+            return false;
+        }
+        let index = int_index as u32;
+        let context = Self::get(this, index);
+        let slot_index = ScopeInfo::ContextSlotIndex_VariableLookupResult_ptr(
+            Context::scope_info(context.op_arrow()).op_arrow(),
+            name.op_deref(),
+            result,
+        );
+        if slot_index < 0 {
+            return false;
+        }
+        (*result).context_index = index;
+        (*result).slot_index = slot_index;
+        true
+    }
+}
+
+impl Context {
+    pub unsafe fn is_declaration_context(this: *const Self) -> bool {
+        if Self::IsFunctionContext(this)
+            || Is_NativeContext(this as *const HeapObject)
+            || Self::IsScriptContext(this)
+            || Self::IsModuleContext(this)
+        {
+            return true;
+        }
+        if Self::IsEvalContext(this) {
+            return ScopeInfo::language_mode(Self::scope_info(this).op_arrow()) == language_mode::kStrict;
+        }
+        if !Self::IsBlockContext(this) {
+            return false;
+        }
+        ScopeInfo::is_declaration_scope(Self::scope_info(this).op_arrow())
+    }
+
+    pub unsafe fn declaration_context(this: *const Self) -> Tagged_Context {
+        let mut current = Tagged_Context::new_Context_ptr(this);
+        while !Self::is_declaration_context(current.op_arrow()) {
+            current = Self::previous(current.op_arrow());
+        }
+        current
+    }
+
+    pub unsafe fn closure_context(this: *const Self) -> Tagged_Context {
+        let mut current = Tagged_Context::new_Context_ptr(this);
+        while !Self::IsFunctionContext(current.op_arrow())
+            && !Self::IsScriptContext(current.op_arrow())
+            && !Self::IsModuleContext(current.op_arrow())
+            && !IsNativeContext_Tagged_HeapObject(current.base)
+            && !Self::IsEvalContext(current.op_arrow())
+        {
+            current = Self::previous(current.op_arrow());
+        }
+        current
+    }
+
+    pub unsafe fn extension_object(this: *const Self) -> Tagged_JSObject {
+        let object = Self::extension(this);
+        if IsUndefined_Tagged_HeapObject(object) {
+            return Tagged_JSObject::new();
+        }
+        Cast_JSObject_HeapObject_Tagged(object, SourceLocation::CurrentIfDebug())
+    }
+
+    pub unsafe fn extension_receiver(this: *const Self) -> Tagged_JSReceiver {
+        if Self::IsWithContext(this) {
+            Cast_JSReceiver_HeapObject_Tagged(Self::extension(this), SourceLocation::CurrentIfDebug())
+        } else {
+            Tagged_JSReceiver::new_JSObject(Self::extension_object(this))
+        }
+    }
+
+    pub unsafe fn module(this: *const Self) -> Tagged_SourceTextModule {
+        let mut current = Tagged_Context::new_Context_ptr(this);
+        while !Self::IsModuleContext(current.op_arrow()) {
+            current = Self::previous(current.op_arrow());
+        }
+        Cast_SourceTextModule_4c08(Self::extension(current.op_arrow()), SourceLocation::CurrentIfDebug())
+    }
+
+    pub unsafe fn script_context(this: *const Self) -> Tagged_Context {
+        let mut current = Tagged_Context::new_Context_ptr(this);
+        while !Self::IsScriptContext(current.op_arrow()) {
+            current = Self::previous(current.op_arrow());
+        }
+        current
+    }
+}
+
+// *
+// Lookups a property in an object environment, taking the unscopables into
+// account. This is used For HasBinding spec algorithms for ObjectEnvironment.
+pub unsafe fn UnscopableLookup(it: *mut LookupIterator, is_with_context: bool) -> Maybe_bool {
+    let isolate = LookupIterator::isolate(it);
+    let found = JSReceiver::HasProperty(it);
+    if !is_with_context || found.IsNothing() || !Maybe_bool::FromJust_const(&raw const found) {
+        return found;
+    }
+    let mut unscopables = DirectHandle_Object::new();
+    if !JSReceiver::GetProperty_DirectHandle_Name(
+        isolate,
+        Cast_JSReceiver_JSAny_DirectHandle(LookupIterator::GetReceiver(it), SourceLocation::CurrentIfDebug()),
+        DirectHandle_Name::new_Symbol(FactoryBase_Factory::unscopables_symbol(
+            Isolate::factory(isolate) as *mut FactoryBase_Factory
+        )),
+    )
+    .To_Object_DirectHandle_Object_ptr(&raw mut unscopables)
+    {
+        return Maybe_bool::new_NullMaybeType(kNullMaybe);
+    }
+    if !IsJSReceiver(unscopables.op_deref()) {
+        return Just_bool_148(true);
+    }
+    let mut blocklist = DirectHandle_Object::new();
+    if !JSReceiver::GetProperty_DirectHandle_Name(
+        isolate,
+        Cast_JSReceiver_Object_DirectHandle(unscopables, SourceLocation::CurrentIfDebug()),
+        LookupIterator::name(it),
+    )
+    .To_Object_DirectHandle_Object_ptr(&raw mut blocklist)
+    {
+        return Maybe_bool::new_NullMaybeType(kNullMaybe);
+    }
+    Just_bool_148(!Object::BooleanValue_Isolate(blocklist.op_deref(), isolate))
+}
+
+pub unsafe fn GetAttributesForMode(mode: VariableMode) -> PropertyAttributes {
+    if IsImmutableLexicalOrPrivateVariableMode(mode) { READ_ONLY } else { NONE }
+}
+
+impl Context {
+    // static
+    pub unsafe fn Lookup(
+        mut context: Handle_Context,
+        name: Handle_String_,
+        flags: ContextLookupFlags,
+        index: *mut i32,
+        attributes: *mut PropertyAttributes,
+        init_flag: *mut InitializationFlag,
+        variable_mode: *mut VariableMode,
+        is_sloppy_function_name: *mut bool,
+    ) -> Handle_Object {
+        let isolate = Isolate::Current();
+        let follow_context_chain: bool = (flags as i32 & FOLLOW_CONTEXT_CHAIN as i32) != 0;
+        let mut has_seen_debug_evaluate_context: bool = false;
+        *index = Self::kNotFound;
+        *attributes = ABSENT;
+        *init_flag = kCreatedInitialized;
+        *variable_mode = variable_mode::kVar;
+        if !is_sloppy_function_name.is_null() {
+            *is_sloppy_function_name = false;
+        }
+        if FlagValues::trace_contexts.to_bool() {
+            PrintF(c"Context::Lookup(".as_ptr(), rt::va!());
+            ShortPrint_1_usize__IO_FILE_ptr(name.op_deref().base.base, *stdout.p());
+            PrintF(c")\n".as_ptr(), rt::va!());
+        }
+        'outer: loop {
+            'next: {
+                if FlagValues::trace_contexts.to_bool() {
+                    PrintF(
+                        c" - looking in context %p".as_ptr(),
+                        rt::va!(HeapObject::ptr(context.op_arrow().op_arrow() as *const HeapObject) as *mut rt::c_void),
+                    );
+                    if Self::IsScriptContext(context.op_arrow().op_arrow()) {
+                        PrintF(c" (script context)".as_ptr(), rt::va!());
+                    }
+                    if IsNativeContext_Tagged_HeapObject(context.op_deref().base) {
+                        PrintF(c" (native context)".as_ptr(), rt::va!());
+                    }
+                    if Self::IsDebugEvaluateContext(context.op_arrow().op_arrow()) {
+                        PrintF(c" (debug context)".as_ptr(), rt::va!());
+                    }
+                    PrintF(c"\n".as_ptr(), rt::va!());
+                }
+                if (IsNativeContext_Tagged_HeapObject(context.op_deref().base)
+                    || Self::IsWithContext(context.op_arrow().op_arrow())
+                    || Self::IsFunctionContext(context.op_arrow().op_arrow())
+                    || Self::IsBlockContext(context.op_arrow().op_arrow()))
+                    && Self::has_extension(context.op_arrow().op_arrow())
+                    && !Self::extension_receiver(context.op_arrow().op_arrow()).base.is_null()
+                {
+                    let object = Handle_JSReceiver::new_Tagged_JSReceiver(
+                        Self::extension_receiver(context.op_arrow().op_arrow()),
+                        isolate,
+                    );
+                    if IsNativeContext_Tagged_HeapObject(context.op_deref().base) {
+                        if FlagValues::trace_contexts.to_bool() {
+                            PrintF(c" - trying other script contexts\n".as_ptr(), rt::va!());
+                        }
+                        // Try other script contexts.
+                        let script_contexts = Self::script_context_table(
+                            Self::native_context(context.op_arrow().op_arrow()).op_arrow() as *const Self,
+                        );
+                        let mut r = rt::room!(VariableLookupResult);
+                        if ScriptContextTable::Lookup(
+                            script_contexts.op_arrow(),
+                            DirectHandle_String_::new_String_(name),
+                            &raw mut r,
+                        ) {
+                            let script_context = ScriptContextTable::get(script_contexts.op_arrow(), r.context_index);
+                            if FlagValues::trace_contexts.to_bool() {
+                                PrintF(
+                                    c"=> found property in script context %d: %p\n".as_ptr(),
+                                    rt::va!(r.context_index, script_context.base.base.ptr() as *mut rt::c_void),
+                                );
+                            }
+                            *index = r.slot_index;
+                            *variable_mode = r.mode;
+                            *init_flag = r.init_flag;
+                            *attributes = GetAttributesForMode(r.mode);
+                            return Handle_Object::new_Context(handle_Context(script_context, isolate));
+                        }
+                    }
+                    // Context extension objects needs to behave as if they have no
+                    // prototype.  So even if we want to follow prototype chains, we need
+                    // to only do a local lookup for context extension objects.
+                    let mut maybe = Nothing_PropertyAttributes();
+                    if (flags as i32 & FOLLOW_PROTOTYPE_CHAIN as i32) == 0
+                        || IsJSContextExtensionObject_Tagged_HeapObject(object.op_deref().base)
+                    {
+                        maybe = JSReceiver::GetOwnPropertyAttributes_DirectHandle_Name(
+                            isolate,
+                            DirectHandle_JSReceiver::new_JSReceiver(object),
+                            DirectHandle_Name::new_String_(name),
+                        );
+                    } else {
+                        // A with context will never bind "this", but debug-eval may look into
+                        // a with context when resolving "this". Other synthetic variables such
+                        // as new.target may be resolved as VariableMode::kDynamicLocal due to
+                        // bug v8:5405 , skipping them here serves as a workaround until a more
+                        // thorough fix can be applied.
+                        // TODO(v8:5405): Replace this check with a DCHECK when resolution of
+                        // of synthetic variables does not go through this code path.
+                        if ScopeInfo::VariableIsSynthetic(name.op_deref()) {
+                            maybe = Just_PropertyAttributes(ABSENT);
+                        } else {
+                            let mut it = rt::room!(LookupIterator);
+                            LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
+                                &raw mut it,
+                                isolate,
+                                DirectHandle_JSAny::new_JSReceiver(object),
+                                DirectHandle_Name::new_String_(name),
+                                DirectHandle_JSAny::new_JSReceiver(object),
+                                LookupIterator::DEFAULT,
+                            );
+                            let found =
+                                UnscopableLookup(&raw mut it, Self::IsWithContext(context.op_arrow().op_arrow()));
+                            if found.IsNothing() {
+                                maybe = Nothing_PropertyAttributes();
+                            } else {
+                                // Luckily, consumers of |maybe| only care whether the property
+                                // was absent or not, so we can return a dummy |NONE| value
+                                // for its attributes when it was present.
+                                maybe = Just_PropertyAttributes(if Maybe_bool::FromJust_const(&raw const found) {
+                                    NONE
+                                } else {
+                                    ABSENT
+                                });
+                            }
+                        }
+                    }
+                    if maybe.IsNothing() {
+                        return Handle_Object::new();
+                    }
+                    *attributes = Maybe_PropertyAttributes::FromJust(&raw const maybe);
+                    if Maybe_PropertyAttributes::FromJust(&raw const maybe) as i32 != ABSENT as i32 {
+                        if FlagValues::trace_contexts.to_bool() {
+                            PrintF(
+                                c"=> found property in context object %p\n".as_ptr(),
+                                rt::va!(HeapObject::ptr(object.op_arrow().op_arrow() as *const HeapObject)
+                                    as *mut rt::c_void),
+                            );
+                        }
+                        return Handle_Object::new_JSReceiver(object);
+                    }
+                }
+                // 2. Check the context proper if it has slots.
+                if Self::IsFunctionContext(context.op_arrow().op_arrow())
+                    || Self::IsBlockContext(context.op_arrow().op_arrow())
+                    || Self::IsScriptContext(context.op_arrow().op_arrow())
+                    || Self::IsEvalContext(context.op_arrow().op_arrow())
+                    || Self::IsModuleContext(context.op_arrow().op_arrow())
+                    || Self::IsCatchContext(context.op_arrow().op_arrow())
+                {
+                    // Use serialized scope information of functions and blocks to search
+                    // for the context index.
+                    let scope_info = Self::scope_info(context.op_arrow().op_arrow());
+                    let mut lookup_result = rt::room!(VariableLookupResult);
+                    let slot_index = ScopeInfo::ContextSlotIndex_VariableLookupResult_ptr(
+                        scope_info.op_arrow(),
+                        name.op_deref(),
+                        &raw mut lookup_result,
+                    );
+                    if slot_index >= 0 {
+                        // Re-direct lookup to the ScriptContextTable in case we find a hole in
+                        // a REPL script context. REPL scripts allow re-declaration of
+                        // script-level let bindings. The value itself is stored in the script
+                        // context of the first script that declared a variable, all other
+                        // script contexts will contain 'the hole' for that particular name.
+                        if ScopeInfo::IsReplModeScope(scope_info.op_arrow())
+                            && Self::IsElementTdzHole(context.op_arrow().op_arrow(), slot_index)
+                        {
+                            context = Handle_Context::new_Tagged_Context_Isolate_ptr(
+                                Self::previous(context.op_arrow().op_arrow()),
+                                isolate,
+                            );
+                            break 'next;
+                        }
+                        if FlagValues::trace_contexts.to_bool() {
+                            PrintF(
+                                c"=> found local in context slot %d (mode = %hhu)\n".as_ptr(),
+                                rt::va!(slot_index, lookup_result.mode as i32),
+                            );
+                        }
+                        *index = slot_index;
+                        *variable_mode = lookup_result.mode;
+                        *init_flag = lookup_result.init_flag;
+                        *attributes = GetAttributesForMode(lookup_result.mode);
+                        return Handle_Object::new_Context(context);
+                    }
+                    // Check the slot corresponding to the intermediate context holding
+                    // only the function name variable. It's conceptually (and spec-wise)
+                    // in an outer scope of the function's declaration scope.
+                    if follow_context_chain && Self::IsFunctionContext(context.op_arrow().op_arrow()) {
+                        let function_index =
+                            ScopeInfo::FunctionContextSlotIndex_Tagged_String_(scope_info.op_arrow(), name.op_deref());
+                        if function_index >= 0 {
+                            if FlagValues::trace_contexts.to_bool() {
+                                PrintF(
+                                    c"=> found intermediate function in context slot %d\n".as_ptr(),
+                                    rt::va!(function_index),
+                                );
+                            }
+                            *index = function_index;
+                            *attributes = READ_ONLY;
+                            *init_flag = kCreatedInitialized;
+                            *variable_mode = variable_mode::kConst;
+                            if !is_sloppy_function_name.is_null()
+                                && is_sloppy(ScopeInfo::language_mode(scope_info.op_arrow()))
+                            {
+                                *is_sloppy_function_name = true;
+                            }
+                            return Handle_Object::new_Context(context);
+                        }
+                    }
+                    // Lookup variable in module imports and exports.
+                    if Self::IsModuleContext(context.op_arrow().op_arrow()) {
+                        let mut mode: VariableMode = 0;
+                        let mut flag: InitializationFlag = 0;
+                        let mut maybe_assigned_flag: MaybeAssignedFlag = 0;
+                        let cell_index = ScopeInfo::ModuleIndex(
+                            scope_info.op_arrow(),
+                            name.op_deref(),
+                            &raw mut mode,
+                            &raw mut flag,
+                            &raw mut maybe_assigned_flag,
+                            std::ptr::null_mut::<i32>(),
+                        );
+                        if cell_index != 0 {
+                            if FlagValues::trace_contexts.to_bool() {
+                                PrintF(c"=> found in module imports or exports\n".as_ptr(), rt::va!());
+                            }
+                            *index = cell_index;
+                            *variable_mode = mode;
+                            *init_flag = flag;
+                            *attributes = if SourceTextModuleDescriptor::GetCellIndexKind(cell_index) as i32
+                                == SourceTextModuleDescriptor::kExport as i32
+                            {
+                                GetAttributesForMode(mode)
+                            } else {
+                                READ_ONLY
+                            };
+                            return Handle_Object::new_SourceTextModule(handle_SourceTextModule(
+                                Self::module(context.op_arrow().op_arrow()),
+                                isolate,
+                            ));
+                        }
+                    }
+                } else if Self::IsDebugEvaluateContext(context.op_arrow().op_arrow()) {
+                    has_seen_debug_evaluate_context = true;
+                    // Check materialized locals.
+                    let ext = Self::get_RelaxedLoadTag(
+                        context.op_arrow().op_arrow(),
+                        Self::EXTENSION_INDEX as i32,
+                        kRelaxedLoad,
+                    );
+                    if IsJSReceiver(ext) {
+                        let extension = Handle_JSReceiver::new_Tagged_JSReceiver(
+                            Cast_JSReceiver_Object_Tagged(ext, SourceLocation::CurrentIfDebug()),
+                            isolate,
+                        );
+                        let mut it = rt::room!(LookupIterator);
+                        LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_DirectHandle_Nam_8d631(
+                            &raw mut it,
+                            isolate,
+                            DirectHandle_JSAny::new_JSReceiver(extension),
+                            DirectHandle_Name::new_String_(name),
+                            DirectHandle_JSAny::new_JSReceiver(extension),
+                            LookupIterator::DEFAULT,
+                        );
+                        let found = JSReceiver::HasProperty(&raw mut it);
+                        if found.IsNothing() {
+                            return Handle_Object::new();
+                        }
+                        if Maybe_bool::FromJust_const(&raw const found) {
+                            *attributes = NONE;
+                            return Handle_Object::new_JSReceiver(extension);
+                        }
+                    }
+                    // Check the original context, but do not follow its context chain.
+                    let obj = Self::get_RelaxedLoadTag(
+                        context.op_arrow().op_arrow(),
+                        Self::WRAPPED_CONTEXT_INDEX as i32,
+                        kRelaxedLoad,
+                    );
+                    if IsContext(obj) {
+                        let wrapped_context = Handle_Context::new_Tagged_Context_Isolate_ptr(
+                            Cast_Context_Object_Tagged(obj, SourceLocation::CurrentIfDebug()),
+                            isolate,
+                        );
+                        let result = Self::Lookup(
+                            wrapped_context,
+                            name,
+                            DONT_FOLLOW_CHAINS,
+                            index,
+                            attributes,
+                            init_flag,
+                            variable_mode,
+                            is_sloppy_function_name,
+                        );
+                        if !result.base.is_null() {
+                            return result;
+                        }
+                        // The lookup in the wrapped context can throw, e.g. when the subject
+                        // of a with statement is a proxy or a deferred module namespace. Stop
+                        // walking the context chain instead of continuing with an exception
+                        // pending.
+                        if Isolate::has_exception(isolate) {
+                            if FlagValues::trace_contexts.to_bool() {
+                                PrintF(c" - name lookup causes exception. Aborting.\n".as_ptr(), rt::va!());
+                            }
+                            return Handle_Object::new();
+                        }
+                        if follow_context_chain && Self::IsFunctionContext(wrapped_context.op_arrow().op_arrow()) {
+                            let function_index = ScopeInfo::FunctionContextSlotIndex_Tagged_String_(
+                                Self::scope_info(wrapped_context.op_arrow().op_arrow()).op_arrow(),
+                                name.op_deref(),
+                            );
+                            if function_index >= 0 {
+                                if FlagValues::trace_contexts.to_bool() {
+                                    PrintF(
+                                        c"=> found intermediate function in context slot %d\n".as_ptr(),
+                                        rt::va!(function_index),
+                                    );
+                                }
+                                *index = function_index;
+                                *attributes = READ_ONLY;
+                                *init_flag = kCreatedInitialized;
+                                *variable_mode = variable_mode::kConst;
+                                if !is_sloppy_function_name.is_null()
+                                    && is_sloppy(ScopeInfo::language_mode(
+                                        Self::scope_info(wrapped_context.op_arrow().op_arrow()).op_arrow(),
+                                    ))
+                                {
+                                    *is_sloppy_function_name = true;
+                                }
+                                return Handle_Object::new_Context(wrapped_context);
+                            }
+                        }
+                    }
+                }
+                // 3. Prepare to continue with the previous (next outermost) context.
+                if IsNativeContext_Tagged_HeapObject(context.op_deref().base) {
+                    break 'outer;
+                }
+                // In case we saw any DebugEvaluateContext, we'll need to check the block
+                // list before we can advance to properly "shadow" stack-allocated
+                // variables.
+                // Note that this implicitly skips the block list check for the
+                // "wrapped" context lookup for DebugEvaluateContexts. In that case
+                // `has_seen_debug_evaluate_context` will always be false.
+                if has_seen_debug_evaluate_context
+                    && IsEphemeronHashTable(Heap::locals_block_list_cache(Isolate::heap(isolate)))
+                {
+                    let scope_info = direct_handle_ScopeInfo(Self::scope_info(context.op_arrow().op_arrow()), isolate);
+                    let maybe_outer_block_list = Isolate::LocalsBlockListCacheGet(isolate, scope_info);
+                    if !IsTheHole_Tagged_HeapObject(maybe_outer_block_list.base)
+                        && StringSet::Has(
+                            Cast_StringSet_99a6(maybe_outer_block_list, SourceLocation::CurrentIfDebug()).op_arrow(),
+                            isolate,
+                            DirectHandle_String_::new_String_(name),
+                        )
+                    {
+                        if FlagValues::trace_contexts.to_bool() {
+                            PrintF(c" - name is blocklisted. Aborting.\n".as_ptr(), rt::va!());
+                        }
+                        break 'outer;
+                    }
+                }
+                context = Handle_Context::new_Tagged_Context_Isolate_ptr(
+                    Self::previous(context.op_arrow().op_arrow()),
+                    isolate,
+                );
+            }
+            if !follow_context_chain {
+                break;
+            }
+        }
+        if FlagValues::trace_contexts.to_bool() {
+            PrintF(c"=> no property/slot found\n".as_ptr(), rt::va!());
+        }
+        Handle_Object::null()
+    }
+}
+
+pub unsafe fn DoubleFitsInInt32(value: f64) -> optional_i32 {
+    let int32_min: f64 = -2147483648.0;
+    let int32_max: f64 = 2147483647.0;
+    // Check -0.0 first.
+    if value == 0.0 && signbit_void_f64(value) {
+        return optional_i32::__Cr_new_c1160();
+    }
+    let trunc_value: f64 = rt::math::trunc(value);
+    if int32_min <= value && value <= int32_max && value == trunc_value {
+        return optional_i32::__Cr_new_i32_0_i32_ref_389_cba67(rt::f64_to_i32(trunc_value));
+    }
+    optional_i32::__Cr_new_c1160()
+}
+
+#[inline(always)]
+pub unsafe fn IsEmptyDependentCode(value: Tagged_DependentCode, isolate: *mut Isolate) -> bool {
+    value
+        .base
+        .base
+        .op_eq_1_usize(DependentCode::empty_dependent_code(&ReadOnlyRoots::new_Isolate_ptr(isolate)).base.base)
+}
+
+#[inline(always)]
+pub unsafe fn NotifyContextCellStateWillChange(cell: DirectHandle_ContextCell, isolate: *mut Isolate) {
+    if !IsEmptyDependentCode(ContextCell::dependent_code(cell.op_arrow().op_arrow().op_arrow()), isolate) {
+        DependentCode::DeoptimizeDependencyGroups_ContextCell(
+            isolate,
+            cell.op_deref(),
+            Flags_DependencyGroup_u32::new_DependencyGroup(DependentCode::kContextCellChangedGroup),
+        );
+    }
+}
+
+#[inline(always)]
+pub unsafe fn TransitionContextCellToUntagged(number: Tagged_HeapNumber, cell: DirectHandle_ContextCell) {
+    let double_value = HeapNumber::value(number.op_arrow());
+    let mut int32_value = DoubleFitsInInt32(double_value);
+    if int32_value.__Cr_to_bool_const_7d003() {
+        ContextCell::set_int32_value(
+            cell.op_arrow().op_arrow().op_arrow(),
+            *optional_i32::__Cr_op_deref_ddeea(&raw mut int32_value),
+        );
+        ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kInt32);
+    } else {
+        ContextCell::set_float64_value(cell.op_arrow().op_arrow().op_arrow(), double_value);
+        ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kFloat64);
+    }
+}
+
+impl Context {
+    // static
+    pub unsafe fn Get(context: DirectHandle_Context, index: i32, isolate: *mut Isolate) -> DirectHandle_Object {
+        let value = DirectHandle_Object::new_Object(handle_Object(
+            Self::get_RelaxedLoadTag(context.op_arrow().op_arrow().op_arrow(), index, kRelaxedLoad),
+            isolate,
+        ));
+        if IsTdzHole(value.op_deref()) || !Is_ContextCell_Object(value) {
+            return value;
+        }
+        let cell = Cast_ContextCell_Object_DirectHandle(value, SourceLocation::CurrentIfDebug());
+        match ContextCell::state(cell.op_arrow().op_arrow().op_arrow()) {
+            ContextCell::kConst | ContextCell::kSmi => {
+                return DirectHandle_Object::new_JSAny(handle_JSAny(
+                    ContextCell::tagged_value(cell.op_arrow().op_arrow().op_arrow()),
+                    isolate,
+                ));
+            }
+            ContextCell::kInt32 => {
+                if Smi::IsValid_i32(ContextCell::int32_value(cell.op_arrow().op_arrow().op_arrow())) {
+                    return DirectHandle_Object::new_Smi(handle_Smi(
+                        Smi::FromInt(ContextCell::int32_value(cell.op_arrow().op_arrow().op_arrow())),
+                        isolate,
+                    ));
+                }
+                return DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    ContextCell::int32_value(cell.op_arrow().op_arrow().op_arrow()) as f64,
+                ));
+            }
+            ContextCell::kFloat64 => {
+                return DirectHandle_Object::new_HeapNumber(FactoryBase_Factory::NewHeapNumber_0(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    ContextCell::float64_value(cell.op_arrow().op_arrow().op_arrow()),
+                ));
+            }
+            ContextCell::kDetached => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+
+    // static
+    pub unsafe fn Set(
+        context: DirectHandle_Context,
+        index: i32,
+        new_value: DirectHandle_Object,
+        isolate: *mut Isolate,
+    ) {
+        let old_value = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            Self::get_RelaxedLoadTag(context.op_arrow().op_arrow().op_arrow(), index, kRelaxedLoad),
+            isolate,
+        );
+        if !Self::HasContextCells(context.op_arrow().op_arrow().op_arrow()) {
+            Self::set(context.op_arrow().op_arrow().op_arrow(), index, new_value.op_deref(), UPDATE_WRITE_BARRIER);
+            return;
+        }
+        if IsTdzHole(old_value.op_deref()) {
+            // Setting the initial value.
+            let cell = Factory::NewContextCell(
+                Isolate::factory(isolate),
+                Cast_JSAny_Object_DirectHandle(new_value, SourceLocation::CurrentIfDebug()),
+                allocation_type::kYoung,
+            );
+            Self::set(
+                context.op_arrow().op_arrow().op_arrow(),
+                index,
+                Tagged_Object::new_TaggedImpl_1_usize(cell.op_deref().base.base),
+                UPDATE_WRITE_BARRIER,
+            );
+            return;
+        }
+        if !Is_ContextCell_Object(old_value) {
+            Self::set(context.op_arrow().op_arrow().op_arrow(), index, new_value.op_deref(), UPDATE_WRITE_BARRIER);
+            return;
+        }
+        if IsUndefinedContextCell(old_value.op_deref()) {
+            if IsUndefined(new_value.op_deref()) {
+                return;
+            }
+            if IsTdzHole(new_value.op_deref()) {
+                // This can happened in let-variable in function contexts.
+                Self::set(context.op_arrow().op_arrow().op_arrow(), index, new_value.op_deref(), UPDATE_WRITE_BARRIER);
+                return;
+            }
+            let cell = Factory::NewContextCell(
+                Isolate::factory(isolate),
+                Cast_JSAny_Object_DirectHandle(new_value, SourceLocation::CurrentIfDebug()),
+                allocation_type::kYoung,
+            );
+            Self::set(
+                context.op_arrow().op_arrow().op_arrow(),
+                index,
+                Tagged_Object::new_TaggedImpl_1_usize(cell.op_deref().base.base),
+                UPDATE_WRITE_BARRIER,
+            );
+            return;
+        }
+        let cell = Cast_ContextCell_Object_DirectHandle(old_value, SourceLocation::CurrentIfDebug());
+        match ContextCell::state(cell.op_arrow().op_arrow().op_arrow()) {
+            ContextCell::kConst => {
+                // If we are assigning the same value, the property won't change.
+                if ContextCell::tagged_value(cell.op_arrow().op_arrow().op_arrow())
+                    .base
+                    .base
+                    .op_eq_1_usize(new_value.op_deref().base)
+                {
+                    return;
+                }
+                // If both values are HeapNumbers with the same double value, the property
+                // won't change either.
+                if Is_HeapNumber_JSAny(ContextCell::tagged_value(cell.op_arrow().op_arrow().op_arrow()))
+                    && Is_HeapNumber_Object(new_value.op_deref())
+                {
+                    let old_number = HeapNumber::value(
+                        Cast_HeapNumber_JSAny_Tagged(
+                            ContextCell::tagged_value(cell.op_arrow().op_arrow().op_arrow()),
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
+                    );
+                    let new_number = HeapNumber::value(
+                        Cast_HeapNumber_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug())
+                            .op_arrow(),
+                    );
+                    if old_number == new_number && old_number != 0.0 {
+                        return;
+                    }
+                }
+                NotifyContextCellStateWillChange(cell, isolate);
+                if Is_Smi_Object(new_value.op_deref()) {
+                    ContextCell::set_smi_value(
+                        cell.op_arrow().op_arrow().op_arrow(),
+                        Cast_Smi_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug()),
+                    );
+                    ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kSmi);
+                } else if IsHeapNumber(new_value.op_deref()) {
+                    TransitionContextCellToUntagged(
+                        Cast_HeapNumber_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug()),
+                        cell,
+                    );
+                    ContextCell::clear_tagged_value(cell.op_arrow().op_arrow().op_arrow());
+                } else {
+                    Self::set(
+                        context.op_arrow().op_arrow().op_arrow(),
+                        index,
+                        new_value.op_deref(),
+                        UPDATE_WRITE_BARRIER,
+                    );
+                    ContextCell::clear_tagged_value(cell.op_arrow().op_arrow().op_arrow());
+                    ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kDetached);
+                }
+                return;
+            }
+            ContextCell::kSmi => {
+                if HeapObject::IsSmi_Object(new_value.op_deref()) {
+                    ContextCell::set_smi_value(
+                        cell.op_arrow().op_arrow().op_arrow(),
+                        Cast_Smi_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug()),
+                    );
+                    ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kSmi);
+                } else {
+                    NotifyContextCellStateWillChange(cell, isolate);
+                    if IsHeapNumber(new_value.op_deref()) {
+                        TransitionContextCellToUntagged(
+                            Cast_HeapNumber_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug()),
+                            cell,
+                        );
+                    } else {
+                        Self::set(
+                            context.op_arrow().op_arrow().op_arrow(),
+                            index,
+                            new_value.op_deref(),
+                            UPDATE_WRITE_BARRIER,
+                        );
+                        ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kDetached);
+                    }
+                    ContextCell::clear_tagged_value(cell.op_arrow().op_arrow().op_arrow());
+                }
+                return;
+            }
+            ContextCell::kInt32 => {
+                if HeapObject::IsSmi_Object(new_value.op_deref()) {
+                    ContextCell::set_int32_value(
+                        cell.op_arrow().op_arrow().op_arrow(),
+                        Cast_Smi_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug()).value(),
+                    );
+                    ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kInt32);
+                } else if IsHeapNumber(new_value.op_deref()) {
+                    let double_value = HeapNumber::value(
+                        Cast_HeapNumber_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug())
+                            .op_arrow(),
+                    );
+                    let mut int32_value = DoubleFitsInInt32(double_value);
+                    if int32_value.__Cr_to_bool_const_7d003() {
+                        ContextCell::set_int32_value(
+                            cell.op_arrow().op_arrow().op_arrow(),
+                            *optional_i32::__Cr_op_deref_ddeea(&raw mut int32_value),
+                        );
+                        ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kInt32);
+                    } else {
+                        NotifyContextCellStateWillChange(cell, isolate);
+                        ContextCell::set_float64_value(cell.op_arrow().op_arrow().op_arrow(), double_value);
+                        ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kFloat64);
+                    }
+                } else {
+                    NotifyContextCellStateWillChange(cell, isolate);
+                    Self::set(
+                        context.op_arrow().op_arrow().op_arrow(),
+                        index,
+                        new_value.op_deref(),
+                        UPDATE_WRITE_BARRIER,
+                    );
+                    ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kDetached);
+                }
+                return;
+            }
+            ContextCell::kFloat64 => {
+                if HeapObject::IsSmi_Object(new_value.op_deref()) {
+                    ContextCell::set_float64_value(
+                        cell.op_arrow().op_arrow().op_arrow(),
+                        Cast_Smi_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug()).value() as f64,
+                    );
+                    ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kFloat64);
+                } else if IsHeapNumber(new_value.op_deref()) {
+                    ContextCell::set_float64_value(
+                        cell.op_arrow().op_arrow().op_arrow(),
+                        HeapNumber::value(
+                            Cast_HeapNumber_Object_Tagged(new_value.op_deref(), SourceLocation::CurrentIfDebug())
+                                .op_arrow(),
+                        ),
+                    );
+                    ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kFloat64);
+                } else {
+                    NotifyContextCellStateWillChange(cell, isolate);
+                    Self::set(
+                        context.op_arrow().op_arrow().op_arrow(),
+                        index,
+                        new_value.op_deref(),
+                        UPDATE_WRITE_BARRIER,
+                    );
+                    ContextCell::set_state(cell.op_arrow().op_arrow().op_arrow(), ContextCell::kDetached);
+                }
+                return;
+            }
+            ContextCell::kDetached => {
+                rt::fatal!(V8_Fatal, c"unreachable code");
+            }
+            _ => {}
+        }
+        rt::fatal!(V8_Fatal, c"unreachable code")
+    }
+}
+
+impl NativeContext {
+    pub unsafe fn HasTemplateLiteralObject(this: *mut Self, array: Tagged_JSArray) -> bool {
+        HeapObject::map(&raw const (*array.op_arrow()).base.base.base)
+            .base
+            .base
+            .op_eq_1_usize(Context::js_array_template_literal_object_map(this as *const Context).base.base)
+    }
+}
+
+impl Context {
+    pub unsafe fn ErrorMessageForCodeGenerationFromStrings(this: *mut Self) -> Handle_Object {
+        let isolate = Isolate::Current();
+        let result =
+            Handle_Object::new_Tagged_Object_Isolate_ptr(Self::error_message_for_code_gen_from_strings(this), isolate);
+        if !IsUndefined(result.op_deref()) {
+            return result;
+        }
+        Handle_Object::new_String_(Factory::NewStringFromStaticChars_57(
+            Isolate::factory(isolate),
+            c"Code generation from strings disallowed for this context".as_ptr() as *const [i8; 57],
+            allocation_type::kYoung,
+        ))
+    }
+
+    pub unsafe fn ErrorMessageForWasmCodeGeneration(this: *mut Self) -> DirectHandle_Object {
+        let isolate = Isolate::Current();
+        let result =
+            DirectHandle_Object::new_Tagged_Object_Isolate_ptr(Self::error_message_for_wasm_code_gen(this), isolate);
+        if !IsUndefined(result.op_deref()) {
+            return result;
+        }
+        DirectHandle_Object::new_String_(Factory::NewStringFromStaticChars_44(
+            Isolate::factory(isolate),
+            c"Wasm code generation disallowed by embedder".as_ptr() as *const [i8; 44],
+            allocation_type::kYoung,
+        ))
+    }
+
+    pub unsafe fn set_extension(this: *mut Self, object: Tagged_HeapObject, mode: WriteBarrierMode) {
+        Self::set(this, Self::EXTENSION_INDEX as i32, Tagged_Object::new_TaggedImpl_1_usize(object.base), mode);
+    }
+}
+
+impl NativeContext {
+    pub unsafe fn ResetErrorsThrown(this: *mut Self) {
+        Context::set_errors_thrown(this as *mut Context, Smi::FromInt(0));
+    }
+
+    pub unsafe fn IncrementErrorsThrown(this: *mut Self) {
+        let previous_value: i32 = Context::errors_thrown(this as *const Context).value();
+        Context::set_errors_thrown(this as *mut Context, Smi::FromInt(previous_value.wrapping_add(1)));
+    }
+
+    pub unsafe fn GetErrorsThrown(this: *mut Self) -> i32 { Context::errors_thrown(this as *const Context).value() }
+}
+
+pub type ContextLookupFlags = u32;
+pub const FOLLOW_CONTEXT_CHAIN: ContextLookupFlags = 1 << 0;
+pub const FOLLOW_PROTOTYPE_CHAIN: ContextLookupFlags = 1 << 1;
+pub const DONT_FOLLOW_CHAINS: ContextLookupFlags = 0;
+pub const FOLLOW_CHAINS: ContextLookupFlags = FOLLOW_CONTEXT_CHAIN | FOLLOW_PROTOTYPE_CHAIN;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Context {
+    pub base: HeapObject,
+    pub length_: TaggedMember_Smi,
+    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+}
+
+// TODO(ishell): eventually migrate to the offset based access instead of
+// index-based.
+// The default context slot layout; indices are FixedArray slot indices.
+pub type Context_Field = u32;
+impl Context {
+    pub const SCOPE_INFO_INDEX: Context_Field = 0;
+    pub const PREVIOUS_INDEX: Context_Field = 1;
+    pub const EXTENSION_INDEX: Context_Field = 2;
+    pub const GLOBAL_PROXY_INDEX: Context_Field = 3;
+    pub const EMBEDDER_DATA_INDEX: Context_Field = 4;
+    pub const CONTINUATION_PRESERVED_EMBEDDER_DATA_INDEX: Context_Field = 5;
+    pub const GENERATOR_NEXT_INTERNAL: Context_Field = 6;
+    pub const ASYNC_MODULE_EVALUATE_INTERNAL: Context_Field = 7;
+    pub const REFLECT_APPLY_INDEX: Context_Field = 8;
+    pub const REFLECT_CONSTRUCT_INDEX: Context_Field = 9;
+    pub const PERFORM_PROMISE_THEN_INDEX: Context_Field = 10;
+    pub const PROMISE_THEN_INDEX: Context_Field = 11;
+    pub const PROMISE_RESOLVE_INDEX: Context_Field = 12;
+    pub const FUNCTION_PROTOTYPE_APPLY_INDEX: Context_Field = 13;
+    pub const UINT8_ARRAY_FUN_INDEX: Context_Field = 14;
+    pub const INT8_ARRAY_FUN_INDEX: Context_Field = 15;
+    pub const UINT16_ARRAY_FUN_INDEX: Context_Field = 16;
+    pub const INT16_ARRAY_FUN_INDEX: Context_Field = 17;
+    pub const UINT32_ARRAY_FUN_INDEX: Context_Field = 18;
+    pub const INT32_ARRAY_FUN_INDEX: Context_Field = 19;
+    pub const BIGUINT64_ARRAY_FUN_INDEX: Context_Field = 20;
+    pub const BIGINT64_ARRAY_FUN_INDEX: Context_Field = 21;
+    pub const UINT8_CLAMPED_ARRAY_FUN_INDEX: Context_Field = 22;
+    pub const FLOAT32_ARRAY_FUN_INDEX: Context_Field = 23;
+    pub const FLOAT64_ARRAY_FUN_INDEX: Context_Field = 24;
+    pub const FLOAT16_ARRAY_FUN_INDEX: Context_Field = 25;
+    pub const RAB_GSAB_UINT8_ARRAY_MAP_INDEX: Context_Field = 26;
+    pub const RAB_GSAB_INT8_ARRAY_MAP_INDEX: Context_Field = 27;
+    pub const RAB_GSAB_UINT16_ARRAY_MAP_INDEX: Context_Field = 28;
+    pub const RAB_GSAB_INT16_ARRAY_MAP_INDEX: Context_Field = 29;
+    pub const RAB_GSAB_UINT32_ARRAY_MAP_INDEX: Context_Field = 30;
+    pub const RAB_GSAB_INT32_ARRAY_MAP_INDEX: Context_Field = 31;
+    pub const RAB_GSAB_BIGUINT64_ARRAY_MAP_INDEX: Context_Field = 32;
+    pub const RAB_GSAB_BIGINT64_ARRAY_MAP_INDEX: Context_Field = 33;
+    pub const RAB_GSAB_UINT8_CLAMPED_ARRAY_MAP_INDEX: Context_Field = 34;
+    pub const RAB_GSAB_FLOAT32_ARRAY_MAP_INDEX: Context_Field = 35;
+    pub const RAB_GSAB_FLOAT64_ARRAY_MAP_INDEX: Context_Field = 36;
+    pub const RAB_GSAB_FLOAT16_ARRAY_MAP_INDEX: Context_Field = 37;
+    pub const ABSTRACT_MODULE_SOURCE_FUNCTION_INDEX: Context_Field = 38;
+    pub const ABSTRACT_MODULE_SOURCE_PROTOTYPE_INDEX: Context_Field = 39;
+    pub const ACCESSOR_PROPERTY_DESCRIPTOR_MAP_INDEX: Context_Field = 40;
+    pub const ALLOW_CODE_GEN_FROM_STRINGS_INDEX: Context_Field = 41;
+    pub const ARRAY_BUFFER_FUN_INDEX: Context_Field = 42;
+    pub const ARRAY_BUFFER_MAP_INDEX: Context_Field = 43;
+    pub const ARRAY_BUFFER_NOINIT_FUN_INDEX: Context_Field = 44;
+    pub const ARRAY_FUNCTION_INDEX: Context_Field = 45;
+    pub const ARRAY_JOIN_STACK_INDEX: Context_Field = 46;
+    pub const ARRAY_FROM_ASYNC_INDEX: Context_Field = 47;
+    pub const ASYNC_FROM_SYNC_ITERATOR_MAP_INDEX: Context_Field = 48;
+    pub const ASYNC_FUNCTION_FUNCTION_INDEX: Context_Field = 49;
+    pub const ASYNC_FUNCTION_OBJECT_MAP_INDEX: Context_Field = 50;
+    pub const ASYNC_GENERATOR_FUNCTION_FUNCTION_INDEX: Context_Field = 51;
+    pub const BIGINT_FUNCTION_INDEX: Context_Field = 52;
+    pub const BOOLEAN_FUNCTION_INDEX: Context_Field = 53;
+    pub const BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX: Context_Field = 54;
+    pub const BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX: Context_Field = 55;
+    pub const CALL_AS_CONSTRUCTOR_DELEGATE_INDEX: Context_Field = 56;
+    pub const CALL_AS_FUNCTION_DELEGATE_INDEX: Context_Field = 57;
+    pub const CALLSITE_FUNCTION_INDEX: Context_Field = 58;
+    pub const CONTEXT_EXTENSION_FUNCTION_INDEX: Context_Field = 59;
+    pub const DATA_PROPERTY_DESCRIPTOR_MAP_INDEX: Context_Field = 60;
+    pub const DATA_VIEW_FUN_INDEX: Context_Field = 61;
+    pub const DATE_FUNCTION_INDEX: Context_Field = 62;
+    pub const DEBUG_CONTEXT_ID_INDEX: Context_Field = 63;
+    pub const EMPTY_FUNCTION_INDEX: Context_Field = 64;
+    pub const ERROR_MESSAGE_FOR_CODE_GEN_FROM_STRINGS_INDEX: Context_Field = 65;
+    pub const ERROR_MESSAGE_FOR_WASM_CODE_GEN_INDEX: Context_Field = 66;
+    pub const ERRORS_THROWN_INDEX: Context_Field = 67;
+    pub const EXTRAS_BINDING_OBJECT_INDEX: Context_Field = 68;
+    pub const FAST_ALIASED_ARGUMENTS_MAP_INDEX: Context_Field = 69;
+    pub const FAST_TEMPLATE_INSTANTIATIONS_CACHE_INDEX: Context_Field = 70;
+    pub const FUNCTION_FUNCTION_INDEX: Context_Field = 71;
+    pub const FUNCTION_PROTOTYPE_INDEX: Context_Field = 72;
+    pub const GENERATOR_FUNCTION_FUNCTION_INDEX: Context_Field = 73;
+    pub const GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX: Context_Field = 74;
+    pub const ASYNC_GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX: Context_Field = 75;
+    pub const INITIAL_ARRAY_ITERATOR_MAP_INDEX: Context_Field = 76;
+    pub const INITIAL_ARRAY_ITERATOR_PROTOTYPE_INDEX: Context_Field = 77;
+    pub const INITIAL_ARRAY_PROTOTYPE_INDEX: Context_Field = 78;
+    pub const INITIAL_ERROR_PROTOTYPE_INDEX: Context_Field = 79;
+    pub const INITIAL_GENERATOR_PROTOTYPE_INDEX: Context_Field = 80;
+    pub const INITIAL_ASYNC_ITERATOR_PROTOTYPE_INDEX: Context_Field = 81;
+    pub const INITIAL_ASYNC_GENERATOR_PROTOTYPE_INDEX: Context_Field = 82;
+    pub const INITIAL_ITERATOR_FUNCTION_INDEX: Context_Field = 83;
+    pub const INITIAL_ITERATOR_HELPER_PROTOTYPE_INDEX: Context_Field = 84;
+    pub const INITIAL_ITERATOR_PROTOTYPE_INDEX: Context_Field = 85;
+    pub const INITIAL_DISPOSABLE_STACK_PROTOTYPE_INDEX: Context_Field = 86;
+    pub const INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX: Context_Field = 87;
+    pub const INITIAL_MAP_PROTOTYPE_MAP_INDEX: Context_Field = 88;
+    pub const INITIAL_OBJECT_PROTOTYPE_INDEX: Context_Field = 89;
+    pub const INITIAL_SET_ITERATOR_PROTOTYPE_INDEX: Context_Field = 90;
+    pub const INITIAL_SET_PROTOTYPE_INDEX: Context_Field = 91;
+    pub const INITIAL_SET_PROTOTYPE_MAP_INDEX: Context_Field = 92;
+    pub const INITIAL_STRING_ITERATOR_MAP_INDEX: Context_Field = 93;
+    pub const INITIAL_STRING_ITERATOR_PROTOTYPE_INDEX: Context_Field = 94;
+    pub const INITIAL_STRING_PROTOTYPE_INDEX: Context_Field = 95;
+    pub const INITIAL_WEAKMAP_PROTOTYPE_MAP_INDEX: Context_Field = 96;
+    pub const INITIAL_WEAKSET_PROTOTYPE_MAP_INDEX: Context_Field = 97;
+    pub const INTL_COLLATOR_FUNCTION_INDEX: Context_Field = 98;
+    pub const INTL_DATE_TIME_FORMAT_FUNCTION_INDEX: Context_Field = 99;
+    pub const INTL_DISPLAY_NAMES_FUNCTION_INDEX: Context_Field = 100;
+    pub const INTL_DURATION_FORMAT_FUNCTION_INDEX: Context_Field = 101;
+    pub const INTL_NUMBER_FORMAT_FUNCTION_INDEX: Context_Field = 102;
+    pub const INTL_LOCALE_FUNCTION_INDEX: Context_Field = 103;
+    pub const INTL_LIST_FORMAT_FUNCTION_INDEX: Context_Field = 104;
+    pub const INTL_PLURAL_RULES_FUNCTION_INDEX: Context_Field = 105;
+    pub const INTL_RELATIVE_TIME_FORMAT_FUNCTION_INDEX: Context_Field = 106;
+    pub const INTL_SEGMENTER_FUNCTION_INDEX: Context_Field = 107;
+    pub const INTL_SEGMENTS_MAP_INDEX: Context_Field = 108;
+    pub const INTL_SEGMENT_DATA_OBJECT_MAP_INDEX: Context_Field = 109;
+    pub const INTL_SEGMENT_DATA_OBJECT_WORDLIKE_MAP_INDEX: Context_Field = 110;
+    pub const INTL_SEGMENT_ITERATOR_MAP_INDEX: Context_Field = 111;
+    pub const ITERATOR_FILTER_HELPER_MAP_INDEX: Context_Field = 112;
+    pub const ITERATOR_MAP_HELPER_MAP_INDEX: Context_Field = 113;
+    pub const ITERATOR_TAKE_HELPER_MAP_INDEX: Context_Field = 114;
+    pub const ITERATOR_DROP_HELPER_MAP_INDEX: Context_Field = 115;
+    pub const ITERATOR_FLAT_MAP_HELPER_MAP_INDEX: Context_Field = 116;
+    pub const ITERATOR_CONCAT_HELPER_MAP_INDEX: Context_Field = 117;
+    pub const ITERATOR_ZIP_HELPER_MAP_INDEX: Context_Field = 118;
+    pub const ITERATOR_ZIP_KEYED_HELPER_MAP_INDEX: Context_Field = 119;
+    pub const ITERATOR_FUNCTION_INDEX: Context_Field = 120;
+    pub const VALID_ITERATOR_WRAPPER_MAP_INDEX: Context_Field = 121;
+    pub const ITERATOR_RESULT_MAP_INDEX: Context_Field = 122;
+    pub const JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX: Context_Field = 123;
+    pub const JS_ARRAY_HOLEY_SMI_ELEMENTS_MAP_INDEX: Context_Field = 124;
+    pub const JS_ARRAY_PACKED_ELEMENTS_MAP_INDEX: Context_Field = 125;
+    pub const JS_ARRAY_HOLEY_ELEMENTS_MAP_INDEX: Context_Field = 126;
+    pub const JS_ARRAY_PACKED_DOUBLE_ELEMENTS_MAP_INDEX: Context_Field = 127;
+    pub const JS_ARRAY_HOLEY_DOUBLE_ELEMENTS_MAP_INDEX: Context_Field = 128;
+    pub const JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP: Context_Field = 129;
+    pub const JS_DISPOSABLE_STACK_FUNCTION_INDEX: Context_Field = 130;
+    pub const JS_ASYNC_DISPOSABLE_STACK_FUNCTION_INDEX: Context_Field = 131;
+    pub const JS_DISPOSABLE_STACK_MAP_INDEX: Context_Field = 132;
+    pub const JS_MAP_FUN_INDEX: Context_Field = 133;
+    pub const JS_MAP_MAP_INDEX: Context_Field = 134;
+    pub const JS_MODULE_NAMESPACE_MAP: Context_Field = 135;
+    pub const JS_DEFERRED_MODULE_NAMESPACE_MAP: Context_Field = 136;
+    pub const JS_RAW_JSON_MAP: Context_Field = 137;
+    pub const JS_SET_FUN_INDEX: Context_Field = 138;
+    pub const JS_SET_MAP_INDEX: Context_Field = 139;
+    pub const JS_WEAK_MAP_FUN_INDEX: Context_Field = 140;
+    pub const JS_WEAK_SET_FUN_INDEX: Context_Field = 141;
+    pub const JS_WEAK_REF_FUNCTION_INDEX: Context_Field = 142;
+    pub const JS_FINALIZATION_REGISTRY_FUNCTION_INDEX: Context_Field = 143;
+    pub const JSON_OBJECT: Context_Field = 144;
+    pub const PROMISE_WITHRESOLVERS_RESULT_MAP_INDEX: Context_Field = 145;
+    pub const META_MAP_INDEX: Context_Field = 146;
+    pub const FUNCTION_CONTEXT_MAP_INDEX: Context_Field = 147;
+    pub const MODULE_CONTEXT_MAP_INDEX: Context_Field = 148;
+    pub const EVAL_CONTEXT_MAP_INDEX: Context_Field = 149;
+    pub const SCRIPT_CONTEXT_MAP_INDEX: Context_Field = 150;
+    pub const AWAIT_CONTEXT_MAP_INDEX: Context_Field = 151;
+    pub const BLOCK_CONTEXT_MAP_INDEX: Context_Field = 152;
+    pub const CATCH_CONTEXT_MAP_INDEX: Context_Field = 153;
+    pub const WITH_CONTEXT_MAP_INDEX: Context_Field = 154;
+    pub const DEBUG_EVALUATE_CONTEXT_MAP_INDEX: Context_Field = 155;
+    pub const JS_RAB_GSAB_DATA_VIEW_MAP_INDEX: Context_Field = 156;
+    pub const MAP_CACHE_INDEX: Context_Field = 157;
+    pub const MAP_KEY_ITERATOR_MAP_INDEX: Context_Field = 158;
+    pub const MAP_KEY_VALUE_ITERATOR_MAP_INDEX: Context_Field = 159;
+    pub const MAP_VALUE_ITERATOR_MAP_INDEX: Context_Field = 160;
+    pub const MATH_RANDOM_INDEX_INDEX: Context_Field = 161;
+    pub const MATH_RANDOM_STATE_INDEX: Context_Field = 162;
+    pub const MATH_RANDOM_CACHE_INDEX: Context_Field = 163;
+    pub const NORMALIZED_MAP_CACHE_INDEX: Context_Field = 164;
+    pub const NUMBER_FUNCTION_INDEX: Context_Field = 165;
+    pub const OBJECT_FUNCTION_INDEX: Context_Field = 166;
+    pub const OBJECT_FUNCTION_PROTOTYPE_INDEX: Context_Field = 167;
+    pub const OBJECT_FUNCTION_PROTOTYPE_MAP_INDEX: Context_Field = 168;
+    pub const PROMISE_HOOK_INIT_FUNCTION_INDEX: Context_Field = 169;
+    pub const PROMISE_HOOK_BEFORE_FUNCTION_INDEX: Context_Field = 170;
+    pub const PROMISE_HOOK_AFTER_FUNCTION_INDEX: Context_Field = 171;
+    pub const PROMISE_HOOK_RESOLVE_FUNCTION_INDEX: Context_Field = 172;
+    pub const PROXY_CALLABLE_MAP_INDEX: Context_Field = 173;
+    pub const PROXY_CONSTRUCTOR_MAP_INDEX: Context_Field = 174;
+    pub const PROXY_FUNCTION_INDEX: Context_Field = 175;
+    pub const PROXY_MAP_INDEX: Context_Field = 176;
+    pub const PROXY_REVOCABLE_RESULT_MAP_INDEX: Context_Field = 177;
+    pub const PROMISE_PROTOTYPE_INDEX: Context_Field = 178;
+    pub const RECORDER_CONTEXT_ID: Context_Field = 179;
+    pub const REGEXP_EXEC_FUNCTION_INDEX: Context_Field = 180;
+    pub const REGEXP_FUNCTION_INDEX: Context_Field = 181;
+    pub const REGEXP_LAST_MATCH_INFO_INDEX: Context_Field = 182;
+    pub const REGEXP_MATCH_ALL_FUNCTION_INDEX: Context_Field = 183;
+    pub const REGEXP_MATCH_FUNCTION_INDEX: Context_Field = 184;
+    pub const REGEXP_PROTOTYPE_INDEX: Context_Field = 185;
+    pub const REGEXP_PROTOTYPE_MAP_INDEX: Context_Field = 186;
+    pub const REGEXP_REPLACE_FUNCTION_INDEX: Context_Field = 187;
+    pub const REGEXP_RESULT_MAP_INDEX: Context_Field = 188;
+    pub const REGEXP_RESULT_WITH_INDICES_MAP_INDEX: Context_Field = 189;
+    pub const REGEXP_RESULT_INDICES_MAP_INDEX: Context_Field = 190;
+    pub const REGEXP_SEARCH_FUNCTION_INDEX: Context_Field = 191;
+    pub const REGEXP_SPLIT_FUNCTION_INDEX: Context_Field = 192;
+    pub const INITIAL_REGEXP_STRING_ITERATOR_PROTOTYPE_MAP_INDEX: Context_Field = 193;
+    pub const SCRIPT_CONTEXT_TABLE_INDEX: Context_Field = 194;
+    pub const SCRIPT_EXECUTION_CALLBACK_INDEX: Context_Field = 195;
+    pub const TEMPORAL_GET_EPOCH_NANOSECONDS_CALLBACK_INDEX: Context_Field = 196;
+    pub const SECURITY_TOKEN_INDEX: Context_Field = 197;
+    pub const SERIALIZED_OBJECTS: Context_Field = 198;
+    pub const SET_VALUE_ITERATOR_MAP_INDEX: Context_Field = 199;
+    pub const SET_KEY_VALUE_ITERATOR_MAP_INDEX: Context_Field = 200;
+    pub const SHARED_ARRAY_BUFFER_FUN_INDEX: Context_Field = 201;
+    pub const SLOPPY_ARGUMENTS_MAP_INDEX: Context_Field = 202;
+    pub const SLOW_ALIASED_ARGUMENTS_MAP_INDEX: Context_Field = 203;
+    pub const STRICT_ARGUMENTS_MAP_INDEX: Context_Field = 204;
+    pub const SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP: Context_Field = 205;
+    pub const SLOW_OBJECT_WITH_OBJECT_PROTOTYPE_MAP: Context_Field = 206;
+    pub const SLOW_TEMPLATE_INSTANTIATIONS_CACHE_INDEX: Context_Field = 207;
+    pub const ATOMICS_WAITASYNC_PROMISES: Context_Field = 208;
+    pub const SET_UINT8_ARRAY_RESULT_MAP: Context_Field = 209;
+    pub const WASM_DEBUG_MAPS: Context_Field = 210;
+    pub const INITIAL_ARRAY_PROTOTYPE_VALIDITY_CELL_INDEX: Context_Field = 211;
+    pub const FUNCTION_MAP_INDEX: Context_Field = 212;
+    pub const FUNCTION_WITH_NAME_MAP_INDEX: Context_Field = 213;
+    pub const FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX: Context_Field = 214;
+    pub const METHOD_WITH_NAME_MAP_INDEX: Context_Field = 215;
+    pub const FUNCTION_WITH_READONLY_PROTOTYPE_MAP_INDEX: Context_Field = 216;
+    pub const ASYNC_FUNCTION_MAP_INDEX: Context_Field = 217;
+    pub const ASYNC_FUNCTION_WITH_NAME_MAP_INDEX: Context_Field = 218;
+    pub const GENERATOR_FUNCTION_MAP_INDEX: Context_Field = 219;
+    pub const GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX: Context_Field = 220;
+    pub const ASYNC_GENERATOR_FUNCTION_MAP_INDEX: Context_Field = 221;
+    pub const ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX: Context_Field = 222;
+    pub const CLASS_FUNCTION_MAP_INDEX: Context_Field = 223;
+    pub const STRING_FUNCTION_INDEX: Context_Field = 224;
+    pub const STRING_FUNCTION_PROTOTYPE_MAP_INDEX: Context_Field = 225;
+    pub const SYMBOL_FUNCTION_INDEX: Context_Field = 226;
+    pub const IS_WASM_JS_INSTALLED_INDEX: Context_Field = 227;
+    pub const IS_WASM_JSPI_INSTALLED_INDEX: Context_Field = 228;
+    pub const WASM_WEBASSEMBLY_OBJECT_INDEX: Context_Field = 229;
+    pub const WASM_EXPORTED_FUNCTION_MAP_INDEX: Context_Field = 230;
+    pub const WASM_TAG_CONSTRUCTOR_INDEX: Context_Field = 231;
+    pub const WASM_EXCEPTION_CONSTRUCTOR_INDEX: Context_Field = 232;
+    pub const WASM_GLOBAL_CONSTRUCTOR_INDEX: Context_Field = 233;
+    pub const WASM_INSTANCE_CONSTRUCTOR_INDEX: Context_Field = 234;
+    pub const WASM_JS_TAG_INDEX: Context_Field = 235;
+    pub const WASM_MEMORY_CONSTRUCTOR_INDEX: Context_Field = 236;
+    pub const WASM_MODULE_CONSTRUCTOR_INDEX: Context_Field = 237;
+    pub const WASM_TABLE_CONSTRUCTOR_INDEX: Context_Field = 238;
+    pub const WASM_SUSPENDING_CONSTRUCTOR_INDEX: Context_Field = 239;
+    pub const WASM_SUSPENDER_CONSTRUCTOR_INDEX: Context_Field = 240;
+    pub const WASM_SUSPENDING_MAP: Context_Field = 241;
+    pub const WASM_SUSPENDING_PROTOTYPE: Context_Field = 242;
+    pub const WASM_MEMORY_MAP_DESCRIPTOR_TEMPLATE_INDEX: Context_Field = 243;
+    pub const WASM_MEMORY_MAP_DESCRIPTOR_CONSTRUCTOR_INDEX: Context_Field = 244;
+    pub const TEMPLATE_WEAKMAP_INDEX: Context_Field = 245;
+    pub const TYPED_ARRAY_FUN_INDEX: Context_Field = 246;
+    pub const TYPED_ARRAY_PROTOTYPE_INDEX: Context_Field = 247;
+    pub const ARRAY_ENTRIES_ITERATOR_INDEX: Context_Field = 248;
+    pub const ARRAY_FOR_EACH_ITERATOR_INDEX: Context_Field = 249;
+    pub const ARRAY_KEYS_ITERATOR_INDEX: Context_Field = 250;
+    pub const ARRAY_VALUES_ITERATOR_INDEX: Context_Field = 251;
+    pub const ERROR_FUNCTION_INDEX: Context_Field = 252;
+    pub const ERROR_TO_STRING: Context_Field = 253;
+    pub const EVAL_ERROR_FUNCTION_INDEX: Context_Field = 254;
+    pub const AGGREGATE_ERROR_FUNCTION_INDEX: Context_Field = 255;
+    pub const GLOBAL_EVAL_FUN_INDEX: Context_Field = 256;
+    pub const GLOBAL_PARSE_FLOAT_FUN_INDEX: Context_Field = 257;
+    pub const GLOBAL_PARSE_INT_FUN_INDEX: Context_Field = 258;
+    pub const GLOBAL_PROXY_FUNCTION_INDEX: Context_Field = 259;
+    pub const MAP_DELETE_INDEX: Context_Field = 260;
+    pub const MAP_GET_INDEX: Context_Field = 261;
+    pub const MAP_HAS_INDEX: Context_Field = 262;
+    pub const MAP_SET_INDEX: Context_Field = 263;
+    pub const FUNCTION_HAS_INSTANCE_INDEX: Context_Field = 264;
+    pub const FUNCTION_TO_STRING_INDEX: Context_Field = 265;
+    pub const OBJECT_TO_STRING: Context_Field = 266;
+    pub const OBJECT_VALUE_OF_FUNCTION_INDEX: Context_Field = 267;
+    pub const PROMISE_ALL_INDEX: Context_Field = 268;
+    pub const PROMISE_ALL_SETTLED_INDEX: Context_Field = 269;
+    pub const PROMISE_ANY_INDEX: Context_Field = 270;
+    pub const PROMISE_FUNCTION_INDEX: Context_Field = 271;
+    pub const RANGE_ERROR_FUNCTION_INDEX: Context_Field = 272;
+    pub const REFERENCE_ERROR_FUNCTION_INDEX: Context_Field = 273;
+    pub const SET_ADD_INDEX: Context_Field = 274;
+    pub const SET_DELETE_INDEX: Context_Field = 275;
+    pub const SET_HAS_INDEX: Context_Field = 276;
+    pub const SHADOW_REALM_IMPORT_VALUE_REJECTED_INDEX: Context_Field = 277;
+    pub const SUPPRESSED_ERROR_FUNCTION_INDEX: Context_Field = 278;
+    pub const SYNTAX_ERROR_FUNCTION_INDEX: Context_Field = 279;
+    pub const TYPE_ERROR_FUNCTION_INDEX: Context_Field = 280;
+    pub const URI_ERROR_FUNCTION_INDEX: Context_Field = 281;
+    pub const WASM_COMPILE_ERROR_FUNCTION_INDEX: Context_Field = 282;
+    pub const WASM_LINK_ERROR_FUNCTION_INDEX: Context_Field = 283;
+    pub const WASM_SUSPEND_ERROR_FUNCTION_INDEX: Context_Field = 284;
+    pub const WASM_RUNTIME_ERROR_FUNCTION_INDEX: Context_Field = 285;
+    pub const WEAKMAP_SET_INDEX: Context_Field = 286;
+    pub const WEAKMAP_GET_INDEX: Context_Field = 287;
+    pub const WEAKMAP_DELETE_INDEX: Context_Field = 288;
+    pub const WEAKSET_ADD_INDEX: Context_Field = 289;
+    pub const WRAPPED_FUNCTION_MAP_INDEX: Context_Field = 290;
+    pub const RETAINED_MAPS: Context_Field = 291;
+    pub const JS_TEMPORAL_DURATION_FUNCTION_INDEX: Context_Field = 292;
+    pub const JS_TEMPORAL_INSTANT_FUNCTION_INDEX: Context_Field = 293;
+    pub const JS_TEMPORAL_PLAIN_DATE_FUNCTION_INDEX: Context_Field = 294;
+    pub const JS_TEMPORAL_PLAIN_DATE_TIME_FUNCTION_INDEX: Context_Field = 295;
+    pub const JS_TEMPORAL_PLAIN_MONTH_DAY_FUNCTION_INDEX: Context_Field = 296;
+    pub const JS_TEMPORAL_PLAIN_TIME_FUNCTION_INDEX: Context_Field = 297;
+    pub const JS_TEMPORAL_PLAIN_YEAR_MONTH_FUNCTION_INDEX: Context_Field = 298;
+    pub const JS_TEMPORAL_TIME_ZONE_FUNCTION_INDEX: Context_Field = 299;
+    pub const JS_TEMPORAL_ZONED_DATE_TIME_FUNCTION_INDEX: Context_Field = 300;
+    pub const TEMPORAL_OBJECT_INDEX: Context_Field = 301;
+    pub const NEXT_CONTEXT_LINK: Context_Field = 302;
+    pub const NATIVE_CONTEXT_SLOTS: Context_Field = 303;
+    pub const FIRST_WEAK_SLOT: Context_Field = Context::NEXT_CONTEXT_LINK;
+    pub const FIRST_JS_ARRAY_MAP_SLOT: Context_Field = Context::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX;
+    pub const MIN_CONTEXT_SLOTS: Context_Field = Context::EXTENSION_INDEX;
+    pub const MIN_CONTEXT_EXTENDED_SLOTS: Context_Field = (Context::EXTENSION_INDEX as i32 + 1) as u32;
+    pub const THROWN_OBJECT_INDEX: Context_Field = Context::MIN_CONTEXT_SLOTS;
+    pub const WRAPPED_CONTEXT_INDEX: Context_Field = Context::MIN_CONTEXT_EXTENDED_SLOTS;
+
+    // A region of native context entries containing maps for functions created
+    // by Builtin::kFastNewClosure.
+    pub const FIRST_FUNCTION_MAP_INDEX: i32 = Self::FUNCTION_MAP_INDEX as i32;
+
+    pub const FIRST_FIXED_TYPED_ARRAY_FUN_INDEX: i32 = Self::UINT8_ARRAY_FUN_INDEX as i32;
+
+    pub const FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX: i32 = Self::RAB_GSAB_UINT8_ARRAY_MAP_INDEX as i32;
+
+    pub const kNoContext: i32 = 0;
+
+    #[inline]
+    pub unsafe fn ArrayMapIndex(elements_kind: ElementsKind) -> i32 {
+        (elements_kind as i32).wrapping_add(Self::FIRST_JS_ARRAY_MAP_SLOT as i32)
+    }
+
+    pub const kNotFound: i32 = -1;
+
+    #[inline]
+    pub unsafe fn OffsetOfDataStart_Context() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
+
+    #[inline]
+    pub unsafe fn elements_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+        &raw const (*this).flexible_array_member_data_
+    }
+
+    #[inline]
+    pub unsafe fn elements(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+        &raw mut (*this).flexible_array_member_data_
+    }
+
+    pub const kElementsOffset: i32 = 8;
+
+    pub const kScopeInfoOffset: i32 = Self::kElementsOffset;
+
+    pub const kPreviousOffset: i32 = Self::kScopeInfoOffset + kTaggedSize;
+
+    pub const kTodoHeaderSize: i32 = Self::kPreviousOffset + kTaggedSize;
+
+    pub const kExtensionOffset: i32 = Self::kTodoHeaderSize;
+
+    pub const kExtensionSize: i32 =
+        (Self::MIN_CONTEXT_EXTENDED_SLOTS as i32 - Self::MIN_CONTEXT_SLOTS as i32) * kTaggedSize;
+
+    pub const kExtendedHeaderSize: i32 = Self::kTodoHeaderSize + Self::kExtensionSize;
+
+    #[inline]
+    pub unsafe fn SizeFor(length: i32) -> i32 { Self::kElementsOffset.wrapping_add(length.wrapping_mul(kTaggedSize)) }
+
+    #[inline]
+    pub unsafe fn OffsetOfElementAt(index: i32) -> i32 { Self::SizeFor(index) }
+
+    #[inline]
+    pub unsafe fn SlotOffset(index: i32) -> i32 { Self::OffsetOfElementAt(index).wrapping_sub(kHeapObjectTag) }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct AwaitContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BlockContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CatchContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DebugEvaluateContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EvalContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ModuleContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ScriptContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WithContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FunctionContext {
+    pub base: Context,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct NativeContext {
+    pub base: Context,
+}
+
+impl NativeContext {
+    // [microtask_queue]: pointer to the MicrotaskQueue object.
+    pub const kMicrotaskQueueSlotSize: i32 = kCppHeapPointerSlotSize;
+}
+
+pub type NativeContext_Enum = u32;
+impl NativeContext {
+    pub const NATIVE_CONTEXT_FIELDS_DEF_StartOffset: NativeContext_Enum = (Context::kExtendedHeaderSize - 1) as u32;
+    pub const kStartOfNativeContextFieldsOffset: NativeContext_Enum = 20;
+    pub const kStartOfNativeContextFieldsOffsetEnd: NativeContext_Enum =
+        (NativeContext::kStartOfNativeContextFieldsOffset as i32
+            + (Context::FIRST_WEAK_SLOT as i32 - Context::MIN_CONTEXT_EXTENDED_SLOTS as i32) * kTaggedSize
+            - 1) as u32;
+    pub const kEndOfStrongFieldsOffset: NativeContext_Enum = 1216;
+    pub const kEndOfStrongFieldsOffsetEnd: NativeContext_Enum =
+        (NativeContext::kEndOfStrongFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kStartOfWeakFieldsOffset: NativeContext_Enum = 1216;
+    pub const kStartOfWeakFieldsOffsetEnd: NativeContext_Enum = (NativeContext::kStartOfWeakFieldsOffset as i32
+        + (Context::NATIVE_CONTEXT_SLOTS as i32 - Context::FIRST_WEAK_SLOT as i32) * kTaggedSize
+        - 1) as u32;
+    pub const kEndOfWeakFieldsOffset: NativeContext_Enum = 1220;
+    pub const kEndOfWeakFieldsOffsetEnd: NativeContext_Enum =
+        (NativeContext::kEndOfWeakFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kEndOfNativeContextFieldsOffset: NativeContext_Enum = 1220;
+    pub const kEndOfNativeContextFieldsOffsetEnd: NativeContext_Enum =
+        (NativeContext::kEndOfNativeContextFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kEndOfTaggedFieldsOffset: NativeContext_Enum = 1220;
+    pub const kEndOfTaggedFieldsOffsetEnd: NativeContext_Enum =
+        (NativeContext::kEndOfTaggedFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kMicrotaskQueueOffset: NativeContext_Enum = 1220;
+    pub const kMicrotaskQueueOffsetEnd: NativeContext_Enum =
+        (NativeContext::kMicrotaskQueueOffset as i32 + NativeContext::kMicrotaskQueueSlotSize - 1) as u32;
+    pub const kSize: NativeContext_Enum = 1224;
+    pub const kSizeEnd: NativeContext_Enum = (NativeContext::kSize as i32 + 0 - 1) as u32;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ScriptContextTable {
+    pub base: TaggedArrayBase_442b,
+    pub capacity_: u32,
+    pub length_: u32,
+    pub names_to_context_index_: TaggedMember_NameToIndexHashTable,
+    pub flexible_array_member_data_: [TaggedMember_Context; 0],
+}
+
+impl ScriptContextTable {
+    pub const kMapRootIndex: RootIndex = root_index::kScriptContextTableMap;
+
+    #[inline]
+    pub unsafe fn OffsetOfDataStart_ScriptContextTable() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
+
+    #[inline]
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Context; 0] {
+        &raw const (*this).flexible_array_member_data_
+    }
+
+    #[inline]
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Context; 0] {
+        &raw mut (*this).flexible_array_member_data_
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContextCell {
+    pub base: HeapObject,
+    pub tagged_value_: TaggedMember_JSAny,
+    pub dependent_code_: TaggedMember_DependentCode,
+    pub state_: __Cr_atomic_State_9614d,
+    pub double_value_: UnalignedDoubleMember,
+}
+
+pub type ContextCell_State = i32;
+impl ContextCell {
+    pub const kConst: ContextCell_State = 0;
+    pub const kSmi: ContextCell_State = 1;
+    pub const kInt32: ContextCell_State = 2;
+    pub const kFloat64: ContextCell_State = 3;
+    pub const kDetached: ContextCell_State = 4;
+}

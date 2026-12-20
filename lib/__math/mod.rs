@@ -1,0 +1,16 @@
+#[cfg(feature = "v8")]
+pub mod abs;
+#[cfg(feature = "v8")]
+pub mod copysign;
+#[cfg(feature = "v8")]
+pub mod exponential_functions;
+#[cfg(feature = "unittests")]
+pub mod fma;
+#[cfg(feature = "unittests")]
+pub mod logarithms;
+#[cfg(feature = "v8")]
+pub mod modulo;
+#[cfg(feature = "v8")]
+pub mod roots;
+pub mod rounding_functions;
+pub mod traits;

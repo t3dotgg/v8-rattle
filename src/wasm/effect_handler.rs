@@ -1,0 +1,36 @@
+// Copyright 2026 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/wasm/effect-handler.h
+
+use crate::src::base::bit_field::{BitField_bool_0_1, BitField_u32_1_31};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EffectHandlerTagIndex {
+    pub tag_and_kind_bytes: [u8; 4],
+}
+
+impl EffectHandlerTagIndex {
+    #[inline(always)]
+    pub unsafe fn tag_and_kind(&self) -> *mut u32 { &raw const *self as *mut u32 }
+}
+
+impl EffectHandlerTagIndex {
+    #[inline]
+    pub unsafe fn is_switch(mut self) -> bool { BitField_bool_0_1::decode(self.tag_and_kind().read_unaligned()) }
+
+    #[inline]
+    pub unsafe fn index(mut self) -> u32 { BitField_u32_1_31::decode(self.tag_and_kind().read_unaligned()) }
+
+    #[inline]
+    pub unsafe fn encode(this: *mut Self, is_switch: bool, tag_index: u32) {
+        (*this)
+            .tag_and_kind()
+            .write_unaligned(BitField_bool_0_1::encode(is_switch) | BitField_u32_1_31::encode(tag_index));
+    }
+
+    #[inline]
+    pub unsafe fn raw_value(mut self) -> u32 { self.tag_and_kind().read_unaligned() }
+}

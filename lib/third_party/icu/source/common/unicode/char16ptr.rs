@@ -1,0 +1,64 @@
+// © 2017 and later: Unicode, Inc. and others.
+// License & terms of use: http://www.unicode.org/copyright.html
+//
+// From third_party/icu/source/common/unicode/char16ptr.h
+
+use crate::src::copies::lib::string_view::u16string_view;
+
+// *
+// const char16_t * wrapper with implicit conversion from distinct but bit-compatible pointer types.
+// @stable ICU 59
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ConstChar16Ptr {
+    pub p_: *const u16,
+}
+
+impl rt::Destroy for ConstChar16Ptr {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ConstChar16Ptr) { ConstChar16Ptr::dtor(this) }
+}
+
+impl ConstChar16Ptr {
+    // *
+    // char16_t pointer access via type conversion (e.g., static_cast).
+    // @return the wrapped pointer
+    // @stable ICU 59
+    #[inline]
+    pub unsafe fn to_u16_ptr(this: *const Self) -> *const u16 { Self::get(this) }
+
+    #[inline]
+    pub unsafe fn new(p: *const u16) -> Self { Self { p_: p } }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { rt::atomic_signal_fence(5i32); }
+
+    #[inline]
+    pub unsafe fn get(this: *const Self) -> *const u16 { (*this).p_ }
+}
+
+// *
+// Converts from const char16_t * to const UChar *.
+// Includes an aliasing barrier if available.
+// @param p pointer
+// @return p as const UChar *
+// @stable ICU 59
+#[inline]
+pub unsafe fn toUCharPtr(p: *const u16) -> *const u16 {
+    rt::atomic_signal_fence(5i32);
+    p
+}
+
+// *
+// Pass-through overload.
+// @internal
+#[inline]
+pub unsafe fn toU16StringView(sv: u16string_view) -> u16string_view { sv }
+
+// *
+// Pass-through overload.
+// @internal
+#[inline]
+pub unsafe fn toU16StringViewNullable_u16_array_void(text: *const [u16; 21]) -> u16string_view {
+    toU16StringView(u16string_view::new(text as *const u16))
+}

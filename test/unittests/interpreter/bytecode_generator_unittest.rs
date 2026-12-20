@@ -1,0 +1,1069 @@
+// Copyright 2015 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From test/unittests/interpreter/bytecode-generator-unittest.cc
+
+use crate::lib::__filesystem::path::path;
+use crate::lib::__iterator::wrap_iter::__wrap_iter_const_i8_ptr;
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
+use crate::lib::ctype::isspace;
+use crate::lib::fstream::ifstream;
+use crate::lib::ios::{ios, ios_base};
+use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, istream};
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string_view::string_view;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::copies::lib::sstream::istringstream;
+use crate::src::flags::flags::{FlagValue_bool, v8_flags};
+use crate::test_::common::copies::lib::__vector::vector::vector_path;
+use crate::test_::unittests::copies::lib::__algorithm::find_if::{find_if___wrap_iter_i8_ptr_Lambda, find_if_ea40};
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_45e2, unique_ptr_0f28};
+use crate::test_::unittests::copies::lib::__vector::vector::vector_GoldenCase;
+use crate::test_::unittests::copies::lib::tuple::{make_tuple_ParamGenerator_path_Lambda, tuple_ParamGenerator_path_Lambda};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
+    WithParamInterface_path, WithParamInterface_path_vtable,
+};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{ParamGenerator_path,
+    ParameterizedTestSuiteInfo_BytecodeGeneratorTest, TestMetaFactoryBase_path, TestMetaFactory_29a1, TestMetaFactory_d529, TestParamInfo_path,
+internal_TestNotEmpty_Lambda_Lambda_ref_393_ab88c};
+use crate::test_::unittests::interpreter::bytecode_expectations_parser::{
+    BytecodeExpectationsHeaderOptions, BytecodeExpectationsParser, CollectGoldenFiles,
+};
+use crate::test_::unittests::interpreter::bytecode_expectations_printer::BytecodeExpectationsPrinter;
+use crate::test_::unittests::test_utils::{TestWithContext, v8_TestWithIsolate};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
+    AssertionResult, AssertionResultExpectation,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::ValuesIn_vector_path;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    AlwaysFalse, CodeLocation, SuiteApiResolver_Test, TestFactoryBase,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::ParameterizedTestSuiteRegistry;
+use crate::third_party::googletest::src::googletest::src::gtest::{
+    GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
+};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeGeneratorTest {
+    pub base_TestWithContext: TestWithContext,
+    pub base_WithParamInterface_path: WithParamInterface_path,
+    pub printer_: BytecodeExpectationsPrinter,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeGeneratorTest_vtable {
+    pub destroy: unsafe fn(*mut BytecodeGeneratorTest),
+    pub delete: unsafe fn(*mut BytecodeGeneratorTest),
+    pub SetUp: unsafe fn(*mut BytecodeGeneratorTest),
+    pub TearDown: unsafe fn(*mut BytecodeGeneratorTest),
+    pub TestBody: unsafe fn(*mut BytecodeGeneratorTest),
+    pub Setup: unsafe fn(*mut BytecodeGeneratorTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static BytecodeGeneratorTest_VTABLE: rt::Const<(
+    rt::VTable<BytecodeGeneratorTest_vtable>,
+    rt::VTable<WithParamInterface_path_vtable>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BytecodeGeneratorTest_vtable {
+            destroy: BytecodeGeneratorTest::dtor,
+            delete: |p0| unsafe {
+                BytecodeGeneratorTest::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },
+    rt::VTable {
+        offset_to_top: -88,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface_path_vtable {
+            destroy: |p0| unsafe { BytecodeGeneratorTest::dtor((p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest) },
+            delete: |p0| unsafe {
+                BytecodeGeneratorTest::dtor((p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest);
+                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+            },
+        },
+    },
+));
+
+impl BytecodeGeneratorTest {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const BytecodeGeneratorTest_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_WithParamInterface_path.vptr =
+            &raw const BytecodeGeneratorTest_VTABLE.0.1.slots as *const rt::Table;
+        BytecodeExpectationsPrinter::dtor(&raw mut (*this).printer_);
+        WithParamInterface_path::dtor(&raw mut (*this).base_WithParamInterface_path);
+        TestWithContext::dtor(this as *mut TestWithContext);
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        TestWithContext::ctor(this as *mut TestWithContext);
+        (*this).base_WithParamInterface_path = WithParamInterface_path::new();
+        *(this as *mut *const rt::Table) = &raw const BytecodeGeneratorTest_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base_WithParamInterface_path.vptr =
+            &raw const BytecodeGeneratorTest_VTABLE.0.1.slots as *const rt::Table;
+        BytecodeExpectationsPrinter::ctor(
+            &raw mut (*this).printer_,
+            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn SetUpTestSuite() {
+        FlagValue_bool::Set(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
+        FlagValue_bool::Set(&raw mut (*v8_flags.p()).enable_lazy_source_positions, false);
+        FlagValue_bool::Set(&raw mut (*v8_flags.p()).lazy, false);
+        FlagValue_bool::Set(&raw mut (*v8_flags.p()).flush_bytecode, false);
+        FlagValue_bool::Set(&raw mut (*v8_flags.p()).function_context_cells, false);
+    }
+
+    #[inline]
+    pub unsafe fn printer(this: *mut Self) -> *mut BytecodeExpectationsPrinter { &raw mut (*this).printer_ }
+}
+
+pub static kGoldenFileDirectory: rt::Global<*const i8> =
+    rt::Global::new(c"test/unittests/interpreter/bytecode_expectations/".as_ptr());
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GoldenCase {
+    pub snippet: string,
+    pub expectation: string,
+    pub line: i32,
+}
+
+impl GoldenCase {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
+        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).snippet, &raw mut (*p1).snippet);
+        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).expectation, &raw mut (*p1).expectation);
+        (*this).line = (*p1).line;
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        string::dtor(&raw mut (*this).expectation);
+        string::dtor(&raw mut (*this).snippet);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GoldenFile {
+    pub header: BytecodeExpectationsHeaderOptions,
+    pub cases: vector_GoldenCase,
+}
+
+impl rt::Destroy for GoldenFile {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut GoldenFile) { GoldenFile::dtor(this) }
+}
+
+impl GoldenFile {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        BytecodeExpectationsHeaderOptions::ctor(&raw mut (*this).header);
+        (*this).cases = vector_GoldenCase::new();
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_GoldenCase::dtor(&raw mut (*this).cases);
+        BytecodeExpectationsHeaderOptions::dtor(&raw mut (*this).header);
+    }
+}
+
+pub unsafe fn LoadGoldenFile(ret: *mut GoldenFile, golden_path: *const path) {
+    GoldenFile::ctor(ret);
+    let _ret = rt::guard(ret);
+    rt::large!(file, ifstream);
+    ifstream::ctor_path_void(file, golden_path, ios_base::in_);
+    let _file = rt::guard(file);
+    rt::check!(ifstream::is_open(file), V8_Fatal, c"file.is_open()");
+    let mut parser = BytecodeExpectationsParser::new(file as *mut istream);
+    {
+        rt::temp!(t_1, BytecodeExpectationsHeaderOptions);
+        BytecodeExpectationsParser::ParseHeader(t_1.p(), &raw mut parser);
+        BytecodeExpectationsHeaderOptions::interpreter_op_assign_BytecodeExpectationsHeaderOptions_ref_a922f(
+            &raw mut (*ret).header,
+            t_1.live(),
+        )
+    };
+    let mut snippet = rt::room!(string);
+    string::ctor(&raw mut snippet);
+    let _snippet = rt::guard(&raw mut snippet);
+    let mut line: i32 = 0;
+    while BytecodeExpectationsParser::ReadNextSnippet(&raw mut parser, &raw mut snippet, &raw mut line) {
+        let mut expected = rt::room!(string);
+        BytecodeExpectationsParser::ReadToNextSeparator(&raw mut expected, &raw mut parser);
+        let _expected = rt::guard(&raw mut expected);
+        vector_GoldenCase::emplace_back_string_ref_string_ref_i32_ref(
+            &raw mut (*ret).cases,
+            &raw mut snippet,
+            &raw mut expected,
+            &raw mut line,
+        );
+    }
+    _ret.forget();
+}
+
+pub unsafe fn BuildActual(
+    ret: *mut string,
+    printer: *const BytecodeExpectationsPrinter,
+    golden_case: *const GoldenCase,
+) {
+    rt::large!(actual_stream, ostringstream);
+    ostringstream::ctor(actual_stream);
+    let _actual_stream = rt::guard(actual_stream);
+    BytecodeExpectationsPrinter::PrintExpectation(
+        printer,
+        actual_stream as *mut ostream,
+        &raw const (*golden_case).snippet,
+    );
+    ostringstream::str__const(ret, actual_stream);
+}
+
+pub unsafe fn BuildExpected(
+    ret: *mut string,
+    printer: *const BytecodeExpectationsPrinter,
+    golden_case: *const GoldenCase,
+) {
+    rt::large!(expected_stream, ostringstream);
+    ostringstream::ctor(expected_stream);
+    let _expected_stream = rt::guard(expected_stream);
+    BytecodeExpectationsPrinter::PrintCodeSnippet(
+        printer,
+        expected_stream as *mut ostream,
+        &raw const (*golden_case).snippet,
+    );
+    op_shl_i8_char_traits_i8_allocator_i8(expected_stream as *mut ostream, &raw const (*golden_case).expectation);
+    ostringstream::str__const(ret, expected_stream);
+}
+
+// inplace left trim
+#[inline]
+pub unsafe fn ltrim(str_: *mut string) {
+    string::erase___wrap_iter_const_i8_ptr(
+        str_,
+        __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::begin(str_)),
+        __wrap_iter_const_i8_ptr::new_i8_ptr_0(find_if___wrap_iter_i8_ptr_Lambda(
+            string::begin(str_),
+            string::end(str_),
+            ltrim_Lambda { _empty: 0 },
+        )),
+    );
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ltrim_Lambda {
+    pub _empty: u8,
+}
+
+impl ltrim_Lambda {
+    #[inline]
+    pub unsafe fn call(this: *const Self, ch: u8) -> bool { isspace(ch as i32) == 0 }
+}
+
+// inplace right trim
+#[inline]
+pub unsafe fn rtrim(str_: *mut string) {
+    string::erase___wrap_iter_const_i8_ptr(
+        str_,
+        __wrap_iter_const_i8_ptr::new_i8_ptr_0(
+            find_if_ea40(string::rbegin(str_), string::rend(str_), rtrim_Lambda { _empty: 0 }).base(),
+        ),
+        __wrap_iter_const_i8_ptr::new_i8_ptr_0(string::end(str_)),
+    );
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct rtrim_Lambda {
+    pub _empty: u8,
+}
+
+impl rtrim_Lambda {
+    #[inline]
+    pub unsafe fn call(this: *const Self, ch: u8) -> bool { isspace(ch as i32) == 0 }
+}
+
+#[inline]
+pub unsafe fn trim(ret: *mut string, str_: *mut string) {
+    ltrim(str_);
+    rtrim(str_);
+    string::__Cr_ctor_string_ref_366d5(ret, str_);
+}
+
+pub unsafe fn CompareTexts(generated: *const string, expected: *const string, golden_file: *mut path, start_line: i32) {
+    rt::large!(generated_stream, istringstream);
+    istringstream::__Cr_ctor_string_ref_u32_1dc80(generated_stream, generated, ios_base::in_);
+    let _generated_stream = rt::guard(generated_stream);
+    rt::large!(expected_stream, istringstream);
+    istringstream::__Cr_ctor_string_ref_u32_1dc80(expected_stream, expected, ios_base::in_);
+    let _expected_stream = rt::guard(expected_stream);
+    let mut generated_line = rt::room!(string);
+    string::ctor(&raw mut generated_line);
+    let _generated_line = rt::guard(&raw mut generated_line);
+    let mut expected_line = rt::room!(string);
+    string::ctor(&raw mut expected_line);
+    let _expected_line = rt::guard(&raw mut expected_line);
+    let mut line_number = start_line;
+    loop {
+        getline_i8_char_traits_i8_allocator_i8(generated_stream as *mut istream, &raw mut generated_line);
+        getline_i8_char_traits_i8_allocator_i8(expected_stream as *mut istream, &raw mut expected_line);
+        if !ios::good(rt::virtual_base_const::<istringstream, ios>(generated_stream, -3))
+            && !ios::good(rt::virtual_base_const::<istringstream, ios>(expected_stream, -3))
+        {
+            return;
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(ios::good(rt::virtual_base_const::<istringstream, ios>(
+                    generated_stream,
+                    -3,
+                ))),
+                expected_result: true,
+            };
+            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
+                        Message::op_shl_string(
+                            Message::testing_op_shl_i8_array_i8_array_ref_132_2df3b(
+                                Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                    Message::op_shl_i32(
+                                        Message::testing_op_shl_i8_array_i8_array_ref_132_ce83b(
+                                            t_1.live(),
+                                            c"Expected has extra lines after line ".as_ptr() as *const [i8; 37],
+                                        ),
+                                        line_number,
+                                    ),
+                                    c"\n".as_ptr() as *const [i8; 2],
+                                ),
+                                c"  Expected: '".as_ptr() as *const [i8; 14],
+                            ),
+                            &raw const expected_line,
+                        ),
+                        c"'\n".as_ptr() as *const [i8; 3],
+                    ) as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_3.p(),
+                        TestPartResult::kFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                            __size_: 63,
+                        },
+                        129,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_4.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"generated_stream.good()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_4.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+                return;
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(ios::good(rt::virtual_base_const::<istringstream, ios>(
+                    expected_stream,
+                    -3,
+                ))),
+                expected_result: true,
+            };
+            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_5, Message);
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_7, AssertHelper);
+                    Message::ctor(t_5.p());
+                    let a_6 = Message::testing_op_shl_i8_array_i8_array_ref_132_a3dc7(
+                        Message::op_shl_string(
+                            Message::testing_op_shl_i8_array_i8_array_ref_132_0e737(
+                                Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                    Message::op_shl_i32(
+                                        Message::testing_op_shl_i8_array_i8_array_ref_132_b55bc(
+                                            t_5.live(),
+                                            c"Generated has extra lines after line ".as_ptr() as *const [i8; 38],
+                                        ),
+                                        line_number,
+                                    ),
+                                    c"\n".as_ptr() as *const [i8; 2],
+                                ),
+                                c"  Generated: '".as_ptr() as *const [i8; 15],
+                            ),
+                            &raw const generated_line,
+                        ),
+                        c"'\n".as_ptr() as *const [i8; 3],
+                    ) as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_7.p(),
+                        TestPartResult::kFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                            __size_: 63,
+                        },
+                        132,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_8.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"expected_stream.good()".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_8.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_7.live(), a_6);
+                }
+                return;
+            }
+        }
+        {
+            rt::temp!(t_9, string);
+            trim(t_9.p(), &raw mut generated_line);
+            t_9.live()
+        };
+        {
+            rt::temp!(t_10, string);
+            trim(t_10.p(), &raw mut expected_line);
+            t_10.live()
+        };
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::Compare_string_string(
+                &raw mut gtest_ar,
+                c"expected_line".as_ptr(),
+                c"generated_line".as_ptr(),
+                &raw const expected_line,
+                &raw const generated_line,
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_11, Message);
+                    rt::temp!(t_13, AssertHelper);
+                    Message::ctor(t_11.p());
+                    let a_12 = Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                        Message::op_shl_i32(
+                            Message::testing_op_shl_i8_array_i8_array_ref_132_e880c(
+                                Message::op_shl_path(
+                                    Message::testing_op_shl_i8_array_i8_array_ref_132_6f425(
+                                        t_11.live(),
+                                        c"Inputs differ at ".as_ptr() as *const [i8; 18],
+                                    ),
+                                    golden_file,
+                                ),
+                                c":".as_ptr() as *const [i8; 2],
+                            ),
+                            line_number,
+                        ),
+                        c"\n".as_ptr() as *const [i8; 2],
+                    ) as *const Message;
+                    AssertHelper::ctor(
+                        t_13.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                        138,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_13.live(), a_12);
+                }
+            }
+        }
+        line_number = line_number.wrapping_add(1);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeGeneratorInitTest_HasGoldenFiles_Test {
+    pub base: Test,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeGeneratorInitTest_HasGoldenFiles_Test_vtable {
+    pub destroy: unsafe fn(*mut BytecodeGeneratorInitTest_HasGoldenFiles_Test),
+    pub delete: unsafe fn(*mut BytecodeGeneratorInitTest_HasGoldenFiles_Test),
+    pub SetUp: unsafe fn(*mut BytecodeGeneratorInitTest_HasGoldenFiles_Test),
+    pub TearDown: unsafe fn(*mut BytecodeGeneratorInitTest_HasGoldenFiles_Test),
+    pub TestBody: unsafe fn(*mut BytecodeGeneratorInitTest_HasGoldenFiles_Test),
+    pub Setup: unsafe fn(*mut BytecodeGeneratorInitTest_HasGoldenFiles_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static BytecodeGeneratorInitTest_HasGoldenFiles_Test_VTABLE: rt::Const<(
+    rt::VTable<BytecodeGeneratorInitTest_HasGoldenFiles_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: BytecodeGeneratorInitTest_HasGoldenFiles_Test_vtable {
+        destroy: BytecodeGeneratorInitTest_HasGoldenFiles_Test::dtor,
+        delete: |p0| unsafe {
+            BytecodeGeneratorInitTest_HasGoldenFiles_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: BytecodeGeneratorInitTest_HasGoldenFiles_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl BytecodeGeneratorInitTest_HasGoldenFiles_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        Test::ctor(this as *mut Test);
+        (*this).base.vptr =
+            &raw const BytecodeGeneratorInitTest_HasGoldenFiles_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut golden_files = rt::room!(vector_path);
+        CollectGoldenFiles(&raw mut golden_files, *kGoldenFileDirectory.p());
+        let _golden_files = rt::guard(&raw mut golden_files);
+        rt::check!(!vector_path::empty(&raw const golden_files), V8_Fatal, c"!golden_files.empty()");
+    }
+}
+
+pub static BytecodeGeneratorInitTest_HasGoldenFiles_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_BytecodeGeneratorInitTest_HasGoldenFiles_Test_test_info_() {
+    *BytecodeGeneratorInitTest_HasGoldenFiles_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_0f28);
+        string::ctor_0(t_1.p(), c"BytecodeGeneratorInitTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"HasGoldenFiles".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    145,
+                );
+                t_2.live()
+            },
+            GetTestTypeId(),
+            SuiteApiResolver_Test::GetSetUpCaseOrSuite(
+                c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                145,
+            ),
+            SuiteApiResolver_Test::GetTearDownCaseOrSuite(
+                c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                145,
+            ),
+            unique_ptr_0f28::release({
+                *t_4.p() = make_unique_45e2();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl BytecodeGeneratorInitTest_HasGoldenFiles_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeGeneratorTest_ExpectationNonEmpty_Test {
+    pub base: BytecodeGeneratorTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeGeneratorTest_ExpectationNonEmpty_Test_vtable {
+    pub destroy: unsafe fn(*mut BytecodeGeneratorTest_ExpectationNonEmpty_Test),
+    pub delete: unsafe fn(*mut BytecodeGeneratorTest_ExpectationNonEmpty_Test),
+    pub SetUp: unsafe fn(*mut BytecodeGeneratorTest_ExpectationNonEmpty_Test),
+    pub TearDown: unsafe fn(*mut BytecodeGeneratorTest_ExpectationNonEmpty_Test),
+    pub TestBody: unsafe fn(*mut BytecodeGeneratorTest_ExpectationNonEmpty_Test),
+    pub Setup:
+        unsafe fn(*mut BytecodeGeneratorTest_ExpectationNonEmpty_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static BytecodeGeneratorTest_ExpectationNonEmpty_Test_VTABLE: rt::Const<(
+    rt::VTable<BytecodeGeneratorTest_ExpectationNonEmpty_Test_vtable>,
+    rt::VTable<WithParamInterface_path_vtable>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BytecodeGeneratorTest_ExpectationNonEmpty_Test_vtable {
+            destroy: BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor,
+            delete: |p0| unsafe {
+                BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: BytecodeGeneratorTest_ExpectationNonEmpty_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },
+    rt::VTable {
+        offset_to_top: -88,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface_path_vtable {
+            destroy: |p0| unsafe {
+                BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor(
+                    (p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest_ExpectationNonEmpty_Test
+                )
+            },
+            delete: |p0| unsafe {
+                BytecodeGeneratorTest_ExpectationNonEmpty_Test::dtor(
+                    (p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest_ExpectationNonEmpty_Test
+                );
+                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+            },
+        },
+    },
+));
+
+impl BytecodeGeneratorTest_ExpectationNonEmpty_Test {
+    #[inline]
+    pub unsafe fn AddToRegistry() -> i32 {
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_6, string);
+            rt::temp!(t_5, CodeLocation);
+            ParameterizedTestSuiteInfo_BytecodeGeneratorTest::AddTestPattern(
+                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_BytecodeGeneratorTest(
+                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
+                    {
+                        string::ctor_0(t_1.p(), c"BytecodeGeneratorTest".as_ptr(), rt::zeroed!(allocator_i8));
+                        t_1.live()
+                    },
+                    {
+                        CodeLocation::ctor_string(
+                            t_2.p(),
+                            {
+                                string::ctor_0(
+                                    t_3.p(),
+                                    c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                                    rt::zeroed!(allocator_i8),
+                                );
+                                t_3.live()
+                            },
+                            151,
+                        );
+                        t_2.live()
+                    },
+                ),
+                c"BytecodeGeneratorTest".as_ptr(),
+                c"ExpectationNonEmpty".as_ptr(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory_29a1>()) as *mut TestMetaFactory_29a1,
+                    TestMetaFactory_29a1::new(),
+                ) as *mut TestMetaFactoryBase_path,
+                {
+                    CodeLocation::ctor_string(
+                        t_5.p(),
+                        {
+                            string::ctor_0(
+                                t_6.p(),
+                                c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator_i8),
+                            );
+                            t_6.live()
+                        },
+                        151,
+                    );
+                    t_5.live()
+                },
+            );
+        }
+        0
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        BytecodeGeneratorTest::ctor(this as *mut BytecodeGeneratorTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BytecodeGeneratorTest_ExpectationNonEmpty_Test_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_WithParamInterface_path.vptr =
+            &raw const BytecodeGeneratorTest_ExpectationNonEmpty_Test_VTABLE.0.1.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut golden = rt::room!(GoldenFile);
+        LoadGoldenFile(&raw mut golden, WithParamInterface_path::GetParam());
+        let _golden = rt::guard(&raw mut golden);
+        for golden_case in rt::each(
+            vector_GoldenCase::begin(&raw mut golden.cases).__i_,
+            vector_GoldenCase::end(&raw mut golden.cases).__i_,
+        ) {
+            let mut expectation = rt::room!(string);
+            string::__Cr_ctor_string_ref_366d5(&raw mut expectation, &raw const (*golden_case).expectation);
+            let _expectation = rt::guard(&raw mut expectation);
+            {
+                rt::temp!(t_1, string);
+                trim(t_1.p(), &raw mut expectation);
+                t_1.live()
+            };
+            rt::check!(!string::empty(&raw const expectation), V8_Fatal, c"!expectation.empty()");
+        }
+    }
+}
+
+pub static BytecodeGeneratorTest_ExpectationNonEmpty_Test_gtest_registering_dummy_: rt::Global<i32> =
+    rt::Global::zeroed();
+
+pub unsafe fn start_BytecodeGeneratorTest_ExpectationNonEmpty_Test_gtest_registering_dummy_() {
+    *BytecodeGeneratorTest_ExpectationNonEmpty_Test_gtest_registering_dummy_.p() =
+        BytecodeGeneratorTest_ExpectationNonEmpty_Test::AddToRegistry();
+}
+
+impl BytecodeGeneratorTest_ExpectationNonEmpty_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { BytecodeGeneratorTest::dtor(this as *mut BytecodeGeneratorTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeGeneratorTest_CompilationMatchesExpectation_Test {
+    pub base: BytecodeGeneratorTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BytecodeGeneratorTest_CompilationMatchesExpectation_Test_vtable {
+    pub destroy: unsafe fn(*mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test),
+    pub delete: unsafe fn(*mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test),
+    pub SetUp: unsafe fn(*mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test),
+    pub TearDown: unsafe fn(*mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test),
+    pub TestBody: unsafe fn(*mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test),
+    pub Setup: unsafe fn(
+        *mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static BytecodeGeneratorTest_CompilationMatchesExpectation_Test_VTABLE: rt::Const<(
+    rt::VTable<BytecodeGeneratorTest_CompilationMatchesExpectation_Test_vtable>,
+    rt::VTable<WithParamInterface_path_vtable>,
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: BytecodeGeneratorTest_CompilationMatchesExpectation_Test_vtable {
+            destroy: BytecodeGeneratorTest_CompilationMatchesExpectation_Test::dtor,
+            delete: |p0| unsafe {
+                BytecodeGeneratorTest_CompilationMatchesExpectation_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: BytecodeGeneratorTest_CompilationMatchesExpectation_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },
+    rt::VTable {
+        offset_to_top: -88,
+        type_info: std::ptr::null(),
+        slots: WithParamInterface_path_vtable {
+            destroy: |p0| unsafe {
+                BytecodeGeneratorTest_CompilationMatchesExpectation_Test::dtor(
+                    (p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test
+                )
+            },
+            delete: |p0| unsafe {
+                BytecodeGeneratorTest_CompilationMatchesExpectation_Test::dtor(
+                    (p0 as *mut u8).sub(88) as *mut BytecodeGeneratorTest_CompilationMatchesExpectation_Test
+                );
+                rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+            },
+        },
+    },
+));
+
+impl BytecodeGeneratorTest_CompilationMatchesExpectation_Test {
+    #[inline]
+    pub unsafe fn AddToRegistry() -> i32 {
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_6, string);
+            rt::temp!(t_5, CodeLocation);
+            ParameterizedTestSuiteInfo_BytecodeGeneratorTest::AddTestPattern(
+                ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_BytecodeGeneratorTest(
+                    UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
+                    {
+                        string::ctor_0(t_1.p(), c"BytecodeGeneratorTest".as_ptr(), rt::zeroed!(allocator_i8));
+                        t_1.live()
+                    },
+                    {
+                        CodeLocation::ctor_string(
+                            t_2.p(),
+                            {
+                                string::ctor_0(
+                                    t_3.p(),
+                                    c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                                    rt::zeroed!(allocator_i8),
+                                );
+                                t_3.live()
+                            },
+                            160,
+                        );
+                        t_2.live()
+                    },
+                ),
+                c"BytecodeGeneratorTest".as_ptr(),
+                c"CompilationMatchesExpectation".as_ptr(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory_d529>()) as *mut TestMetaFactory_d529,
+                    TestMetaFactory_d529::new(),
+                ) as *mut TestMetaFactoryBase_path,
+                {
+                    CodeLocation::ctor_string(
+                        t_5.p(),
+                        {
+                            string::ctor_0(
+                                t_6.p(),
+                                c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator_i8),
+                            );
+                            t_6.live()
+                        },
+                        160,
+                    );
+                    t_5.live()
+                },
+            );
+        }
+        0
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        BytecodeGeneratorTest::ctor(this as *mut BytecodeGeneratorTest);
+        *(this as *mut *const rt::Table) =
+            &raw const BytecodeGeneratorTest_CompilationMatchesExpectation_Test_VTABLE.0.0.slots as *const rt::Table;
+        (*this).base.base_WithParamInterface_path.vptr =
+            &raw const BytecodeGeneratorTest_CompilationMatchesExpectation_Test_VTABLE.0.1.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut golden = rt::room!(GoldenFile);
+        LoadGoldenFile(&raw mut golden, WithParamInterface_path::GetParam());
+        let _golden = rt::guard(&raw mut golden);
+        BytecodeExpectationsPrinter::set_options(
+            BytecodeGeneratorTest::printer(this as *mut BytecodeGeneratorTest),
+            &raw const golden.header,
+        );
+        for golden_case in rt::each(
+            vector_GoldenCase::begin(&raw mut golden.cases).__i_,
+            vector_GoldenCase::end(&raw mut golden.cases).__i_,
+        ) {
+            {
+                rt::temp!(t_1, string);
+                rt::temp!(t_2, string);
+                rt::temp!(t_3, path);
+                BuildActual(t_1.p(), BytecodeGeneratorTest::printer(this as *mut BytecodeGeneratorTest), golden_case);
+                CompareTexts(
+                    t_1.live(),
+                    {
+                        BuildExpected(
+                            t_2.p(),
+                            BytecodeGeneratorTest::printer(this as *mut BytecodeGeneratorTest),
+                            golden_case,
+                        );
+                        t_2.live()
+                    },
+                    {
+                        path::filesystem_ctor_path_ref_0a18a(t_3.p(), WithParamInterface_path::GetParam());
+                        t_3.live()
+                    },
+                    (*golden_case).line,
+                );
+            }
+        }
+    }
+}
+
+pub static BytecodeGeneratorTest_CompilationMatchesExpectation_Test_gtest_registering_dummy_: rt::Global<i32> =
+    rt::Global::zeroed();
+
+pub unsafe fn start_BytecodeGeneratorTest_CompilationMatchesExpectation_Test_gtest_registering_dummy_() {
+    *BytecodeGeneratorTest_CompilationMatchesExpectation_Test_gtest_registering_dummy_.p() =
+        BytecodeGeneratorTest_CompilationMatchesExpectation_Test::AddToRegistry();
+}
+
+impl BytecodeGeneratorTest_CompilationMatchesExpectation_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { BytecodeGeneratorTest::dtor(this as *mut BytecodeGeneratorTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_ad069 {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_d6b3f {
+    pub _empty: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_d8620 {
+    pub _empty: u8,
+}
+
+pub unsafe fn gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName_(
+    ret: *mut string,
+    info: *const TestParamInfo_path,
+) {
+    if AlwaysFalse() {
+        internal_TestNotEmpty_Lambda_Lambda_ref_393_ab88c(
+            &interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_d6b3f { _empty: 0 },
+        );
+        let mut t = rt::room!(tuple_ParamGenerator_path_Lambda);
+        {
+            rt::temp!(t_2, vector_path);
+            rt::temp!(t_1, ParamGenerator_path);
+            ValuesIn_vector_path(t_1.p(), {
+                CollectGoldenFiles(t_2.p(), *kGoldenFileDirectory.p());
+                t_2.live()
+            });
+            make_tuple_ParamGenerator_path_Lambda(
+                &raw mut t,
+                t_1.live(),
+                &mut interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_d8620 { _empty: 0 },
+            );
+        }
+        let _t = rt::guard(&raw mut t);
+    }
+    interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_ad069::call(
+        ret,
+        &interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_ad069 { _empty: 0 },
+        info,
+    );
+}
+
+impl interpreter_gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName__Lambda_170_ad069 {
+    #[inline]
+    pub unsafe fn call(ret: *mut string, this: *const Self, info: *const TestParamInfo_path) {
+        let mut file = rt::room!(path);
+        path::filesystem_ctor_path_ref_0a18a(&raw mut file, &raw const (*info).param);
+        let _file = rt::guard(&raw mut file);
+        rt::check!(
+            !{
+                rt::temp!(t_2, path);
+                rt::temp!(t_1, string);
+                path::string(t_1.p(), {
+                    path::extension(t_2.p(), &raw const file);
+                    t_2.live()
+                });
+                !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), c".golden".as_ptr())
+            },
+            V8_Fatal,
+            c"\".golden\" == file.extension().string()"
+        );
+        {
+            rt::temp!(t_3, path);
+            path::stem(t_3.p(), &raw const file);
+            path::string(ret, t_3.live());
+        }
+    }
+}
+
+pub unsafe fn gtest_AllGoldenBytecodeGeneratorTest_EvalGenerator_(ret: *mut ParamGenerator_path) {
+    {
+        rt::temp!(t_1, vector_path);
+        CollectGoldenFiles(t_1.p(), *kGoldenFileDirectory.p());
+        ValuesIn_vector_path(ret, t_1.live());
+    }
+}
+
+pub static gtest_AllGoldenBytecodeGeneratorTest_dummy_: rt::Global<i32> = rt::Global::zeroed();
+
+pub unsafe fn start_gtest_AllGoldenBytecodeGeneratorTest_dummy_() {
+    *gtest_AllGoldenBytecodeGeneratorTest_dummy_.p() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, string);
+        ParameterizedTestSuiteInfo_BytecodeGeneratorTest::AddTestSuiteInstantiation(
+            ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_BytecodeGeneratorTest(
+                UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
+                {
+                    string::ctor_0(t_1.p(), c"BytecodeGeneratorTest".as_ptr(), rt::zeroed!(allocator_i8));
+                    t_1.live()
+                },
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            string::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator_i8),
+                            );
+                            t_3.live()
+                        },
+                        182,
+                    );
+                    t_2.live()
+                },
+            ),
+            {
+                string::ctor_0(t_4.p(), c"AllGolden".as_ptr(), rt::zeroed!(allocator_i8));
+                t_4.live()
+            },
+            Some(gtest_AllGoldenBytecodeGeneratorTest_EvalGenerator_),
+            Some(gtest_AllGoldenBytecodeGeneratorTest_EvalGenerateName_),
+            c"../../test/unittests/interpreter/bytecode-generator-unittest.cc".as_ptr(),
+            182,
+        )
+    };
+}

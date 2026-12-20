@@ -1,0 +1,9 @@
+pub mod deoptimize_reason;
+pub mod deoptimized_frame_info;
+pub mod deoptimizer;
+pub mod frame_description;
+pub mod frame_translation_builder;
+pub mod materialized_object_store;
+pub mod translated_state;
+pub mod translation_opcode;
+pub mod x64;

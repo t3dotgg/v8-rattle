@@ -1,0 +1,374 @@
+// Copyright 2018 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/builtins/builtins-trace.cc
+
+use crate::include::v8_platform::{ConvertableToTraceFormat, TracingController_vtable};
+use crate::include::v8_source_location::SourceLocation;
+use crate::lib::string::string;
+use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::builtins::builtins::CppBuiltin;
+use crate::src::builtins::builtins_utils::BuiltinArguments;
+use crate::src::common::message_template::message_template;
+use crate::src::copies::base::flags::Flags_Utf8EncodingFlag_i32;
+use crate::src::copies::lib::__memory::unique_ptr::{
+    make_unique_u8_array_0, unique_ptr_JsonTraceValue, unique_ptr_u8_array,
+};
+use crate::src::execution::isolate::Isolate;
+use crate::src::execution::messages::MessageLocation;
+use crate::src::flags::flags::v8_flags;
+use crate::src::handles::handles::{DirectHandle_Object, DirectHandle_String_, HandleScope, Handle_JSAny, Handle_Object};
+use crate::src::heap::factory::Factory;
+use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::json::json_stringifier::JsonStringify;
+use crate::src::numbers::conversions::DoubleToInt32;
+use crate::src::objects::casting::{Cast_JSAny_Object_Handle, Cast_Number_Object_Tagged, Cast_String__Object_DirectHandle};
+use crate::src::objects::heap_object::IsString;
+use crate::src::objects::object_predicates::IsNumber;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball_predicates::{IsNullOrUndefined, IsUndefined};
+use crate::src::objects::string::{String_, string__utf8_encoding_flag};
+use crate::src::objects::tagged::Tagged_Object;
+use crate::src::roots::roots::ReadOnlyRoots;
+use crate::src::tracing::trace_event::{AddTraceEventImpl, SetTraceValue_JsonTraceValue, TraceEventHelper, kNoId};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct MaybeUtf8 {
+    // In the most common cases, the buffer here will be stack allocated.
+    // A heap allocation will only occur if the data is more than MAX_STACK_LENGTH
+    // Given that this is used primarily for trace event categories and names,
+    // the MAX_STACK_LENGTH should be more than enough.
+    pub buf_: *mut u8,
+    pub data_: [u8; 100],
+    pub allocated_: unique_ptr_u8_array,
+}
+
+impl rt::Destroy for MaybeUtf8 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut MaybeUtf8) { MaybeUtf8::dtor(this) }
+}
+
+impl MaybeUtf8 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_u8_array::dtor(&raw mut (*this).allocated_); }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, string: DirectHandle_String_) {
+        (*this).buf_ = &raw mut (*this).data_ as *mut u8;
+        (*this).allocated_ = unique_ptr_u8_array::new_default_delete_u8_array_0();
+        // String::Utf8Length will also flatten the string if necessary.
+        let len: usize = String_::Utf8Length(isolate, string).wrapping_add(1);
+        Self::AllocateSufficientSpace(this, len);
+        let written_length = String_::WriteUtf8(
+            isolate,
+            string,
+            (*this).buf_ as *mut i8,
+            len,
+            Flags_Utf8EncodingFlag_i32::new_Utf8EncodingFlag(string__utf8_encoding_flag::kNullTerminate),
+            std::ptr::null_mut::<usize>(),
+        );
+        let _cmp = CmpEQImpl_usize_usize(written_length, len);
+        rt::check!(_cmp, V8_Fatal, c"written_length == len");
+    }
+
+    #[inline]
+    pub unsafe fn op_deref(this: *const Self) -> *const i8 { (*this).buf_ as *const i8 }
+
+    #[inline]
+    pub unsafe fn AllocateSufficientSpace(this: *mut Self, len: usize) {
+        if len.wrapping_add(1) > 100 {
+            unique_ptr_u8_array::op_assign(
+                &raw mut (*this).allocated_,
+                &mut rt::scoped(make_unique_u8_array_0(len.wrapping_add(1))).0,
+            );
+            (*this).buf_ = (*this).allocated_.get();
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonTraceValue {
+    pub base: ConvertableToTraceFormat,
+    pub data_: string,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonTraceValue_vtable {
+    pub destroy: unsafe fn(*mut JsonTraceValue),
+    pub delete: unsafe fn(*mut JsonTraceValue),
+    pub AppendAsTraceFormat: unsafe fn(*const JsonTraceValue, *mut string),
+}
+
+pub static JsonTraceValue_VTABLE: rt::Const<(rt::VTable<JsonTraceValue_vtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: JsonTraceValue_vtable {
+        destroy: JsonTraceValue::dtor,
+        delete: |p0| unsafe {
+            JsonTraceValue::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        AppendAsTraceFormat: JsonTraceValue::AppendAsTraceFormat,
+    },
+},));
+
+impl JsonTraceValue {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        (*this).base.vptr = &raw const JsonTraceValue_VTABLE.0.0.slots as *const rt::Table;
+        string::dtor(&raw mut (*this).data_);
+        ConvertableToTraceFormat::dtor(this as *mut ConvertableToTraceFormat);
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, object: DirectHandle_String_) {
+        *(this as *mut ConvertableToTraceFormat) = ConvertableToTraceFormat::new();
+        (*this).base.vptr = &raw const JsonTraceValue_VTABLE.0.0.slots as *const rt::Table;
+        string::ctor(&raw mut (*this).data_);
+        // object is a JSON string serialized using JSON.stringify() from within
+        // the BUILTIN(Trace) method. This may (likely) contain UTF8 values so
+        // to grab the appropriate buffer data we have to serialize it out. We
+        // hold on to the bits until the AppendAsTraceFormat method is called.
+        rt::large!(data, MaybeUtf8);
+        MaybeUtf8::ctor(data, isolate, object);
+        let _data = rt::guard(data);
+        string::op_assign_i8_ptr(&raw mut (*this).data_, MaybeUtf8::op_deref(data));
+    }
+
+    #[inline]
+    pub unsafe fn AppendAsTraceFormat(this: *const Self, out: *mut string) {
+        string::op_add_assign_string_ref(out, &raw const (*this).data_);
+    }
+}
+
+pub unsafe fn GetCategoryGroupEnabled(isolate: *mut Isolate, string: DirectHandle_String_) -> *const u8 {
+    rt::large!(category, MaybeUtf8);
+    MaybeUtf8::ctor(category, isolate, string);
+    let _category = rt::guard(category);
+    let this_1 = TraceEventHelper::GetTracingController();
+    ((**(this_1 as *const *const TracingController_vtable)).GetCategoryGroupEnabled)(
+        this_1,
+        MaybeUtf8::op_deref(category),
+    )
+}
+
+pub unsafe fn Builtin_Impl_IsTraceCategoryEnabled(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    let category = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
+    if (*v8_flags.p()).fuzzing.to_bool() {
+        // Category handling has many CHECKs we don't want to hit.
+        return Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
+        );
+    }
+    if !IsString(category.op_deref()) {
+        let isolate__ = isolate;
+        return Isolate::Throw(
+            isolate__,
+            Tagged_Object::new_TaggedImpl_1_usize(
+                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kTraceEventCategoryError)
+                    .op_deref()
+                    .base
+                    .base,
+            ),
+            std::ptr::null_mut::<MessageLocation>(),
+            false,
+        );
+    }
+    let enabled: bool =
+        *GetCategoryGroupEnabled(isolate, Cast_String__Object_DirectHandle(category, SourceLocation::CurrentIfDebug()))
+            != 0;
+    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).boolean_value(enabled).base.base.base)
+}
+
+impl CppBuiltin {
+    pub unsafe fn IsTraceCategoryEnabled(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        let args = BuiltinArguments::new(args_length, args_object);
+        Builtin_Impl_IsTraceCategoryEnabled(args, isolate).base.ptr()
+    }
+}
+
+pub unsafe fn Builtin_Impl_Trace(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
+    let _handle_scope = rt::scoped(HandleScope::new(isolate));
+    let phase_arg = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 1));
+    let category = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 2));
+    let name_arg = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 3));
+    let id_arg = DirectHandle_Object::new_Object(BuiltinArguments::atOrUndefined(&raw const args, isolate, 4));
+    let data_arg = Cast_JSAny_Object_Handle(
+        BuiltinArguments::atOrUndefined(&raw const args, isolate, 5),
+        SourceLocation::CurrentIfDebug(),
+    );
+    if (*v8_flags.p()).fuzzing.to_bool() {
+        // Category handling has many CHECKs we don't want to hit.
+        return Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
+        );
+    }
+    if !IsString(category.op_deref()) {
+        let isolate__ = isolate;
+        return Isolate::Throw(
+            isolate__,
+            Tagged_Object::new_TaggedImpl_1_usize(
+                Factory::NewTypeError(Isolate::factory(isolate__), message_template::kTraceEventCategoryError)
+                    .op_deref()
+                    .base
+                    .base,
+            ),
+            std::ptr::null_mut::<MessageLocation>(),
+            false,
+        );
+    }
+    let category_group_enabled =
+        GetCategoryGroupEnabled(isolate, Cast_String__Object_DirectHandle(category, SourceLocation::CurrentIfDebug()));
+    if *category_group_enabled == 0 {
+        return Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).false_value().base.base.base,
+        );
+    }
+    if !IsNumber(phase_arg.op_deref()) {
+        let isolate___2 = isolate;
+        return Isolate::Throw(
+            isolate___2,
+            Tagged_Object::new_TaggedImpl_1_usize(
+                Factory::NewTypeError(Isolate::factory(isolate___2), message_template::kTraceEventPhaseError)
+                    .op_deref()
+                    .base
+                    .base,
+            ),
+            std::ptr::null_mut::<MessageLocation>(),
+            false,
+        );
+    }
+    let phase = DoubleToInt32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
+        phase_arg.op_deref(),
+        SourceLocation::CurrentIfDebug(),
+    ))) as i8;
+    if !IsString(name_arg.op_deref()) {
+        let isolate___3 = isolate;
+        return Isolate::Throw(
+            isolate___3,
+            Tagged_Object::new_TaggedImpl_1_usize(
+                Factory::NewTypeError(Isolate::factory(isolate___3), message_template::kTraceEventNameError)
+                    .op_deref()
+                    .base
+                    .base,
+            ),
+            std::ptr::null_mut::<MessageLocation>(),
+            false,
+        );
+    }
+    let mut flags = (1i32 << 0) as u32;
+    let mut id: i32 = 0;
+    if !IsNullOrUndefined(id_arg.op_deref()) {
+        if !IsNumber(id_arg.op_deref()) {
+            let isolate___4 = isolate;
+            return Isolate::Throw(
+                isolate___4,
+                Tagged_Object::new_TaggedImpl_1_usize(
+                    Factory::NewTypeError(Isolate::factory(isolate___4), message_template::kTraceEventIDError)
+                        .op_deref()
+                        .base
+                        .base,
+                ),
+                std::ptr::null_mut::<MessageLocation>(),
+                false,
+            );
+        }
+        flags |= (1i32 << 1) as u32;
+        id = DoubleToInt32(Object::NumberValue_Tagged_Number(Cast_Number_Object_Tagged(
+            id_arg.op_deref(),
+            SourceLocation::CurrentIfDebug(),
+        )));
+    }
+    let name_str = Cast_String__Object_DirectHandle(name_arg, SourceLocation::CurrentIfDebug());
+    if String_::length(name_str.op_arrow().op_arrow().op_arrow()) == 0 {
+        let isolate___5 = isolate;
+        return Isolate::Throw(
+            isolate___5,
+            Tagged_Object::new_TaggedImpl_1_usize(
+                Factory::NewTypeError(Isolate::factory(isolate___5), message_template::kTraceEventNameLengthError)
+                    .op_deref()
+                    .base
+                    .base,
+            ),
+            std::ptr::null_mut::<MessageLocation>(),
+            false,
+        );
+    }
+    rt::large!(name, MaybeUtf8);
+    MaybeUtf8::ctor(name, isolate, name_str);
+    let _name = rt::guard(name);
+    // We support passing one additional trace event argument with the
+    // name "data". Any JSON serializable value may be passed.
+    let mut arg_json = DirectHandle_Object::new();
+    let mut has_arg: bool = false;
+    if !IsUndefined(data_arg.op_deref().base) {
+        let isolate___6 = isolate;
+        if !JsonStringify(
+            isolate,
+            data_arg,
+            Handle_JSAny::new_Undefined(FactoryBase_Factory::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            )),
+            Handle_Object::new_Undefined(FactoryBase_Factory::undefined_value(
+                Isolate::factory(isolate) as *mut FactoryBase_Factory
+            )),
+        )
+        .To_Object(&raw mut arg_json)
+        {
+            return Tagged_Object::new_TaggedImpl_1_usize(
+                ReadOnlyRoots::new_Isolate_ptr(isolate___6).exception().base.base.base,
+            );
+        }
+        if IsString(arg_json.op_deref()) {
+            has_arg = true;
+        }
+    }
+    let mut arg_type: u8 = 0;
+    let mut arg_value: usize = 0;
+    if has_arg {
+        let p_1 = rt::operator_new(size_of::<JsonTraceValue>()) as *mut JsonTraceValue;
+        JsonTraceValue::ctor(
+            p_1,
+            isolate,
+            Cast_String__Object_DirectHandle(arg_json, SourceLocation::CurrentIfDebug()),
+        );
+        let mut traced_value = unique_ptr_JsonTraceValue::new_default_delete_JsonTraceValue_0(p_1);
+        let _traced_value = rt::guard(&raw mut traced_value);
+        SetTraceValue_JsonTraceValue(
+            unique_ptr_JsonTraceValue::new(&raw mut traced_value),
+            &raw mut arg_type,
+            &raw mut arg_value,
+        );
+    }
+    let num_args: i32 = if has_arg { 1 } else { 0 };
+    AddTraceEventImpl(
+        phase,
+        category_group_enabled,
+        MaybeUtf8::op_deref(name),
+        std::ptr::null::<i8>(),
+        id as usize,
+        kNoId,
+        num_args,
+        Builtin_Impl_Trace_arg_name.p(),
+        &raw const arg_type,
+        &raw const arg_value,
+        flags,
+    );
+    Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).true_value().base.base.base)
+}
+
+impl CppBuiltin {
+    pub unsafe fn Trace(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        let args = BuiltinArguments::new(args_length, args_object);
+        Builtin_Impl_Trace(args, isolate).base.ptr()
+    }
+}
+
+// We support passing one additional trace event argument with the
+// name "data". Any JSON serializable value may be passed.
+pub static Builtin_Impl_Trace_arg_name: rt::Global<*const i8> = rt::Global::new(c"data".as_ptr());

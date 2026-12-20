@@ -1,0 +1,624 @@
+// Copyright 2019 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/heap/read-only-heap-inl.h, src/heap/read-only-heap.cc, src/heap/read-only-heap.h
+
+use crate::include::v8_internal::kNullAddress;
+use crate::include::v8_platform::PageAllocator_vtable;
+use crate::include::v8_statistics::SharedMemoryStatistics;
+use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
+use crate::src::base::memcopy::MemCopy;
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::builtins::builtins::Builtins;
+use crate::src::copies::lib::__iterator::wrap_iter::{
+    __wrap_iter_const_ReadOnlyPage_ptr_ptr, op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref,
+};
+use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_ReadOnlyHeap;
+use crate::src::copies::lib::__vector::vector::vector_ReadOnlyPage_ptr;
+use crate::src::execution::isolate::Isolate;
+use crate::src::flags::flags::v8_flags;
+use crate::src::heap::base_page::BasePage;
+use crate::src::heap::base_space::BaseSpace;
+use crate::src::heap::factory_base::FactoryBase_Factory;
+use crate::src::heap::heap::{Heap, complete_sweeping_reason, heap_sweeping_forced_finalization_mode};
+use crate::src::heap::memory_chunk::MemoryChunk;
+use crate::src::heap::read_only_spaces::{ReadOnlyArtifacts, ReadOnlyPage, ReadOnlySpace};
+use crate::src::init::isolate_group::IsolateGroup;
+use crate::src::init::v8::{V8, V8_kNoOOMDetails};
+use crate::src::objects::heap_object::{HeapObject, IsFreeSpaceOrFiller};
+use crate::src::objects::hole::Hole;
+use crate::src::objects::oddball_predicates::IsWasmNull_Tagged_HeapObject;
+use crate::src::objects::tagged::Tagged_HeapObject;
+use crate::src::roots::roots::{EarlyReadOnlyRoots, ReadOnlyRoots, RootsTable, root_index};
+use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
+use crate::src::sandbox::trusted_pointer_table::TrustedPointerTable;
+use crate::src::snapshot::read_only_deserializer::ReadOnlyDeserializer;
+use crate::src::snapshot::snapshot_data::SnapshotData;
+use crate::src::trap_handler::handler_outside::{RegisterCoveredMemory, UnregisterCoveredMemory};
+use crate::src::trap_handler::trap_handler::IsTrapHandlerEnabled;
+use crate::src::utils::allocation::Malloced;
+use crate::src::wasm::wasm_objects::WasmNull;
+
+impl ReadOnlyHeap {
+    // static
+    #[inline]
+    pub unsafe fn EarlyGetReadOnlyRoots(object: Tagged_HeapObject) -> EarlyReadOnlyRoots {
+        let shared_ro_heap = IsolateGroup::shared_read_only_heap(IsolateGroup::current());
+        if !shared_ro_heap.is_null() && Self::roots_init_complete(shared_ro_heap) {
+            return EarlyReadOnlyRoots::new(ReadOnlyRoots::new_usize_ptr(
+                &raw mut (*shared_ro_heap).read_only_roots_ as *mut usize,
+            ));
+        }
+        EarlyReadOnlyRoots::new(ReadOnlyRoots::new_Isolate_ptr(Isolate::Current()))
+    }
+
+    pub unsafe fn dtor(this: *mut Self) {
+        if (*this).wasm_null_ != kNullAddress {
+            UnregisterCoveredMemory((*this).wasm_null_, WasmNull::kSize as usize);
+        }
+    }
+
+    // static
+    pub unsafe fn SetUp(isolate: *mut Isolate, read_only_snapshot_data: *mut SnapshotData, can_rehash: bool) {
+        let group = Isolate::isolate_group(isolate);
+        if !read_only_snapshot_data.is_null() {
+            let mut read_only_heap_created: bool = false;
+            let mut artifacts = IsolateGroup::read_only_artifacts(group);
+            if artifacts.is_null() {
+                artifacts = IsolateGroup::InitializeReadOnlyArtifacts(group);
+                ReadOnlyArtifacts::InitializeChecksum(artifacts, read_only_snapshot_data);
+                Self::CreateInitialHeapForBootstrapping(isolate, artifacts);
+                Self::DeserializeIntoIsolate(
+                    ReadOnlyArtifacts::read_only_heap(artifacts),
+                    isolate,
+                    read_only_snapshot_data,
+                    can_rehash,
+                );
+                Self::DecommitGuardRegions(ReadOnlyArtifacts::read_only_heap(artifacts), isolate);
+                ReadOnlyArtifacts::set_initial_next_unique_sfi_id(artifacts, Isolate::next_unique_sfi_id(isolate));
+                read_only_heap_created = true;
+            } else {
+                Isolate::SetUpFromReadOnlyArtifacts(isolate, artifacts);
+                ExternalPointerTable::SetUpFromReadOnlyArtifacts(
+                    Isolate::external_pointer_table(isolate),
+                    Heap::read_only_external_pointer_space(Isolate::heap(isolate)),
+                    artifacts,
+                );
+                TrustedPointerTable::SetUpFromReadOnlyArtifacts(
+                    Isolate::trusted_pointer_table(isolate),
+                    Heap::read_only_trusted_pointer_space(Isolate::heap(isolate)),
+                    artifacts,
+                );
+                Self::InitializeIsolateRootsAndBuiltins(ReadOnlyArtifacts::read_only_heap(artifacts), isolate);
+            }
+            ReadOnlyArtifacts::VerifyChecksum(artifacts, read_only_snapshot_data, read_only_heap_created);
+        } else {
+            // This path should only be taken in mksnapshot, should only be run once
+            // before tearing down the Isolate that holds this ReadOnlyArtifacts and
+            // is not thread-safe.
+            let mut artifacts = IsolateGroup::read_only_artifacts(group);
+            rt::check!(artifacts.is_null(), V8_Fatal, c"!artifacts");
+            artifacts = IsolateGroup::InitializeReadOnlyArtifacts(group);
+            Self::CreateInitialHeapForBootstrapping(isolate, artifacts);
+            // Ensure the first read-only page ends up first in the cage.
+            ReadOnlySpace::EnsurePage(Self::read_only_space(ReadOnlyArtifacts::read_only_heap(artifacts)));
+            ReadOnlyArtifacts::VerifyChecksum(artifacts, read_only_snapshot_data, true);
+        }
+    }
+
+    pub unsafe fn DeserializeIntoIsolate(
+        this: *mut Self,
+        isolate: *mut Isolate,
+        read_only_snapshot_data: *mut SnapshotData,
+        can_rehash: bool,
+    ) {
+        rt::large!(des, ReadOnlyDeserializer);
+        ReadOnlyDeserializer::ctor(des, isolate, read_only_snapshot_data, can_rehash);
+        let _des = rt::guard(des);
+        ReadOnlyDeserializer::DeserializeIntoIsolate(des);
+        Self::OnCreateRootsComplete(this, isolate);
+        if !((*v8_flags.p()).extensible_ro_snapshot.to_bool() && Isolate::serializer_enabled(isolate)) {
+            Self::InitFromIsolate(this, isolate);
+        }
+    }
+
+    pub unsafe fn DecommitGuardRegions(this: *mut Self, isolate: *mut Isolate) {
+        // Protect wasm null.
+        let this_1 = Isolate::page_allocator(isolate);
+        if !((**(this_1 as *const *const PageAllocator_vtable)).DecommitPages)(
+            this_1,
+            HeapObject::address(
+                FactoryBase_Factory::wasm_null(Isolate::factory(isolate) as *mut FactoryBase_Factory)
+                    .op_arrow()
+                    .op_arrow() as *const HeapObject,
+            ) as *mut rt::c_void,
+            WasmNull::kSize as usize,
+        ) {
+            V8::FatalProcessOutOfMemory(isolate, c"decommitting WasmNull payload".as_ptr(), V8_kNoOOMDetails.p());
+        }
+        if (*v8_flags.p()).unmap_holes.to_bool() {
+            let this_2 = Isolate::page_allocator(isolate);
+            if !((**(this_2 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_2,
+                &raw mut (*FactoryBase_Factory::the_hole_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
+                    .op_arrow()
+                    .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(isolate, c"decommitting TheHole payload".as_ptr(), V8_kNoOOMDetails.p());
+            }
+            let this_3 = Isolate::page_allocator(isolate);
+            if !((**(this_3 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_3,
+                &raw mut (*FactoryBase_Factory::property_cell_hole_value(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                )
+                .op_arrow()
+                .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting PropertyCellHole payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_4 = Isolate::page_allocator(isolate);
+            if !((**(this_4 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_4,
+                &raw mut (*FactoryBase_Factory::hash_table_hole_value(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                )
+                .op_arrow()
+                .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting HashTableHole payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_5 = Isolate::page_allocator(isolate);
+            if !((**(this_5 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_5,
+                &raw mut (*FactoryBase_Factory::promise_hole_value(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                )
+                .op_arrow()
+                .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting PromiseHole payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_6 = Isolate::page_allocator(isolate);
+            if !((**(this_6 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_6,
+                &raw mut (*FactoryBase_Factory::tdz_hole_value(Isolate::factory(isolate) as *mut FactoryBase_Factory)
+                    .op_arrow()
+                    .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(isolate, c"decommitting TdzHole payload".as_ptr(), V8_kNoOOMDetails.p());
+            }
+            let this_7 = Isolate::page_allocator(isolate);
+            if !((**(this_7 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_7,
+                &raw mut (*FactoryBase_Factory::exception(Isolate::factory(isolate) as *mut FactoryBase_Factory)
+                    .op_arrow()
+                    .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting ExceptionHole payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_8 = Isolate::page_allocator(isolate);
+            if !((**(this_8 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_8,
+                &raw mut (*FactoryBase_Factory::termination_exception(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                )
+                .op_arrow()
+                .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting TerminationException payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_9 = Isolate::page_allocator(isolate);
+            if !((**(this_9 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_9,
+                &raw mut (*FactoryBase_Factory::uninitialized_value(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                )
+                .op_arrow()
+                .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting UninitializedHole payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_10 = Isolate::page_allocator(isolate);
+            if !((**(this_10 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_10,
+                &raw mut (*FactoryBase_Factory::arguments_marker(Isolate::factory(isolate) as *mut FactoryBase_Factory)
+                    .op_arrow()
+                    .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting ArgumentsMarker payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_11 = Isolate::page_allocator(isolate);
+            if !((**(this_11 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_11,
+                &raw mut (*FactoryBase_Factory::optimized_out(Isolate::factory(isolate) as *mut FactoryBase_Factory)
+                    .op_arrow()
+                    .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting OptimizedOut payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_12 = Isolate::page_allocator(isolate);
+            if !((**(this_12 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_12,
+                &raw mut (*FactoryBase_Factory::stale_register(Isolate::factory(isolate) as *mut FactoryBase_Factory)
+                    .op_arrow()
+                    .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting StaleRegister payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_13 = Isolate::page_allocator(isolate);
+            if !((**(this_13 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_13,
+                &raw mut (*FactoryBase_Factory::self_reference_marker(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                )
+                .op_arrow()
+                .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting SelfReferenceMarker payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+            let this_14 = Isolate::page_allocator(isolate);
+            if !((**(this_14 as *const *const PageAllocator_vtable)).DecommitPages)(
+                this_14,
+                &raw mut (*FactoryBase_Factory::basic_block_counters_marker(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory
+                )
+                .op_arrow()
+                .op_arrow())
+                .base
+                .payload_ as *mut rt::c_void,
+                Hole::kPayloadSize as usize,
+            ) {
+                V8::FatalProcessOutOfMemory(
+                    isolate,
+                    c"decommitting BasicBlockCountersMarker payload".as_ptr(),
+                    V8_kNoOOMDetails.p(),
+                );
+            }
+        }
+    }
+
+    pub unsafe fn OnCreateRootsComplete(this: *mut Self, isolate: *mut Isolate) {
+        Self::InitializeFromIsolateRoots(this, isolate);
+        (*this).roots_init_complete_ = true;
+    }
+
+    pub unsafe fn OnCreateHeapObjectsComplete(this: *mut Self, isolate: *mut Isolate) {
+        // InitFromIsolate mutates MemoryChunk flags which would race with any
+        // concurrently-running sweeper tasks. Ensure that sweeping has been
+        // completed, i.e. no sweeper tasks are currently running.
+        Heap::EnsureSweepingCompleted(
+            Isolate::heap(isolate),
+            heap_sweeping_forced_finalization_mode::kV8Only,
+            complete_sweeping_reason::kReadOnly,
+        );
+        // Fix the free space maps, for free spaces that were created before the map
+        // existed.
+        ReadOnlySpace::RepairFreeSpacesBeforeSerialization(Self::read_only_space(this));
+        Self::InitFromIsolate(this, isolate);
+    }
+
+    // static
+    pub unsafe fn CreateInitialHeapForBootstrapping(isolate: *mut Isolate, artifacts: *mut ReadOnlyArtifacts) {
+        let ro_space: *mut ReadOnlySpace = Malloced::op_new(size_of::<ReadOnlySpace>()) as *mut ReadOnlySpace;
+        ReadOnlySpace::ctor(ro_space, Isolate::heap(isolate));
+        let p_2 = rt::operator_new(size_of::<Self>()) as *mut Self;
+        Self::ctor(p_2, ro_space);
+        let mut shared_ro_heap = unique_ptr_ReadOnlyHeap::new_default_delete_ReadOnlyHeap_0_ReadOnlyHeap_ptr(p_2);
+        let _shared_ro_heap = rt::guard(&raw mut shared_ro_heap);
+        IsolateGroup::set_shared_read_only_heap(Isolate::isolate_group(isolate), shared_ro_heap.get());
+        ReadOnlyArtifacts::set_read_only_heap(artifacts, unique_ptr_ReadOnlyHeap::new(&raw mut shared_ro_heap));
+        Isolate::SetUpFromReadOnlyArtifacts(isolate, artifacts);
+    }
+
+    pub unsafe fn InitializeIsolateRootsAndBuiltins(this: *mut Self, isolate: *mut Isolate) {
+        let isolate_ro_roots =
+            RootsTable::read_only_roots_begin(Isolate::roots_table(isolate)).base.location() as *mut rt::c_void;
+        MemCopy(
+            isolate_ro_roots,
+            &raw mut (*this).read_only_roots_ as *const rt::c_void,
+            Self::kEntriesCount * size_of::<usize>(),
+        );
+        if Builtins::kCodeObjectsAreInROSpace {
+            MemCopy(
+                Isolate::builtin_table(isolate) as *mut rt::c_void,
+                &raw mut (*this).read_only_builtins_ as *const rt::c_void,
+                crate::builtin_definitions::COUNT as usize * size_of::<usize>(),
+            );
+            Builtins::MarkInitialized(Isolate::builtins(isolate));
+        }
+    }
+
+    pub unsafe fn InitializeFromIsolateRoots(this: *mut Self, isolate: *mut Isolate) {
+        let isolate_ro_roots =
+            RootsTable::read_only_roots_begin(Isolate::roots_table(isolate)).base.location() as *mut rt::c_void;
+        MemCopy(
+            &raw mut (*this).read_only_roots_ as *mut rt::c_void,
+            isolate_ro_roots,
+            Self::kEntriesCount * size_of::<usize>(),
+        );
+    }
+
+    pub unsafe fn InitFromIsolate(this: *mut Self, isolate: *mut Isolate) {
+        if Builtins::kCodeObjectsAreInROSpace {
+            // Builtins are copied here rather than in InitializeFromIsolateRoots
+            // because in mksnapshot they are compiled and promoted to RO space after
+            // OnCreateRootsComplete.
+            MemCopy(
+                &raw mut (*this).read_only_builtins_ as *mut rt::c_void,
+                Isolate::builtin_table(isolate) as *const rt::c_void,
+                crate::builtin_definitions::COUNT as usize * size_of::<usize>(),
+            );
+        }
+        ReadOnlySpace::ShrinkPages((*this).read_only_space_);
+        if IsTrapHandlerEnabled() {
+            let _cmp = CmpEQImpl_usize_usize((*this).wasm_null_, kNullAddress);
+            rt::check!(_cmp, V8_Fatal, c"wasm_null_ == kNullAddress");
+            (*this).wasm_null_ = HeapObject::address(
+                FactoryBase_Factory::wasm_null(Isolate::factory(isolate) as *mut FactoryBase_Factory)
+                    .op_arrow()
+                    .op_arrow() as *const HeapObject,
+            );
+            rt::check!(
+                RegisterCoveredMemory((*this).wasm_null_, WasmNull::kSize as usize),
+                V8_Fatal,
+                c"trap_handler::RegisterCoveredMemory(wasm_null_, WasmNull::kSize)"
+            );
+        }
+        let artifacts = IsolateGroup::read_only_artifacts(Isolate::isolate_group(isolate));
+        ReadOnlySpace::DetachPagesAndAddToArtifacts(Self::read_only_space(this), artifacts);
+        ReadOnlyArtifacts::ReinstallReadOnlySpace(artifacts, isolate);
+        (*this).read_only_space_ = ReadOnlyArtifacts::shared_read_only_space(artifacts) as *mut ReadOnlySpace;
+    }
+
+    pub unsafe fn ctor(this: *mut Self, ro_space: *mut ReadOnlySpace) {
+        (*this).roots_init_complete_ = false;
+        (*this).read_only_space_ = ro_space;
+        (*this).wasm_null_ = kNullAddress;
+    }
+
+    // static
+    pub unsafe fn PopulateReadOnlySpaceStatistics(statistics: *mut SharedMemoryStatistics) {
+        (*statistics).read_only_space_size_ = 0;
+        (*statistics).read_only_space_used_size_ = 0;
+        (*statistics).read_only_space_physical_size_ = 0;
+        let artifacts = IsolateGroup::read_only_artifacts(IsolateGroup::current());
+        if !artifacts.is_null() {
+            let ro_space = ReadOnlyArtifacts::shared_read_only_space(artifacts);
+            (*statistics).read_only_space_size_ = BaseSpace::CommittedMemory(ro_space as *const BaseSpace);
+            (*statistics).read_only_space_used_size_ = ReadOnlySpace::Size(ro_space as *const ReadOnlySpace);
+            (*statistics).read_only_space_physical_size_ =
+                ReadOnlySpace::CommittedPhysicalMemory(ro_space as *const ReadOnlySpace);
+        }
+    }
+
+    // static
+    pub unsafe fn Contains(address: usize) -> bool { MemoryChunk::InReadOnlySpace(MemoryChunk::FromAddress(address)) }
+
+    // static
+    pub unsafe fn Contains_Tagged_HeapObject(object: Tagged_HeapObject) -> bool { Self::Contains(object.address()) }
+
+    // static
+    pub unsafe fn SandboxSafeContains(object: Tagged_HeapObject) -> bool {
+        MemoryChunk::SandboxSafeInReadOnlySpace(MemoryChunk::FromHeapObject_HeapObject(object))
+    }
+}
+
+impl ReadOnlyHeapObjectIterator {
+    pub unsafe fn ctor(this: *mut Self, ro_heap: *const ReadOnlyHeap) {
+        Self::ctor_ReadOnlySpace_ptr(this, ReadOnlyHeap::read_only_space(ro_heap));
+    }
+
+    pub unsafe fn ctor_ReadOnlySpace_ptr(this: *mut Self, ro_space: *const ReadOnlySpace) {
+        (*this).ro_space_ = ro_space;
+        (*this).current_page_ = vector_ReadOnlyPage_ptr::begin_const(ReadOnlySpace::pages(ro_space));
+        let p_1 = &raw const (*this).current_page_;
+        let a_2 = vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages(ro_space));
+        ReadOnlyPageObjectIterator::ctor(
+            &raw mut (*this).page_iterator_,
+            if op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(*p_1, a_2) {
+                std::ptr::null_mut::<ReadOnlyPage>()
+            } else {
+                *(*this).current_page_.op_deref()
+            },
+            skip_free_space_or_filler::kYes,
+        );
+    }
+
+    pub unsafe fn Next(this: *mut Self) -> Tagged_HeapObject {
+        while !{
+            let p_1 = &raw const (*this).current_page_;
+            let a_2 = vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages((*this).ro_space_));
+            op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(*p_1, a_2)
+        } {
+            let obj = ReadOnlyPageObjectIterator::Next(&raw mut (*this).page_iterator_);
+            if !obj.is_null() {
+                return obj;
+            }
+            __wrap_iter_const_ReadOnlyPage_ptr_ptr::op_inc(&raw mut (*this).current_page_);
+            let p_3 = &raw const (*this).current_page_;
+            let a_4 = vector_ReadOnlyPage_ptr::end_const(ReadOnlySpace::pages((*this).ro_space_));
+            if op_eq___wrap_iter_const_ReadOnlyPage_ptr_ptr_ref(*p_3, a_4) {
+                return Tagged_HeapObject::new();
+            }
+            ReadOnlyPageObjectIterator::Reset(&raw mut (*this).page_iterator_, *(*this).current_page_.op_deref());
+        }
+        Tagged_HeapObject::new()
+    }
+}
+
+impl ReadOnlyPageObjectIterator {
+    pub unsafe fn ctor(this: *mut Self, page: *const ReadOnlyPage, skip_free_space_or_filler: SkipFreeSpaceOrFiller) {
+        Self::ctor_usize(
+            this,
+            page,
+            if page.is_null() { kNullAddress } else { ReadOnlyPage::GetAreaStart(page) },
+            skip_free_space_or_filler,
+        );
+    }
+
+    pub unsafe fn ctor_usize(
+        this: *mut Self,
+        page: *const ReadOnlyPage,
+        current_addr: usize,
+        skip_free_space_or_filler: SkipFreeSpaceOrFiller,
+    ) {
+        (*this).page_ = page;
+        (*this).current_addr_ = current_addr;
+        (*this).skip_free_space_or_filler_ = skip_free_space_or_filler;
+    }
+
+    pub unsafe fn Next(this: *mut Self) -> Tagged_HeapObject {
+        if (*this).page_.is_null() {
+            return Tagged_HeapObject::new();
+        }
+        let end: usize = ReadOnlyPage::GetAreaStart((*this).page_)
+            .wrapping_add(BasePage::area_size((*this).page_ as *const BasePage));
+        loop {
+            if (*this).current_addr_ == end {
+                return Tagged_HeapObject::new();
+            }
+            let object = HeapObject::FromAddress((*this).current_addr_);
+            if IsWasmNull_Tagged_HeapObject(object) {
+                (*this).current_addr_ = (*this).current_addr_.wrapping_add(WasmNull::kSize as usize);
+                return object;
+            }
+            let object_size = *SafeHeapObjectSize::base_value_a903e(&mut HeapObject::SafeSize(object.op_arrow()));
+            (*this).current_addr_ = (*this).current_addr_.wrapping_add(object_size as usize);
+            if (*this).skip_free_space_or_filler_ == skip_free_space_or_filler::kYes && IsFreeSpaceOrFiller(object) {
+                continue;
+            }
+            return object;
+        }
+    }
+
+    pub unsafe fn Reset(this: *mut Self, page: *const ReadOnlyPage) {
+        (*this).page_ = page;
+        (*this).current_addr_ = ReadOnlyPage::GetAreaStart(page);
+    }
+}
+
+// This class transparently manages read-only space, roots and cache creation
+// and destruction.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReadOnlyHeap {
+    pub roots_init_complete_: bool,
+    pub read_only_space_: *mut ReadOnlySpace,
+    pub wasm_null_: usize,
+    pub read_only_roots_: [usize; 1032],
+    pub read_only_builtins_: [usize; 2537],
+}
+
+impl ReadOnlyHeap {
+    pub const kEntriesCount: usize = root_index::kReadOnlyRootsCount as usize;
+
+    #[inline]
+    pub unsafe fn read_only_space(this: *const Self) -> *mut ReadOnlySpace { (*this).read_only_space_ }
+
+    #[inline]
+    pub unsafe fn roots_init_complete(this: *const Self) -> bool { (*this).roots_init_complete_ }
+}
+
+pub type SkipFreeSpaceOrFiller = i32;
+pub mod skip_free_space_or_filler {
+    pub const kYes: i32 = 0;
+    pub const kNo: i32 = 1;
+}
+
+// This class enables iterating over all read-only heap objects on a
+// ReadOnlyPage.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReadOnlyPageObjectIterator {
+    pub page_: *const ReadOnlyPage,
+    pub current_addr_: usize,
+    pub skip_free_space_or_filler_: SkipFreeSpaceOrFiller,
+}
+
+// This class enables iterating over all read-only heap objects in the
+// ReadOnlyHeap/ReadOnlySpace.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ReadOnlyHeapObjectIterator {
+    pub ro_space_: *const ReadOnlySpace,
+    pub current_page_: __wrap_iter_const_ReadOnlyPage_ptr_ptr,
+    pub page_iterator_: ReadOnlyPageObjectIterator,
+}

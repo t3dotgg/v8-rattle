@@ -1,0 +1,144 @@
+// Copyright 2007, Google Inc.
+// All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//     * Redistributions of source code must retain the above copyright
+// notice, this list of conditions and the following disclaimer.
+//     * Redistributions in binary form must reproduce the above
+// copyright notice, this list of conditions and the following disclaimer
+// in the documentation and/or other materials provided with the
+// distribution.
+//     * Neither the name of Google Inc. nor the names of its
+// contributors may be used to endorse or promote products derived from
+// this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// From third_party/googletest/src/googlemock/include/gmock/internal/gmock-internal-utils.h
+
+use crate::lib::string::string;
+use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::{
+    GetFailureReporter, GoogleTestFailureReporter,
+};
+
+// This interface knows how to report a Google Mock failure (either
+// non-fatal or fatal).
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FailureReporterInterface_vtable {
+    pub destroy: unsafe fn(*mut FailureReporterInterface),
+    pub delete: unsafe fn(*mut FailureReporterInterface),
+    pub ReportFailure:
+        unsafe fn(*mut FailureReporterInterface, FailureReporterInterface_FailureType, *const i8, i32, *const string),
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FailureReporterInterface {
+    pub vptr: *const rt::Table,
+}
+
+pub static FailureReporterInterface_VTABLE: rt::Const<(rt::VTable<FailureReporterInterface_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: FailureReporterInterface_vtable {
+            destroy: FailureReporterInterface::dtor,
+            delete: |p0| unsafe {
+                FailureReporterInterface::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            ReportFailure: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        },
+    },));
+
+impl FailureReporterInterface {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { vptr: &raw const FailureReporterInterface_VTABLE.0.0.slots as *const rt::Table }
+    }
+}
+
+// The type of a failure (either non-fatal or fatal).
+pub type FailureReporterInterface_FailureType = u32;
+impl FailureReporterInterface {
+    pub const kNonfatal: FailureReporterInterface_FailureType = 0;
+    pub const kFatal: FailureReporterInterface_FailureType = 1;
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {}
+}
+
+// Asserts that condition is true; aborts the process with the given
+// message if condition is false.  We cannot use LOG(FATAL) or CHECK()
+// as Google Mock might be used to mock the log sink itself.  We
+// inline this function to prevent it from showing up in the stack
+// trace.
+#[inline]
+pub unsafe fn Assert(condition: bool, file: *const i8, line: i32, msg: *const string) {
+    if !condition {
+        let this_1 = GetFailureReporter();
+        GoogleTestFailureReporter::ReportFailure(
+            this_1 as *mut GoogleTestFailureReporter,
+            FailureReporterInterface::kFatal,
+            file,
+            line,
+            msg,
+        );
+    }
+}
+
+// Verifies that condition is true; generates a non-fatal failure if
+// condition is false.
+#[inline]
+pub unsafe fn Expect(condition: bool, file: *const i8, line: i32, msg: *const string) {
+    if !condition {
+        let this_1 = GetFailureReporter();
+        GoogleTestFailureReporter::ReportFailure(
+            this_1 as *mut GoogleTestFailureReporter,
+            FailureReporterInterface::kNonfatal,
+            file,
+            line,
+            msg,
+        );
+    }
+}
+
+// Severity level of a log.
+pub type LogSeverity = u32;
+pub const kInfo: LogSeverity = 0;
+pub const kWarning: LogSeverity = 1;
+
+// All logs (informational and warnings) are printed.
+pub static kInfoVerbosity: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"info"));
+
+// Only warnings are printed.
+pub static kWarningVerbosity: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"warning"));
+
+// No logs are printed.
+pub static kErrorVerbosity: rt::Const<[i8; 6]> = rt::Const::new(rt::chars(b"error"));
+
+// A marker class that is used to resolve parameterless expectations to the
+// correct overload. This must not be instantiable, to prevent client code from
+// accidentally resolving to the overload; for example:
+//
+//    ON_CALL(mock, Method({}, nullptr))...
+//
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WithoutMatchers {
+    pub _empty: u8,
+}

@@ -1,0 +1,1155 @@
+// Copyright 2026 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From experimental/redline/generators/wasm_module.cc, experimental/redline/generators/wasm_module.h
+
+use crate::experimental::redline::copies::lib::__iterator::wrap_iter::__wrap_iter_const_WasmType_ptr;
+use crate::experimental::redline::copies::lib::__vector::vector::{vector_Global, vector_WasmSignature, vector_WasmType};
+use crate::experimental::redline::core_::random::Random;
+use crate::experimental::redline::core_::tunable::Tunable;
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__vector::vector::vector_usize;
+use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string_view::string_view;
+use crate::src::copies::lib::__iterator::wrap_iter::__wrap_iter_const_u8_ptr;
+use crate::src::copies::lib::__vector::vector::vector_u8;
+use crate::src::copies::lib::initializer_list::initializer_list_u8;
+use crate::third_party::libc__::src::src::string::to_string_usize;
+
+pub static kWasmMaxImports: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMaxImports() {
+    Tunable::ctor(
+        kWasmMaxImports.p(),
+        string_view { __data_: c"generators.WasmModule.max_imports".as_ptr(), __size_: 33 },
+        5.0,
+        0.0,
+        2e01,
+        string_view { __data_: c"max imported functions".as_ptr(), __size_: 22 },
+    );
+}
+
+pub static kWasmMaxFunctions: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMaxFunctions() {
+    Tunable::ctor(
+        kWasmMaxFunctions.p(),
+        string_view { __data_: c"generators.WasmModule.max_functions".as_ptr(), __size_: 35 },
+        5.0,
+        1.0,
+        5e01,
+        string_view { __data_: c"max defined functions".as_ptr(), __size_: 21 },
+    );
+}
+
+pub static kWasmMaxGlobals: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMaxGlobals() {
+    Tunable::ctor(
+        kWasmMaxGlobals.p(),
+        string_view { __data_: c"generators.WasmModule.max_globals".as_ptr(), __size_: 33 },
+        1e01,
+        0.0,
+        5e01,
+        string_view { __data_: c"max globals".as_ptr(), __size_: 11 },
+    );
+}
+
+pub static kWasmMaxMemoryPages: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMaxMemoryPages() {
+    Tunable::ctor(
+        kWasmMaxMemoryPages.p(),
+        string_view { __data_: c"generators.WasmModule.max_memory_pages".as_ptr(), __size_: 38 },
+        2.0,
+        1.0,
+        1e01,
+        string_view { __data_: c"max memory pages".as_ptr(), __size_: 16 },
+    );
+}
+
+pub static kWasmMemoryProb: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMemoryProb() {
+    Tunable::ctor(
+        kWasmMemoryProb.p(),
+        string_view { __data_: c"generators.WasmModule.memory_probability".as_ptr(), __size_: 40 },
+        0.5,
+        0.0,
+        1.0,
+        string_view { __data_: c"probability of memory".as_ptr(), __size_: 21 },
+    );
+}
+
+pub static kWasmTableProb: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmTableProb() {
+    Tunable::ctor(
+        kWasmTableProb.p(),
+        string_view { __data_: c"generators.WasmModule.table_probability".as_ptr(), __size_: 39 },
+        0.5,
+        0.0,
+        1.0,
+        string_view { __data_: c"probability of table".as_ptr(), __size_: 20 },
+    );
+}
+
+pub static kWasmMaxParams: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMaxParams() {
+    Tunable::ctor(
+        kWasmMaxParams.p(),
+        string_view { __data_: c"generators.WasmModule.max_params".as_ptr(), __size_: 32 },
+        3.0,
+        0.0,
+        1e01,
+        string_view { __data_: c"max function parameters".as_ptr(), __size_: 23 },
+    );
+}
+
+pub static kWasmMaxLocals: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMaxLocals() {
+    Tunable::ctor(
+        kWasmMaxLocals.p(),
+        string_view { __data_: c"generators.WasmModule.max_locals".as_ptr(), __size_: 32 },
+        5.0,
+        0.0,
+        2e01,
+        string_view { __data_: c"max function locals".as_ptr(), __size_: 19 },
+    );
+}
+
+pub static kWasmMaxExprDepth: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMaxExprDepth() {
+    Tunable::ctor(
+        kWasmMaxExprDepth.p(),
+        string_view { __data_: c"generators.WasmModule.max_expr_depth".as_ptr(), __size_: 36 },
+        5.0,
+        1.0,
+        2e01,
+        string_view { __data_: c"max expression depth".as_ptr(), __size_: 20 },
+    );
+}
+
+pub static kWasmMaxBodySize: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmMaxBodySize() {
+    Tunable::ctor(
+        kWasmMaxBodySize.p(),
+        string_view { __data_: c"generators.WasmModule.max_body_size".as_ptr(), __size_: 35 },
+        2e01,
+        1.0,
+        2e02,
+        string_view { __data_: c"max body instructions".as_ptr(), __size_: 21 },
+    );
+}
+
+pub static kWasmTrapMemoryProb: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmTrapMemoryProb() {
+    Tunable::ctor(
+        kWasmTrapMemoryProb.p(),
+        string_view { __data_: c"generators.WasmModule.trap_memory_probability".as_ptr(), __size_: 45 },
+        0.05,
+        0.0,
+        1.0,
+        string_view { __data_: c"probability of unmasked memory access".as_ptr(), __size_: 37 },
+    );
+}
+
+pub static kWasmTrapDivProb: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmTrapDivProb() {
+    Tunable::ctor(
+        kWasmTrapDivProb.p(),
+        string_view { __data_: c"generators.WasmModule.trap_div_probability".as_ptr(), __size_: 42 },
+        0.05,
+        0.0,
+        1.0,
+        string_view { __data_: c"probability of non-guarded div/rem".as_ptr(), __size_: 34 },
+    );
+}
+
+pub static kWasmTrapConvertProb: rt::Global<Tunable> = rt::Global::zeroed();
+
+pub unsafe fn start_kWasmTrapConvertProb() {
+    Tunable::ctor(
+        kWasmTrapConvertProb.p(),
+        string_view { __data_: c"generators.WasmModule.trap_convert_probability".as_ptr(), __size_: 46 },
+        0.05,
+        0.0,
+        1.0,
+        string_view { __data_: c"probability of non-saturating convert".as_ptr(), __size_: 37 },
+    );
+}
+
+pub unsafe fn EncodeU32(buf: *mut vector_u8, mut value: u32) {
+    loop {
+        let mut byte = (value & 0x7F) as u8;
+        value >>= 7;
+        if value != 0 {
+            byte |= 0x80;
+        }
+        vector_u8::__Cr_push_back_u8_ref_b487e(buf, &raw const byte);
+        if value == 0 {
+            break;
+        }
+    }
+}
+
+pub unsafe fn EncodeI32(buf: *mut vector_u8, mut value: i32) {
+    let mut more: bool = true;
+    while more {
+        let mut byte = (value & 0x7F) as u8;
+        value >>= 7;
+        let sign_bit: bool = (byte & 0x40) != 0;
+        if (value == 0 && !sign_bit) || (value == -1 && sign_bit) {
+            more = false;
+        } else {
+            byte |= 0x80;
+        }
+        vector_u8::__Cr_push_back_u8_ref_b487e(buf, &raw const byte);
+    }
+}
+
+pub unsafe fn EncodeI64(buf: *mut vector_u8, mut value: isize) {
+    let mut more: bool = true;
+    while more {
+        let mut byte = (value & 0x7F) as u8;
+        value >>= 7;
+        let sign_bit: bool = (byte & 0x40) != 0;
+        if (value == 0 && !sign_bit) || (value == -1 && sign_bit) {
+            more = false;
+        } else {
+            byte |= 0x80;
+        }
+        vector_u8::__Cr_push_back_u8_ref_b487e(buf, &raw const byte);
+    }
+}
+
+pub unsafe fn EncodeF32(buf: *mut vector_u8, value: f32) {
+    let bits: u32 = rt::bit_cast(value);
+    for i in 0..4usize {
+        vector_u8::__Cr_push_back_u8_ref_069f1(
+            buf,
+            &mut ((bits.wrapping_shr(8usize.wrapping_mul(i) as u32) & 0xFF) as u8),
+        );
+    }
+}
+
+pub unsafe fn EncodeF64(buf: *mut vector_u8, value: f64) {
+    let bits: usize = rt::bit_cast(value);
+    for i in 0..8usize {
+        vector_u8::__Cr_push_back_u8_ref_069f1(
+            buf,
+            &mut ((bits.wrapping_shr(8usize.wrapping_mul(i) as u32) & 0xFF) as u8),
+        );
+    }
+}
+
+pub unsafe fn EncodeString(buf: *mut vector_u8, str_: *const string) {
+    EncodeU32(buf, string::size(str_) as u32);
+    for c in rt::values(string::begin_const(str_).__i_, string::end_const(str_).__i_) {
+        vector_u8::__Cr_push_back_u8_ref_069f1(buf, &mut (c as u8));
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmBuilder {
+    pub r_: *mut Random,
+    pub sigs_: vector_WasmSignature,
+    pub globals_: vector_Global,
+    pub mem_pages_: usize,
+}
+
+impl rt::Destroy for WasmBuilder {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmBuilder) { WasmBuilder::dtor(this) }
+}
+
+impl WasmBuilder {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_Global::dtor(&raw mut (*this).globals_);
+        vector_WasmSignature::dtor(&raw mut (*this).sigs_);
+    }
+
+    #[inline]
+    pub unsafe fn new(r: *mut Random) -> Self {
+        Self { r_: r, sigs_: vector_WasmSignature::new(), globals_: vector_Global::new(), mem_pages_: 0 }
+    }
+
+    #[inline]
+    pub unsafe fn Build(ret: *mut WasmModule, this: *mut Self) {
+        *ret = WasmModule::new();
+        let _m = rt::guard(ret);
+        let num_imports = Random::Index((*this).r_, (Tunable::AsInt(kWasmMaxImports.p()) as usize).wrapping_add(1));
+        let num_funcs: usize =
+            1usize.wrapping_add(Random::Index((*this).r_, Tunable::AsInt(kWasmMaxFunctions.p()) as usize));
+        (*ret).memory = Random::Chance((*this).r_, Tunable::call(kWasmMemoryProb.p()));
+        (*ret).table = Random::Chance((*this).r_, Tunable::call(kWasmTableProb.p()));
+        let num_globals = Random::Index((*this).r_, (Tunable::AsInt(kWasmMaxGlobals.p()) as usize).wrapping_add(1));
+        for _ in 0..num_imports {
+            let mut sig = WasmSignature::new();
+            let _sig = rt::guard(&raw mut sig);
+            let params = Random::Index((*this).r_, (Tunable::AsInt(kWasmMaxParams.p()) as usize).wrapping_add(1));
+            for _ in 0..params {
+                vector_WasmType::__Cr_push_back_WasmType_ref_12ad7(
+                    &raw mut sig.params,
+                    &mut Self::RandomTypeNoI64(this),
+                );
+            }
+            if Random::Coin((*this).r_) {
+                vector_WasmType::__Cr_push_back_WasmType_ref_12ad7(
+                    &raw mut sig.results,
+                    &mut Self::RandomTypeNoI64(this),
+                );
+            }
+            vector_WasmSignature::push_back(&raw mut (*ret).imports, &raw const sig);
+            vector_WasmSignature::push_back(&raw mut (*this).sigs_, &raw const sig);
+        }
+        for _ in 0..num_funcs {
+            let mut sig = WasmSignature::new();
+            let _sig_2 = rt::guard(&raw mut sig);
+            let params = Random::Index((*this).r_, (Tunable::AsInt(kWasmMaxParams.p()) as usize).wrapping_add(1));
+            for _ in 0..params {
+                vector_WasmType::__Cr_push_back_WasmType_ref_12ad7(&raw mut sig.params, &mut Self::RandomType(this));
+            }
+            if Random::Coin((*this).r_) {
+                vector_WasmType::__Cr_push_back_WasmType_ref_12ad7(&raw mut sig.results, &mut Self::RandomType(this));
+            }
+            vector_WasmSignature::push_back(&raw mut (*ret).functions, &raw const sig);
+            vector_WasmSignature::push_back(&raw mut (*this).sigs_, &raw const sig);
+        }
+        for _ in 0..num_globals {
+            let type_ = Self::RandomType(this);
+            let mut_ = Random::Coin((*this).r_);
+            vector_Global::push_back(&raw mut (*this).globals_, &mut WasmBuilder_Global { type_, mut_ });
+            if mut_ {
+                vector_WasmType::__Cr_push_back_WasmType_ref_87c36(&raw mut (*ret).globals, &raw const type_);
+            }
+        }
+        let b: *mut vector_u8 = &raw mut (*ret).bytes;
+        vector_u8::insert_initializer_list_u8(
+            b,
+            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+            initializer_list_u8 { __begin_: &[0u8, 0x61, 0x73, 0x6D] as *const [u8; 4] as *const u8, __size_: 4 },
+        );
+        vector_u8::insert_initializer_list_u8(
+            b,
+            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+            initializer_list_u8 { __begin_: &[1u8, 0, 0, 0] as *const [u8; 4] as *const u8, __size_: 4 },
+        );
+        vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 1);
+        let mut sec_types = vector_u8::new();
+        let _sec_types = rt::guard(&raw mut sec_types);
+        EncodeU32(&raw mut sec_types, vector_WasmSignature::size(&raw const (*this).sigs_) as u32);
+        for sig in rt::each(
+            vector_WasmSignature::begin(&raw mut (*this).sigs_).__i_,
+            vector_WasmSignature::end(&raw mut (*this).sigs_).__i_,
+        ) {
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec_types, &mut 0x60);
+            EncodeU32(&raw mut sec_types, vector_WasmType::size(&raw const (*sig).params) as u32);
+            for t in rt::values(
+                vector_WasmType::begin_const(&raw const (*sig).params).__i_,
+                vector_WasmType::end_const(&raw const (*sig).params).__i_,
+            ) {
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec_types, &mut { t });
+            }
+            EncodeU32(&raw mut sec_types, vector_WasmType::size(&raw const (*sig).results) as u32);
+            for t in rt::values(
+                vector_WasmType::begin_const(&raw const (*sig).results).__i_,
+                vector_WasmType::end_const(&raw const (*sig).results).__i_,
+            ) {
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec_types, &mut { t });
+            }
+        }
+        EncodeU32(b, vector_u8::size(&raw const sec_types) as u32);
+        vector_u8::insert___wrap_iter_u8_ptr_0(
+            b,
+            __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+            vector_u8::begin(&raw mut sec_types),
+            vector_u8::end(&raw mut sec_types),
+        );
+        if num_imports > 0 {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 2);
+            let mut sec = vector_u8::new();
+            let _sec = rt::guard(&raw mut sec);
+            EncodeU32(&raw mut sec, num_imports as u32);
+            for i in 0..num_imports {
+                {
+                    rt::temp!(t_1, string);
+                    string::ctor_0(t_1.p(), c"m".as_ptr(), rt::zeroed!(allocator_i8));
+                    EncodeString(&raw mut sec, t_1.live());
+                }
+                {
+                    rt::temp!(t_3, string);
+                    rt::temp!(t_2, string);
+                    op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"f".as_ptr(), {
+                        to_string_usize(t_3.p(), i);
+                        t_3.live()
+                    });
+                    EncodeString(&raw mut sec, t_2.live());
+                }
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0);
+                EncodeU32(&raw mut sec, i as u32);
+            }
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        if num_funcs > 0 {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 3);
+            let mut sec = vector_u8::new();
+            let _sec_2 = rt::guard(&raw mut sec);
+            EncodeU32(&raw mut sec, num_funcs as u32);
+            for i in 0..num_funcs {
+                EncodeU32(&raw mut sec, num_imports.wrapping_add(i) as u32);
+            }
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        if (*ret).table {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 4);
+            let mut sec = vector_u8::new();
+            let _sec_3 = rt::guard(&raw mut sec);
+            EncodeU32(&raw mut sec, 1);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0x70);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0);
+            EncodeU32(&raw mut sec, num_funcs as u32);
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        if (*ret).memory {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 5);
+            let mut sec = vector_u8::new();
+            let _sec_4 = rt::guard(&raw mut sec);
+            EncodeU32(&raw mut sec, 1);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0);
+            (*this).mem_pages_ =
+                1usize.wrapping_add(Random::Index((*this).r_, Tunable::AsInt(kWasmMaxMemoryPages.p()) as usize));
+            EncodeU32(&raw mut sec, (*this).mem_pages_ as u32);
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        if num_globals > 0 {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 6);
+            let mut sec = vector_u8::new();
+            let _sec_5 = rt::guard(&raw mut sec);
+            EncodeU32(&raw mut sec, num_globals as u32);
+            for g in rt::each(
+                vector_Global::begin(&raw mut (*this).globals_).__i_,
+                vector_Global::end(&raw mut (*this).globals_).__i_,
+            ) {
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut { (*g).type_ });
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut (if (*g).mut_ { 1i32 } else { 0i32 } as u8));
+                Self::EmitConst(this, &raw mut sec, (*g).type_);
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0x0B);
+            }
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 7);
+            let mut sec = vector_u8::new();
+            let _sec_6 = rt::guard(&raw mut sec);
+            let num_exports = num_funcs
+                .wrapping_add(if (*ret).memory { 1i32 } else { 0i32 } as usize)
+                .wrapping_add(if (*ret).table { 1i32 } else { 0i32 } as usize)
+                .wrapping_add(vector_WasmType::size(&raw const (*ret).globals)) as u32;
+            EncodeU32(&raw mut sec, num_exports);
+            for i in 0..num_funcs {
+                {
+                    rt::temp!(t_5, string);
+                    rt::temp!(t_4, string);
+                    op_add_i8_char_traits_i8_allocator_i8_3740(t_4.p(), c"e".as_ptr(), {
+                        to_string_usize(t_5.p(), i);
+                        t_5.live()
+                    });
+                    EncodeString(&raw mut sec, t_4.live());
+                }
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0);
+                EncodeU32(&raw mut sec, num_imports.wrapping_add(i) as u32);
+            }
+            if (*ret).memory {
+                {
+                    rt::temp!(t_6, string);
+                    string::ctor_0(t_6.p(), c"mem".as_ptr(), rt::zeroed!(allocator_i8));
+                    EncodeString(&raw mut sec, t_6.live());
+                }
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 2);
+                EncodeU32(&raw mut sec, 0);
+            }
+            if (*ret).table {
+                {
+                    rt::temp!(t_7, string);
+                    string::ctor_0(t_7.p(), c"tab".as_ptr(), rt::zeroed!(allocator_i8));
+                    EncodeString(&raw mut sec, t_7.live());
+                }
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 1);
+                EncodeU32(&raw mut sec, 0);
+            }
+            let mut g_idx: usize = 0;
+            let mut g_exp: usize = 0;
+            for g in rt::each(
+                vector_Global::begin(&raw mut (*this).globals_).__i_,
+                vector_Global::end(&raw mut (*this).globals_).__i_,
+            ) {
+                if (*g).mut_ {
+                    {
+                        rt::temp!(t_9, string);
+                        rt::temp!(t_8, string);
+                        op_add_i8_char_traits_i8_allocator_i8_3740(t_8.p(), c"g".as_ptr(), {
+                            to_string_usize(t_9.p(), g_exp);
+                            t_9.live()
+                        });
+                        EncodeString(&raw mut sec, t_8.live());
+                    }
+                    g_exp = g_exp.wrapping_add(1);
+                    vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 3);
+                    EncodeU32(&raw mut sec, g_idx as u32);
+                }
+                g_idx = g_idx.wrapping_add(1);
+            }
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        if (*ret).table && num_funcs > 0 {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 9);
+            let mut sec = vector_u8::new();
+            let _sec_7 = rt::guard(&raw mut sec);
+            EncodeU32(&raw mut sec, 1);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0x41);
+            EncodeI32(&raw mut sec, 0);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0x0B);
+            EncodeU32(&raw mut sec, num_funcs as u32);
+            for i in 0..num_funcs {
+                EncodeU32(&raw mut sec, num_imports.wrapping_add(i) as u32);
+            }
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        if num_funcs > 0 {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 10);
+            let mut sec = vector_u8::new();
+            let _sec_8 = rt::guard(&raw mut sec);
+            EncodeU32(&raw mut sec, num_funcs as u32);
+            for i in 0..num_funcs {
+                let mut code = vector_u8::new();
+                let _code = rt::guard(&raw mut code);
+                let num_locals =
+                    Random::Index((*this).r_, (Tunable::AsInt(kWasmMaxLocals.p()) as usize).wrapping_add(1));
+                let mut locals = vector_WasmType::new();
+                let _locals = rt::guard(&raw mut locals);
+                vector_WasmType::reserve(&raw mut locals, num_locals);
+                for _ in 0..num_locals {
+                    vector_WasmType::__Cr_push_back_WasmType_ref_12ad7(&raw mut locals, &mut Self::RandomType(this));
+                }
+                EncodeU32(&raw mut code, vector_WasmType::size(&raw const locals) as u32);
+                for t in
+                    rt::values(vector_WasmType::begin(&raw mut locals).__i_, vector_WasmType::end(&raw mut locals).__i_)
+                {
+                    EncodeU32(&raw mut code, 1);
+                    vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut code, &mut { t });
+                }
+                let mut all_locals = rt::room!(vector_WasmType);
+                vector_WasmType::ctor(
+                    &raw mut all_locals,
+                    &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).params,
+                );
+                let _all_locals = rt::guard(&raw mut all_locals);
+                vector_WasmType::insert___wrap_iter_WasmType_ptr_0(
+                    &raw mut all_locals,
+                    __wrap_iter_const_WasmType_ptr::new_WasmType_ptr_0(vector_WasmType::end(&raw mut all_locals)),
+                    vector_WasmType::begin(&raw mut locals),
+                    vector_WasmType::end(&raw mut locals),
+                );
+                let res: WasmType = if vector_WasmType::empty(
+                    &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).results,
+                ) {
+                    wasm_type::kI32
+                } else {
+                    *vector_WasmType::op_index(
+                        &raw mut (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).results,
+                        0,
+                    )
+                };
+                let mut block_stack = vector_WasmType::new();
+                let _block_stack = rt::guard(&raw mut block_stack);
+                if !vector_WasmType::empty(
+                    &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).results,
+                ) {
+                    vector_WasmType::__Cr_push_back_WasmType_ref_87c36(&raw mut block_stack, &raw const res);
+                }
+                Self::BuildExpr(
+                    this,
+                    &raw mut code,
+                    res,
+                    &raw const all_locals,
+                    Tunable::AsInt(kWasmMaxExprDepth.p()),
+                    num_imports.wrapping_add(i),
+                    &raw mut block_stack,
+                    ret,
+                );
+                if vector_WasmType::empty(
+                    &raw const (*vector_WasmSignature::op_index(&raw mut (*ret).functions, i)).results,
+                ) {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut code, &mut 0x1A);
+                }
+                vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut code, &mut 0x0B);
+                EncodeU32(&raw mut sec, vector_u8::size(&raw const code) as u32);
+                vector_u8::insert___wrap_iter_u8_ptr_0(
+                    &raw mut sec,
+                    __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut sec)),
+                    vector_u8::begin(&raw mut code),
+                    vector_u8::end(&raw mut code),
+                );
+            }
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        if (*ret).memory {
+            vector_u8::__Cr_push_back_u8_ref_069f1(b, &mut 11);
+            let mut sec = vector_u8::new();
+            let _sec_9 = rt::guard(&raw mut sec);
+            EncodeU32(&raw mut sec, 1);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0x41);
+            EncodeI32(&raw mut sec, 0);
+            vector_u8::__Cr_push_back_u8_ref_069f1(&raw mut sec, &mut 0x0B);
+            let mut data = rt::room!(vector_u8);
+            vector_u8::ctor_u8_ref(&raw mut data, 16, &0x42);
+            let _data = rt::guard(&raw mut data);
+            EncodeU32(&raw mut sec, vector_u8::size(&raw const data) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                &raw mut sec,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(&raw mut sec)),
+                vector_u8::begin(&raw mut data),
+                vector_u8::end(&raw mut data),
+            );
+            EncodeU32(b, vector_u8::size(&raw const sec) as u32);
+            vector_u8::insert___wrap_iter_u8_ptr_0(
+                b,
+                __wrap_iter_const_u8_ptr::new_u8_ptr_0(vector_u8::end(b)),
+                vector_u8::begin(&raw mut sec),
+                vector_u8::end(&raw mut sec),
+            );
+        }
+        _m.forget();
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmBuilder_Global {
+    pub type_: WasmType,
+    pub mut_: bool,
+}
+
+impl WasmBuilder {
+    #[inline]
+    pub unsafe fn RandomType(this: *mut Self) -> WasmType {
+        let t = Random::Index((*this).r_, 4);
+        if t == 0 {
+            return wasm_type::kI32;
+        }
+        if t == 1 {
+            return wasm_type::kI64;
+        }
+        if t == 2 {
+            return wasm_type::kF32;
+        }
+        wasm_type::kF64
+    }
+
+    #[inline]
+    pub unsafe fn RandomTypeNoI64(this: *mut Self) -> WasmType {
+        let t = Random::Index((*this).r_, 3);
+        if t == 0 {
+            return wasm_type::kI32;
+        }
+        if t == 1 {
+            return wasm_type::kF32;
+        }
+        wasm_type::kF64
+    }
+
+    #[inline]
+    pub unsafe fn EmitConst(this: *mut Self, code: *mut vector_u8, type_: WasmType) {
+        if type_ == wasm_type::kI32 {
+            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x41);
+            EncodeI32(code, Random::Range((*this).r_, -1000, 1000) as i32);
+        } else if type_ == wasm_type::kI64 {
+            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x42);
+            EncodeI64(code, Random::Range((*this).r_, -1000, 1000));
+        } else if type_ == wasm_type::kF32 {
+            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x43);
+            EncodeF32(code, (Random::Double((*this).r_) * 100.0) as f32);
+        } else {
+            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x44);
+            EncodeF64(code, Random::Double((*this).r_) * 100.0);
+        }
+    }
+
+    #[inline]
+    pub unsafe fn BuildExpr(
+        this: *mut Self,
+        code: *mut vector_u8,
+        res: WasmType,
+        locals: *const vector_WasmType,
+        depth: i32,
+        my_func: usize,
+        block_stack: *mut vector_WasmType,
+        m: *const WasmModule,
+    ) {
+        if depth <= 0 {
+            Self::EmitConst(this, code, res);
+            return;
+        }
+        let choice = Random::Index((*this).r_, 10);
+        match choice {
+            1 => {
+                let mut cands = vector_usize::__Cr_new_ed013();
+                let _cands = rt::guard(&raw mut cands);
+                let mut i: usize = 0;
+                while i < vector_WasmType::size(locals) {
+                    if *vector_WasmType::op_index_const(locals, i) == res {
+                        vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut cands, &raw const i);
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if !vector_usize::__Cr_empty_const_71c0d(&raw const cands) {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x20);
+                    EncodeU32(code, *Random::Pick_usize((*this).r_, &raw mut cands) as u32);
+                    return;
+                }
+            }
+            2 => {
+                let mut cands = vector_usize::__Cr_new_ed013();
+                let _cands_2 = rt::guard(&raw mut cands);
+                let mut i: usize = 0;
+                while i < vector_Global::size(&raw const (*this).globals_) {
+                    if (*vector_Global::op_index(&raw mut (*this).globals_, i)).type_ == res {
+                        vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut cands, &raw const i);
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if !vector_usize::__Cr_empty_const_71c0d(&raw const cands) {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x23);
+                    EncodeU32(code, *Random::Pick_usize((*this).r_, &raw mut cands) as u32);
+                    return;
+                }
+            }
+            3 => {
+                let mut arg_type = res;
+                if res == wasm_type::kI32 && Random::Coin((*this).r_) {
+                    arg_type = Self::RandomType(this);
+                }
+                Self::BuildExpr(this, code, arg_type, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                Self::BuildExpr(this, code, arg_type, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                if res == arg_type && Random::Chance((*this).r_, 0.2) {
+                    if !Random::Chance((*this).r_, Tunable::call(kWasmTrapDivProb.p())) {
+                        if arg_type == wasm_type::kI32 {
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x41);
+                            EncodeI32(code, 1);
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x72);
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x6E);
+                        } else if arg_type == wasm_type::kI64 {
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x42);
+                            EncodeI64(code, 1);
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x84);
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x80);
+                        } else if arg_type == wasm_type::kF32 {
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x43);
+                            EncodeF32(code, 1.0);
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x92);
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x95);
+                        } else {
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x44);
+                            EncodeF64(code, 1.0);
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xA0);
+                            vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xA3);
+                        }
+                    } else if arg_type == wasm_type::kI32 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x6D);
+                    } else if arg_type == wasm_type::kI64 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x7F);
+                    } else if arg_type == wasm_type::kF32 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x95);
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xA3);
+                    }
+                } else if arg_type == wasm_type::kI32 {
+                    if res == wasm_type::kI32 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(
+                            code,
+                            &mut (if Random::Coin((*this).r_) { 0x6Ai32 } else { 0x6Bi32 } as u8),
+                        );
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(
+                            code,
+                            &mut (if Random::Coin((*this).r_) { 0x46i32 } else { 0x47i32 } as u8),
+                        );
+                    }
+                } else if arg_type == wasm_type::kI64 {
+                    if res == wasm_type::kI64 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(
+                            code,
+                            &mut (if Random::Coin((*this).r_) { 0x7Ci32 } else { 0x7Di32 } as u8),
+                        );
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(
+                            code,
+                            &mut (if Random::Coin((*this).r_) { 0x51i32 } else { 0x52i32 } as u8),
+                        );
+                    }
+                } else if arg_type == wasm_type::kF32 {
+                    if res == wasm_type::kF32 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(
+                            code,
+                            &mut (if Random::Coin((*this).r_) { 0x92i32 } else { 0x93i32 } as u8),
+                        );
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(
+                            code,
+                            &mut (if Random::Coin((*this).r_) { 0x5Bi32 } else { 0x5Ci32 } as u8),
+                        );
+                    }
+                } else if res == wasm_type::kF64 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(
+                        code,
+                        &mut (if Random::Coin((*this).r_) { 0xA0i32 } else { 0xA1i32 } as u8),
+                    );
+                } else {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(
+                        code,
+                        &mut (if Random::Coin((*this).r_) { 0x61i32 } else { 0x62i32 } as u8),
+                    );
+                }
+                return;
+            }
+            4 => {
+                let mut cands = vector_usize::__Cr_new_ed013();
+                let _cands_3 = rt::guard(&raw mut cands);
+                let mut i: usize = 0;
+                while i < vector_WasmSignature::size(&raw const (*this).sigs_) {
+                    if i < my_func
+                        && ((vector_WasmType::empty(
+                            &raw const (*vector_WasmSignature::op_index(&raw mut (*this).sigs_, i)).results,
+                        ) && res == wasm_type::kI32)
+                            || (!vector_WasmType::empty(
+                                &raw const (*vector_WasmSignature::op_index(&raw mut (*this).sigs_, i)).results,
+                            ) && *vector_WasmType::op_index(
+                                &raw mut (*vector_WasmSignature::op_index(&raw mut (*this).sigs_, i)).results,
+                                0,
+                            ) == res))
+                    {
+                        vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut cands, &raw const i);
+                    }
+                    i = i.wrapping_add(1);
+                }
+                if !vector_usize::__Cr_empty_const_71c0d(&raw const cands) {
+                    let callee = *Random::Pick_usize((*this).r_, &raw mut cands);
+                    let range_1: *mut vector_WasmType =
+                        &raw mut (*vector_WasmSignature::op_index(&raw mut (*this).sigs_, callee)).params;
+                    for t in rt::values(vector_WasmType::begin(range_1).__i_, vector_WasmType::end(range_1).__i_) {
+                        Self::BuildExpr(this, code, t, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                    }
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x10);
+                    EncodeU32(code, callee as u32);
+                    if vector_WasmType::empty(
+                        &raw const (*vector_WasmSignature::op_index(&raw mut (*this).sigs_, callee)).results,
+                    ) {
+                        Self::EmitConst(this, code, res);
+                    }
+                    return;
+                }
+            }
+            5 => {
+                let mut arg_type = Self::RandomType(this);
+                Self::BuildExpr(this, code, arg_type, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                if res == wasm_type::kI32 && arg_type == wasm_type::kI64 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xA7);
+                } else if res == wasm_type::kI32 && arg_type == wasm_type::kF32 {
+                    if Random::Chance((*this).r_, Tunable::call(kWasmTrapConvertProb.p())) {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xA8);
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xFC);
+                        EncodeU32(code, 0);
+                    }
+                } else if res == wasm_type::kI32 && arg_type == wasm_type::kF64 {
+                    if Random::Chance((*this).r_, Tunable::call(kWasmTrapConvertProb.p())) {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xAA);
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xFC);
+                        EncodeU32(code, 2);
+                    }
+                } else if res == wasm_type::kI64 && arg_type == wasm_type::kI32 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xAC);
+                } else if res == wasm_type::kI64 && arg_type == wasm_type::kF32 {
+                    if Random::Chance((*this).r_, Tunable::call(kWasmTrapConvertProb.p())) {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xAE);
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xFC);
+                        EncodeU32(code, 4);
+                    }
+                } else if res == wasm_type::kI64 && arg_type == wasm_type::kF64 {
+                    if Random::Chance((*this).r_, Tunable::call(kWasmTrapConvertProb.p())) {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xB0);
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xFC);
+                        EncodeU32(code, 6);
+                    }
+                } else if res == wasm_type::kF32 && arg_type == wasm_type::kI32 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xB2);
+                } else if res == wasm_type::kF32 && arg_type == wasm_type::kI64 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xB4);
+                } else if res == wasm_type::kF32 && arg_type == wasm_type::kF64 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xB6);
+                } else if res == wasm_type::kF64 && arg_type == wasm_type::kI32 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xB7);
+                } else if res == wasm_type::kF64 && arg_type == wasm_type::kI64 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xB9);
+                } else if res == wasm_type::kF64 && arg_type == wasm_type::kF32 {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0xBB);
+                } else {
+                    vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x1A);
+                    Self::EmitConst(this, code, res);
+                }
+                return;
+            }
+            6 => {
+                if (*m).memory {
+                    Self::BuildExpr(
+                        this,
+                        code,
+                        wasm_type::kI32,
+                        locals,
+                        depth.wrapping_sub(1),
+                        my_func,
+                        block_stack,
+                        m,
+                    );
+                    if !Random::Chance((*this).r_, Tunable::call(kWasmTrapMemoryProb.p())) {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x41);
+                        EncodeI32(code, (*this).mem_pages_.wrapping_mul(65536).wrapping_sub(8) as i32);
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x71);
+                    }
+                    if res == wasm_type::kI32 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x28);
+                        EncodeU32(code, 2);
+                        EncodeU32(code, 0);
+                    } else if res == wasm_type::kI64 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x29);
+                        EncodeU32(code, 3);
+                        EncodeU32(code, 0);
+                    } else if res == wasm_type::kF32 {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x2A);
+                        EncodeU32(code, 2);
+                        EncodeU32(code, 0);
+                    } else {
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x2B);
+                        EncodeU32(code, 3);
+                        EncodeU32(code, 0);
+                    }
+                    return;
+                }
+            }
+            7 => {
+                vector_WasmType::__Cr_push_back_WasmType_ref_87c36(block_stack, &raw const res);
+                vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 2);
+                vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut { res });
+                Self::BuildExpr(this, code, res, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x0B);
+                vector_WasmType::pop_back(block_stack);
+                return;
+            }
+            8 => {
+                Self::BuildExpr(this, code, wasm_type::kI32, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                vector_WasmType::__Cr_push_back_WasmType_ref_87c36(block_stack, &raw const res);
+                vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 4);
+                vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut { res });
+                Self::BuildExpr(this, code, res, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 5);
+                Self::BuildExpr(this, code, res, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x0B);
+                vector_WasmType::pop_back(block_stack);
+                return;
+            }
+            9 => {
+                if !vector_WasmType::empty(block_stack) {
+                    let mut cands = vector_usize::__Cr_new_ed013();
+                    let _cands_4 = rt::guard(&raw mut cands);
+                    let mut i: usize = 0;
+                    while i < vector_WasmType::size(block_stack) {
+                        if *vector_WasmType::op_index(
+                            block_stack,
+                            vector_WasmType::size(block_stack).wrapping_sub(1).wrapping_sub(i),
+                        ) == res
+                        {
+                            vector_usize::__Cr_push_back_usize_ref_dd770(&raw mut cands, &raw const i);
+                        }
+                        i = i.wrapping_add(1);
+                    }
+                    if !vector_usize::__Cr_empty_const_71c0d(&raw const cands) {
+                        Self::BuildExpr(this, code, res, locals, depth.wrapping_sub(1), my_func, block_stack, m);
+                        Self::BuildExpr(
+                            this,
+                            code,
+                            wasm_type::kI32,
+                            locals,
+                            depth.wrapping_sub(1),
+                            my_func,
+                            block_stack,
+                            m,
+                        );
+                        vector_u8::__Cr_push_back_u8_ref_069f1(code, &mut 0x0D);
+                        EncodeU32(code, *Random::Pick_usize((*this).r_, &raw mut cands) as u32);
+                        return;
+                    }
+                }
+            }
+            _ => {}
+        }
+        Self::EmitConst(this, code, res);
+    }
+}
+
+pub unsafe fn RandomWasmModule(ret: *mut WasmModule, r: *mut Random) {
+    let mut builder = WasmBuilder::new(r);
+    let _builder = rt::guard(&raw mut builder);
+    WasmBuilder::Build(ret, &raw mut builder);
+}
+
+// Value types of the generated modules (their binary encoding).
+pub type WasmType = u8;
+pub mod wasm_type {
+    pub const kI32: u8 = 0x7F;
+    pub const kI64: u8 = 0x7E;
+    pub const kF32: u8 = 0x7D;
+    pub const kF64: u8 = 0x7C;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmSignature {
+    pub params: vector_WasmType,
+    pub results: vector_WasmType,
+}
+
+impl rt::Destroy for WasmSignature {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmSignature) { WasmSignature::dtor(this) }
+}
+
+impl WasmSignature {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { params: vector_WasmType::new(), results: vector_WasmType::new() } }
+
+    #[inline]
+    pub unsafe fn new_WasmSignature_ref(p1: *mut Self) -> Self {
+        Self {
+            params: vector_WasmType::new_vector_WasmType_ref(&raw mut (*p1).params),
+            results: vector_WasmType::new_vector_WasmType_ref(&raw mut (*p1).results),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
+        vector_WasmType::ctor(&raw mut (*this).params, &raw const (*p1).params);
+        vector_WasmType::ctor(&raw mut (*this).results, &raw const (*p1).results);
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_WasmType::dtor(&raw mut (*this).results);
+        vector_WasmType::dtor(&raw mut (*this).params);
+    }
+}
+
+// A random WebAssembly module, valid by construction, and what the JavaScript
+// side needs to use it.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WasmModule {
+    pub bytes: vector_u8,
+    // Imported functions "m"."f0", "m"."f1", ... with their signatures.
+    pub imports: vector_WasmSignature,
+    // Exported functions "e0", "e1", ... with their signatures.
+    pub functions: vector_WasmSignature,
+    // Exported mutable globals "g0", "g1", ... with their types.
+    pub globals: vector_WasmType,
+    pub memory: bool,
+    pub table: bool,
+}
+
+impl rt::Destroy for WasmModule {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut WasmModule) { WasmModule::dtor(this) }
+}
+
+impl WasmModule {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            bytes: vector_u8::new(),
+            imports: vector_WasmSignature::new(),
+            functions: vector_WasmSignature::new(),
+            globals: vector_WasmType::new(),
+            memory: false,
+            table: false,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_WasmType::dtor(&raw mut (*this).globals);
+        vector_WasmSignature::dtor(&raw mut (*this).functions);
+        vector_WasmSignature::dtor(&raw mut (*this).imports);
+        vector_u8::dtor(&raw mut (*this).bytes);
+    }
+}

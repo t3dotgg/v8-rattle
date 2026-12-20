@@ -1,0 +1,212 @@
+// Copyright 2016 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/strings/string-case.cc
+
+use crate::src::base::macros::IsAligned_usize_usize;
+
+pub const kWordTAllBitsSet: u32 = u32::MAX;
+
+pub const kOneInEveryByte: u32 = kWordTAllBitsSet / 0xFF;
+
+pub const kAsciiMask: u32 = kOneInEveryByte << 7;
+
+// Given a word and two range boundaries returns a word with high bit
+// set in every byte iff the corresponding input byte was strictly in
+// the range (m, n). All the other bits in the result are cleared.
+// This function is only useful when it can be inlined and the
+// boundaries are statically known.
+// Requires: all bytes in the input word and the boundaries must be
+// ASCII (less than 0x7F).
+#[inline]
+pub unsafe fn AsciiRangeMask_64_91(w: u32) -> u32 {
+    // Has high bit set in every w byte less than n.
+    let tmp1: u32 = (kOneInEveryByte * (0x7F + b'[' as i32) as u32).wrapping_sub(w);
+    // Has high bit set in every w byte greater than m.
+    let tmp2: u32 = w.wrapping_add(kOneInEveryByte * (0x7F - b'@' as i32) as u32);
+    tmp1 & tmp2 & (kOneInEveryByte * 0x80)
+}
+
+#[inline]
+pub unsafe fn AsciiRangeMask_96_123(w: u32) -> u32 {
+    // Has high bit set in every w byte less than n.
+    let tmp1: u32 = (kOneInEveryByte * (0x7F + b'{' as i32) as u32).wrapping_sub(w);
+    // Has high bit set in every w byte greater than m.
+    let tmp2: u32 = w.wrapping_add(kOneInEveryByte * (0x7F - b'`' as i32) as u32);
+    tmp1 & tmp2 & (kOneInEveryByte * 0x80)
+}
+
+pub unsafe fn FastAsciiCasePrefixLength_ToLowercase(mut src: *const i8, length: u32) -> u32 {
+    let saved_src = src;
+    // Boundaries for the range of input characters that require conversion.
+    let lo: i8 = 64;
+    let hi: i8 = 91;
+    let limit: *const i8 = src.offset(length as isize);
+    // Only attempt processing one word at a time if src is also aligned.
+    if IsAligned_usize_usize(src as usize, size_of::<u32>()) {
+        // Process the prefix of the input that requires no conversion one aligned
+        // (machine) word at a time.
+        while src <= limit.offset((size_of::<u32>() as isize).wrapping_neg()) {
+            let w = *(src as *const u32);
+            if (w & kAsciiMask) != 0 {
+                return rt::ptr_diff(src, saved_src) as u32;
+            }
+            if AsciiRangeMask_64_91(w) != 0 {
+                return rt::ptr_diff(src, saved_src) as u32;
+            }
+            src = src.add(size_of::<u32>());
+        }
+    }
+    // Process the last few bytes of the input (or the whole input if
+    // unaligned access is not supported).
+    while src < limit {
+        let c = *src;
+        if (c as u32 & kAsciiMask) != 0 || (lo < c && c < hi) {
+            return rt::ptr_diff(src, saved_src) as u32;
+        }
+        src = src.add(1);
+    }
+    length
+}
+
+pub unsafe fn FastAsciiCasePrefixLength_ToUppercase(mut src: *const i8, length: u32) -> u32 {
+    let saved_src = src;
+    // Boundaries for the range of input characters that require conversion.
+    let lo: i8 = 96;
+    let hi: i8 = 123;
+    let limit: *const i8 = src.offset(length as isize);
+    // Only attempt processing one word at a time if src is also aligned.
+    if IsAligned_usize_usize(src as usize, size_of::<u32>()) {
+        // Process the prefix of the input that requires no conversion one aligned
+        // (machine) word at a time.
+        while src <= limit.offset((size_of::<u32>() as isize).wrapping_neg()) {
+            let w = *(src as *const u32);
+            if (w & kAsciiMask) != 0 {
+                return rt::ptr_diff(src, saved_src) as u32;
+            }
+            if AsciiRangeMask_96_123(w) != 0 {
+                return rt::ptr_diff(src, saved_src) as u32;
+            }
+            src = src.add(size_of::<u32>());
+        }
+    }
+    // Process the last few bytes of the input (or the whole input if
+    // unaligned access is not supported).
+    while src < limit {
+        let c = *src;
+        if (c as u32 & kAsciiMask) != 0 || (lo < c && c < hi) {
+            return rt::ptr_diff(src, saved_src) as u32;
+        }
+        src = src.add(1);
+    }
+    length
+}
+
+pub unsafe fn FastAsciiConvert_ToLowercase(mut dst: *mut i8, mut src: *const i8, length: u32) -> u32 {
+    let saved_src = src;
+    // Boundaries for the range of input characters that require conversion.
+    let lo: i8 = 64;
+    let hi: i8 = 91;
+    let limit: *const i8 = src.offset(length as isize);
+    if IsAligned_usize_usize(dst as usize, size_of::<u32>()) && IsAligned_usize_usize(src as usize, size_of::<u32>()) {
+        // Process the prefix of the input that requires no conversion one aligned
+        // (machine) word at a time.
+        while src <= limit.offset((size_of::<u32>() as isize).wrapping_neg()) {
+            let w = *(src as *const u32);
+            if (w & kAsciiMask) != 0 {
+                return rt::ptr_diff(src, saved_src) as u32;
+            }
+            if AsciiRangeMask_64_91(w) != 0 {
+                break;
+            }
+            *(dst as *mut u32) = w;
+            src = src.add(size_of::<u32>());
+            dst = dst.add(size_of::<u32>());
+        }
+        // Process the remainder of the input performing conversion when
+        // required one word at a time.
+        while src <= limit.offset((size_of::<u32>() as isize).wrapping_neg()) {
+            let w = *(src as *const u32);
+            if (w & kAsciiMask) != 0 {
+                return rt::ptr_diff(src, saved_src) as u32;
+            }
+            let m = AsciiRangeMask_64_91(w);
+            // The mask has high (7th) bit set in every byte that needs
+            // conversion and we know that the distance between cases is
+            // 1 << 5.
+            *(dst as *mut u32) = w ^ (m >> 2);
+            src = src.add(size_of::<u32>());
+            dst = dst.add(size_of::<u32>());
+        }
+    }
+    // Process the last few bytes of the input (or the whole input if
+    // unaligned access is not supported).
+    while src < limit {
+        let mut c = *src;
+        if (c as u32 & kAsciiMask) != 0 {
+            return rt::ptr_diff(src, saved_src) as u32;
+        }
+        if lo < c && c < hi {
+            c ^= 1 << 5;
+        }
+        *dst = c;
+        src = src.add(1);
+        dst = dst.add(1);
+    }
+    length
+}
+
+pub unsafe fn FastAsciiConvert_ToUppercase(mut dst: *mut i8, mut src: *const i8, length: u32) -> u32 {
+    let saved_src = src;
+    // Boundaries for the range of input characters that require conversion.
+    let lo: i8 = 96;
+    let hi: i8 = 123;
+    let limit: *const i8 = src.offset(length as isize);
+    if IsAligned_usize_usize(dst as usize, size_of::<u32>()) && IsAligned_usize_usize(src as usize, size_of::<u32>()) {
+        // Process the prefix of the input that requires no conversion one aligned
+        // (machine) word at a time.
+        while src <= limit.offset((size_of::<u32>() as isize).wrapping_neg()) {
+            let w = *(src as *const u32);
+            if (w & kAsciiMask) != 0 {
+                return rt::ptr_diff(src, saved_src) as u32;
+            }
+            if AsciiRangeMask_96_123(w) != 0 {
+                break;
+            }
+            *(dst as *mut u32) = w;
+            src = src.add(size_of::<u32>());
+            dst = dst.add(size_of::<u32>());
+        }
+        // Process the remainder of the input performing conversion when
+        // required one word at a time.
+        while src <= limit.offset((size_of::<u32>() as isize).wrapping_neg()) {
+            let w = *(src as *const u32);
+            if (w & kAsciiMask) != 0 {
+                return rt::ptr_diff(src, saved_src) as u32;
+            }
+            let m = AsciiRangeMask_96_123(w);
+            // The mask has high (7th) bit set in every byte that needs
+            // conversion and we know that the distance between cases is
+            // 1 << 5.
+            *(dst as *mut u32) = w ^ (m >> 2);
+            src = src.add(size_of::<u32>());
+            dst = dst.add(size_of::<u32>());
+        }
+    }
+    // Process the last few bytes of the input (or the whole input if
+    // unaligned access is not supported).
+    while src < limit {
+        let mut c = *src;
+        if (c as u32 & kAsciiMask) != 0 {
+            return rt::ptr_diff(src, saved_src) as u32;
+        }
+        if lo < c && c < hi {
+            c ^= 1 << 5;
+        }
+        *dst = c;
+        src = src.add(1);
+        dst = dst.add(1);
+    }
+    length
+}

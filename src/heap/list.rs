@@ -1,0 +1,178 @@
+// Copyright 2018 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/heap/list.h
+
+use crate::src::copies::lib::__utility::exchange::{exchange_MutablePage_ptr_mutrtcvoid, exchange_usize_i32};
+use crate::src::heap::mutable_page::MutablePage;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct List_MutablePage {
+    pub front_: *mut MutablePage,
+    pub back_: *mut MutablePage,
+    pub size_: usize,
+}
+
+impl List_MutablePage {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self { front_: std::ptr::null_mut::<MutablePage>(), back_: std::ptr::null_mut::<MutablePage>(), size_: 0 }
+    }
+
+    #[inline]
+    pub unsafe fn new_List_MutablePage_ref(other: *mut Self) -> Self {
+        Self {
+            front_: exchange_MutablePage_ptr_mutrtcvoid(
+                &raw mut (*other).front_,
+                &mut std::ptr::null_mut::<rt::c_void>(),
+            ),
+            back_: exchange_MutablePage_ptr_mutrtcvoid(
+                &raw mut (*other).back_,
+                &mut std::ptr::null_mut::<rt::c_void>(),
+            ),
+            size_: exchange_usize_i32(&raw mut (*other).size_, 0),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
+        (*this).front_ =
+            exchange_MutablePage_ptr_mutrtcvoid(&raw mut (*other).front_, &mut std::ptr::null_mut::<rt::c_void>());
+        (*this).back_ =
+            exchange_MutablePage_ptr_mutrtcvoid(&raw mut (*other).back_, &mut std::ptr::null_mut::<rt::c_void>());
+        (*this).size_ = exchange_usize_i32(&raw mut (*other).size_, 0);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn PushBack(this: *mut Self, element: *mut MutablePage) {
+        if !(*this).back_.is_null() {
+            Self::InsertAfter(this, element, (*this).back_);
+        } else {
+            Self::AddFirstElement(this, element);
+        }
+        (*this).size_ = (*this).size_.wrapping_add(1);
+    }
+
+    #[inline]
+    pub unsafe fn PushFront(this: *mut Self, element: *mut MutablePage) {
+        if !(*this).front_.is_null() {
+            Self::InsertBefore(this, element, (*this).front_);
+        } else {
+            Self::AddFirstElement(this, element);
+        }
+        (*this).size_ = (*this).size_.wrapping_add(1);
+    }
+
+    #[inline]
+    pub unsafe fn Remove(this: *mut Self, element: *mut MutablePage) {
+        if (*this).back_ == element {
+            (*this).back_ = ListNode_MutablePage::prev(MutablePage::list_node(element));
+        }
+        if (*this).front_ == element {
+            (*this).front_ = ListNode_MutablePage::next(MutablePage::list_node(element));
+        }
+        let next = ListNode_MutablePage::next(MutablePage::list_node(element));
+        let prev = ListNode_MutablePage::prev(MutablePage::list_node(element));
+        if !next.is_null() {
+            ListNode_MutablePage::set_prev(MutablePage::list_node(next), prev);
+        }
+        if !prev.is_null() {
+            ListNode_MutablePage::set_next(MutablePage::list_node(prev), next);
+        }
+        ListNode_MutablePage::set_prev(MutablePage::list_node(element), std::ptr::null_mut::<MutablePage>());
+        ListNode_MutablePage::set_next(MutablePage::list_node(element), std::ptr::null_mut::<MutablePage>());
+        (*this).size_ = (*this).size_.wrapping_sub(1);
+    }
+
+    #[inline]
+    pub unsafe fn Empty(this: *const Self) -> bool { (*this).size_ == 0 }
+
+    #[inline]
+    pub unsafe fn front(this: *mut Self) -> *mut MutablePage { (*this).front_ }
+
+    #[inline]
+    pub unsafe fn back(this: *mut Self) -> *mut MutablePage { (*this).back_ }
+
+    #[inline]
+    pub unsafe fn front_const(this: *const Self) -> *const MutablePage { (*this).front_ }
+
+    #[inline]
+    pub unsafe fn back_const(this: *const Self) -> *const MutablePage { (*this).back_ }
+
+    #[inline]
+    pub unsafe fn size(this: *const Self) -> usize { (*this).size_ }
+
+    #[inline]
+    pub unsafe fn AddFirstElement(this: *mut Self, element: *mut MutablePage) {
+        ListNode_MutablePage::set_prev(MutablePage::list_node(element), std::ptr::null_mut::<MutablePage>());
+        ListNode_MutablePage::set_next(MutablePage::list_node(element), std::ptr::null_mut::<MutablePage>());
+        (*this).front_ = element;
+        (*this).back_ = element;
+    }
+
+    #[inline]
+    pub unsafe fn InsertAfter(this: *mut Self, element: *mut MutablePage, other: *mut MutablePage) {
+        let other_next = ListNode_MutablePage::next(MutablePage::list_node(other));
+        ListNode_MutablePage::set_next(MutablePage::list_node(element), other_next);
+        ListNode_MutablePage::set_prev(MutablePage::list_node(element), other);
+        ListNode_MutablePage::set_next(MutablePage::list_node(other), element);
+        if !other_next.is_null() {
+            ListNode_MutablePage::set_prev(MutablePage::list_node(other_next), element);
+        } else {
+            (*this).back_ = element;
+        }
+    }
+
+    #[inline]
+    pub unsafe fn InsertBefore(this: *mut Self, element: *mut MutablePage, other: *mut MutablePage) {
+        let other_prev = ListNode_MutablePage::prev(MutablePage::list_node(other));
+        ListNode_MutablePage::set_next(MutablePage::list_node(element), other);
+        ListNode_MutablePage::set_prev(MutablePage::list_node(element), other_prev);
+        ListNode_MutablePage::set_prev(MutablePage::list_node(other), element);
+        if !other_prev.is_null() {
+            ListNode_MutablePage::set_next(MutablePage::list_node(other_prev), element);
+        } else {
+            (*this).front_ = element;
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ListNode_MutablePage {
+    pub next_: *mut MutablePage,
+    pub prev_: *mut MutablePage,
+}
+
+impl ListNode_MutablePage {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self { next_: std::ptr::null_mut::<MutablePage>(), prev_: std::ptr::null_mut::<MutablePage>() };
+        Self::Initialize(&raw mut this);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn next(this: *mut Self) -> *mut MutablePage { (*this).next_ }
+
+    #[inline]
+    pub unsafe fn prev(this: *mut Self) -> *mut MutablePage { (*this).prev_ }
+
+    #[inline]
+    pub unsafe fn next_const(self) -> *const MutablePage { self.next_ }
+
+    #[inline]
+    pub unsafe fn Initialize(this: *mut Self) {
+        (*this).next_ = std::ptr::null_mut::<MutablePage>();
+        (*this).prev_ = std::ptr::null_mut::<MutablePage>();
+    }
+
+    #[inline]
+    pub unsafe fn set_next(this: *mut Self, next: *mut MutablePage) { (*this).next_ = next; }
+
+    #[inline]
+    pub unsafe fn set_prev(this: *mut Self, prev: *mut MutablePage) { (*this).prev_ = prev; }
+}

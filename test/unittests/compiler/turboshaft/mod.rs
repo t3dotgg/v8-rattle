@@ -1,0 +1,15 @@
+pub mod call_runtime_unittest;
+pub mod control_flow_unittest;
+pub mod duplication_optimization_reducer_unittest;
+pub mod late_load_elimination_reducer_unittest;
+pub mod load_store_address_hoisting_unittest;
+pub mod loop_unrolling_analyzer_unittest;
+pub mod machine_optimization_reducer_unittest;
+pub mod opmask_unittest;
+pub mod reducer_test;
+pub mod snapshot_table_unittest;
+pub mod store_store_elimination_reducer_unittest;
+pub mod turboshaft_typer_unittest;
+pub mod turboshaft_types_unittest;
+pub mod typeswitch_unittest;
+pub mod wasm_simd_unittest;

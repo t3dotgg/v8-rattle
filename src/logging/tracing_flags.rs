@@ -1,0 +1,41 @@
+// Copyright 2020 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/logging/tracing-flags.cc, src/logging/tracing-flags.h
+
+use crate::lib::__atomic::atomic::{__atomic_base_u32_0, atomic_u32};
+use crate::lib::__atomic::memory_order::memory_order_relaxed;
+
+pub static TracingFlags_runtime_stats: rt::Global<atomic_u32> = rt::Global::zeroed();
+
+pub static TracingFlags_gc: rt::Global<atomic_u32> = rt::Global::zeroed();
+
+pub static TracingFlags_gc_stats: rt::Global<atomic_u32> = rt::Global::zeroed();
+
+pub static TracingFlags_ic_stats: rt::Global<atomic_u32> = rt::Global::zeroed();
+
+pub static TracingFlags_zone_stats: rt::Global<atomic_u32> = rt::Global::zeroed();
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TracingFlags {
+    pub _empty: u8,
+}
+
+impl TracingFlags {
+    #[inline]
+    pub unsafe fn is_gc_stats_enabled() -> bool {
+        __atomic_base_u32_0::load(&raw const (*TracingFlags_gc_stats.p()).base.base, memory_order_relaxed) != 0
+    }
+
+    #[inline]
+    pub unsafe fn is_ic_stats_enabled() -> bool {
+        __atomic_base_u32_0::load(&raw const (*TracingFlags_ic_stats.p()).base.base, memory_order_relaxed) != 0
+    }
+
+    #[inline]
+    pub unsafe fn is_zone_stats_enabled() -> bool {
+        __atomic_base_u32_0::load(&raw const (*TracingFlags_zone_stats.p()).base.base, memory_order_relaxed) != 0
+    }
+}

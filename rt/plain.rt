@@ -1,0 +1,50 @@
+//! What plain Rattle can say and its Rust dialect can't. `plain_rustc.rs` has the same for rustc.
+//!
+//! An `as` that has to fit is only the instruction here, without the checks of Rust's `as`.
+
+/// `cvttsd2si`, in optimized code. A quick build takes the low half of the 64-bit result, so it needs a number that fits.
+#[inline(always)]
+pub fn f64_to_i32(x: f64) -> i32 {
+    x as i32
+}
+
+#[inline(always)]
+pub fn f32_to_i32(x: f32) -> i32 {
+    x as i32
+}
+
+#[inline(always)]
+pub fn f64_to_i64(x: f64) -> i64 {
+    x as i64
+}
+
+#[inline(always)]
+pub fn f32_to_i64(x: f32) -> i64 {
+    x as i64
+}
+
+/// The bytes of a value as another type of the same size.
+#[inline(always)]
+pub const unsafe fn transmute<From, To>(value: From) -> To {
+    unsafe { core::mem::transmute::<From, To>(value) }
+}
+
+/// Division as C++ has it: the processor's instruction, which ends the program for a divisor of 0, and for the lowest number by -1.
+pub trait Divide: Copy {
+    fn quotient(self, by: Self) -> Self;
+    fn remainder(self, by: Self) -> Self;
+}
+
+macro_rules! divides {
+    ($($name:ty)*) => { $(impl Divide for $name {
+        #[inline(always)]
+        fn quotient(self, by: Self) -> Self {
+            self / by
+        }
+        #[inline(always)]
+        fn remainder(self, by: Self) -> Self {
+            self % by
+        }
+    })* };
+}
+divides! { i8 u8 i16 u16 i32 u32 i64 u64 isize usize i128 u128 }

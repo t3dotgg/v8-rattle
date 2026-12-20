@@ -1,0 +1,3059 @@
+// Copyright 2006 The RE2 Authors.  All Rights Reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//
+// From third_party/re2/src/re2/parse.cc
+
+use crate::imports::{ctor_i8_ptr_i32_LogSeverity, op_shl};
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::initializer_list::initializer_list_const_i8_ptr;
+use crate::lib::string::string;
+use crate::lib::string_view::{op_eq_i8_char_traits_i8_1, string_view};
+use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
+use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
+use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
+use crate::lib::third_party::abseil_cpp::absl::strings::ascii::{ascii_isalnum, ascii_isdigit};
+use crate::test_::unittests::copies::lib::__iterator::wrap_iter::{
+    __wrap_iter_Splice_ptr, op_eq___wrap_iter_Splice_ptr_ref,
+};
+use crate::test_::unittests::copies::lib::__tree::__tree_const_iterator_RuneRange_47c9;
+use crate::test_::unittests::copies::lib::__vector::vector::{vector_Frame, vector_Splice};
+use crate::third_party::re2::src::re2::perl_groups::{num_perl_groups, num_posix_groups, perl_groups, posix_groups};
+use crate::third_party::re2::src::re2::pod_array::PODArray_Regexp_ptr;
+use crate::third_party::re2::src::re2::regexp::{
+    CharClass, CharClassBuilder, Regexp, RegexpOp, RegexpStatus, Regexp_ParseFlags, RuneRange, kMaxRegexpOp,
+    kRegexpAlternate, kRegexpAnyByte, kRegexpAnyChar, kRegexpBadCharRange, kRegexpBadEscape, kRegexpBadNamedCapture,
+    kRegexpBadPerlOp, kRegexpBadUTF8, kRegexpBeginLine, kRegexpBeginText, kRegexpCapture, kRegexpCharClass,
+    kRegexpConcat, kRegexpEmptyMatch, kRegexpEndLine, kRegexpEndText, kRegexpInternalError, kRegexpLiteral,
+    kRegexpLiteralString, kRegexpMissingBracket, kRegexpMissingParen, kRegexpNoMatch, kRegexpNoWordBoundary,
+    kRegexpPlus, kRegexpQuest, kRegexpRepeat, kRegexpRepeatArgument, kRegexpRepeatOp, kRegexpRepeatSize, kRegexpStar,
+    kRegexpTrailingBackslash, kRegexpUnexpectedParen, kRegexpWordBoundary, op_and, op_not, op_or, op_xor,
+};
+use crate::third_party::re2::src::re2::unicode_casefold::{
+    CaseFold, EvenOdd, EvenOddSkip, OddEven, OddEvenSkip, num_unicode_casefold, unicode_casefold,
+};
+use crate::third_party::re2::src::re2::unicode_groups::{UGroup, URange16, URange32, num_unicode_groups, unicode_groups};
+use crate::third_party::re2::src::re2::walker::Regexp_Walker_i32;
+use crate::third_party::re2::src::util::rune::{chartorune, fullrune, runetochar};
+use crate::third_party::re2::src::util::utf::{Runeerror, Runemax, Runeself};
+
+// Controls the maximum repeat count permitted by the parser.
+pub static maximum_repeat_count: rt::Global<i32> = rt::Global::new(1000);
+
+impl Regexp {
+    pub unsafe fn FUZZING_ONLY_set_maximum_repeat_count(i: i32) { *maximum_repeat_count.p() = i; }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Regexp_ParseState {
+    pub flags_: Regexp_ParseFlags,
+    pub whole_regexp_: string_view,
+    pub status_: *mut RegexpStatus,
+    pub stacktop_: *mut Regexp,
+    pub ncap_: i32,
+    pub rune_max_: i32,
+}
+
+impl rt::Destroy for Regexp_ParseState {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Regexp_ParseState) { Regexp_ParseState::dtor(this) }
+}
+
+impl Regexp_ParseState {
+    #[inline]
+    pub unsafe fn flags(this: *mut Self) -> Regexp_ParseFlags { (*this).flags_ }
+
+    #[inline]
+    pub unsafe fn rune_max(this: *mut Self) -> i32 { (*this).rune_max_ }
+}
+
+// Pseudo-operators - only on parse stack.
+pub const kLeftParen: RegexpOp = (kMaxRegexpOp as i32 + 1) as RegexpOp;
+
+pub const kVerticalBar: RegexpOp = (kMaxRegexpOp as i32 + 2) as RegexpOp;
+
+impl Regexp_ParseState {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        flags: Regexp_ParseFlags,
+        whole_regexp: string_view,
+        status: *mut RegexpStatus,
+    ) {
+        (*this).flags_ = flags;
+        (*this).whole_regexp_ = whole_regexp;
+        (*this).status_ = status;
+        (*this).stacktop_ = std::ptr::null_mut::<Regexp>();
+        (*this).ncap_ = 0;
+        if op_and((*this).flags_, Regexp::Latin1) != 0 {
+            (*this).rune_max_ = 0xFF;
+        } else {
+            (*this).rune_max_ = Runemax as i32;
+        }
+    }
+
+    // Cleans up by freeing all the regexps on the stack.
+    pub unsafe fn dtor(this: *mut Self) {
+        let mut next = std::ptr::null_mut::<Regexp>();
+        let mut re = (*this).stacktop_;
+        while !re.is_null() {
+            next = (*re).down_;
+            (*re).down_ = std::ptr::null_mut::<Regexp>();
+            if Regexp::op(re) as i32 == kLeftParen as i32 {
+                let p_1 = *(*re).name_();
+                if !p_1.is_null() {
+                    string::dtor(p_1);
+                    rt::operator_delete(p_1 as *mut rt::c_void);
+                }
+            }
+            Regexp::Decref(re);
+            re = next;
+        }
+    }
+
+    // Finishes the regexp if necessary, preparing it for use in
+    // a more complex expression.
+    // If it is a CharClassBuilder, converts into a CharClass.
+    pub unsafe fn FinishRegexp(this: *mut Self, re: *mut Regexp) -> *mut Regexp {
+        if re.is_null() {
+            return std::ptr::null_mut::<Regexp>();
+        }
+        (*re).down_ = std::ptr::null_mut::<Regexp>();
+        if (*re).op_ as i32 == kRegexpCharClass as i32 && !(*re).ccb_.is_null() {
+            let ccb = (*re).ccb_;
+            (*re).ccb_ = std::ptr::null_mut::<CharClassBuilder>();
+            (*re).cc_ = CharClassBuilder::GetCharClass(ccb);
+            if !ccb.is_null() {
+                CharClassBuilder::dtor(ccb);
+                rt::operator_delete(ccb as *mut rt::c_void);
+            }
+        }
+        re
+    }
+
+    // Pushes the given regular expression onto the stack.
+    // Could check for too much memory used here.
+    pub unsafe fn PushRegexp(this: *mut Self, mut re: *mut Regexp) -> bool {
+        Self::MaybeConcatString(this, -1, Regexp::NoParseFlags);
+        // Special case: a character class of one character is just
+        // a literal.  This is a common idiom for escaping
+        // single characters (e.g., [.] instead of \.), and some
+        // analysis does better with fewer character classes.
+        // Similarly, [Aa] can be rewritten as a literal A with ASCII case folding.
+        if (*re).op_ as i32 == kRegexpCharClass as i32 && !(*re).ccb_.is_null() {
+            CharClassBuilder::RemoveAbove((*re).ccb_, (*this).rune_max_);
+            if CharClassBuilder::size((*re).ccb_) == 1 {
+                let r = (*__tree_const_iterator_RuneRange_47c9::op_arrow(&CharClassBuilder::begin((*re).ccb_))).lo;
+                Regexp::Decref(re);
+                let p_1 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+                Regexp::ctor(p_1, kRegexpLiteral, (*this).flags_);
+                re = p_1;
+                *(*re).rune_() = r;
+            } else if CharClassBuilder::size((*re).ccb_) == 2 {
+                let r = (*__tree_const_iterator_RuneRange_47c9::op_arrow(&CharClassBuilder::begin((*re).ccb_))).lo;
+                if b'A' as i32 <= r
+                    && r <= b'Z' as i32
+                    && CharClassBuilder::Contains((*re).ccb_, r.wrapping_add(b'a' as i32).wrapping_sub(b'A' as i32))
+                {
+                    Regexp::Decref(re);
+                    let p_2 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+                    Regexp::ctor(p_2, kRegexpLiteral, op_or((*this).flags_, Regexp::FoldCase));
+                    re = p_2;
+                    *(*re).rune_() = r.wrapping_add(b'a' as i32).wrapping_sub(b'A' as i32);
+                }
+            }
+        }
+        if !Self::IsMarker(this, Regexp::op(re)) {
+            (*re).simple_ = Regexp::ComputeSimple(re) as u8;
+        }
+        (*re).down_ = (*this).stacktop_;
+        (*this).stacktop_ = re;
+        true
+    }
+}
+
+// Searches the case folding tables and returns the CaseFold* that contains r.
+// If there isn't one, returns the CaseFold* with smallest f->lo bigger than r.
+// If there isn't one, returns NULL.
+pub unsafe fn LookupCaseFold(mut f: *const CaseFold, mut n: i32, r: i32) -> *const CaseFold {
+    let ef: *const CaseFold = f.offset(n as isize);
+    // Binary search for entry containing r.
+    while n > 0 {
+        let m: i32 = n / 2;
+        if (*f.offset(m as isize)).lo <= r && r <= (*f.offset(m as isize)).hi {
+            return f.offset(m as isize);
+        }
+        if r < (*f.offset(m as isize)).lo {
+            n = m;
+        } else {
+            f = f.offset(m.wrapping_add(1) as isize);
+            n = n.wrapping_sub(m.wrapping_add(1));
+        }
+    }
+    // There is no entry that contains r, but f points
+    // where it would have been.  Unless f points at
+    // the end of the array, it points at the next entry
+    // after r.
+    if f < ef {
+        return f;
+    }
+    // No entry contains r; no entry contains runes > r.
+    std::ptr::null::<CaseFold>()
+}
+
+// Returns the result of applying the fold f to the rune r.
+pub unsafe fn ApplyFold(f: *const CaseFold, r: i32) -> i32 {
+    match (*f).delta {
+        EvenOddSkip | EvenOdd => {
+            if (*f).delta == EvenOddSkip {
+                if r.wrapping_sub((*f).lo) % 2 != 0 {
+                    return r;
+                }
+            }
+            if r % 2 == 0 {
+                return r.wrapping_add(1);
+            }
+            r.wrapping_sub(1)
+        }
+        OddEvenSkip | OddEven => {
+            if (*f).delta == OddEvenSkip {
+                if r.wrapping_sub((*f).lo) % 2 != 0 {
+                    return r;
+                }
+            }
+            if r % 2 == 1 {
+                return r.wrapping_add(1);
+            }
+            r.wrapping_sub(1)
+        }
+        _ => r.wrapping_add((*f).delta),
+    }
+}
+
+// Returns the next Rune in r's folding cycle (see unicode_casefold.h).
+// Examples:
+//   CycleFoldRune('A') = 'a'
+//   CycleFoldRune('a') = 'A'
+//
+//   CycleFoldRune('K') = 'k'
+//   CycleFoldRune('k') = 0x212A (Kelvin)
+//   CycleFoldRune(0x212A) = 'K'
+//
+//   CycleFoldRune('?') = '?'
+pub unsafe fn CycleFoldRune(r: i32) -> i32 {
+    let f = LookupCaseFold(unicode_casefold.p() as *const CaseFold, *num_unicode_casefold.p(), r);
+    if f.is_null() || r < (*f).lo {
+        return r;
+    }
+    ApplyFold(f, r)
+}
+
+// Add lo-hi to the class, along with their fold-equivalent characters.
+pub unsafe fn AddFoldedRangeLatin1(cc: *mut CharClassBuilder, mut lo: i32, hi: i32) {
+    while lo <= hi {
+        CharClassBuilder::AddRange(cc, lo, lo);
+        if b'A' as i32 <= lo && lo <= b'Z' as i32 {
+            CharClassBuilder::AddRange(
+                cc,
+                lo.wrapping_sub(b'A' as i32).wrapping_add(b'a' as i32),
+                lo.wrapping_sub(b'A' as i32).wrapping_add(b'a' as i32),
+            );
+        }
+        if b'a' as i32 <= lo && lo <= b'z' as i32 {
+            CharClassBuilder::AddRange(
+                cc,
+                lo.wrapping_sub(b'a' as i32).wrapping_add(b'A' as i32),
+                lo.wrapping_sub(b'a' as i32).wrapping_add(b'A' as i32),
+            );
+        }
+        lo = lo.wrapping_add(1);
+    }
+}
+
+// Add lo-hi to the class, along with their fold-equivalent characters.
+// If lo-hi is already in the class, assume that the fold-equivalent
+// chars are there too, so there's no work to do.
+pub unsafe fn AddFoldedRange(cc: *mut CharClassBuilder, mut lo: i32, hi: i32, depth: i32) {
+    // AddFoldedRange calls itself recursively for each rune in the fold cycle.
+    // Most folding cycles are small: there aren't any bigger than four in the
+    // current Unicode tables.  make_unicode_casefold.py checks that
+    // the cycles are not too long, and we double-check here using depth.
+    if depth > 10 {
+        {
+            rt::temp!(t_1, LogMessage);
+            ctor_i8_ptr_i32_LogSeverity(
+                t_1.p(),
+                c"../../third_party/re2/src/re2/parse.cc".as_ptr(),
+                363,
+                kLogDebugFatal,
+            );
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_34(
+                LogMessage::InternalStream(t_1.live()),
+                c"AddFoldedRange recurses too much.".as_ptr() as *const [i8; 34],
+            ));
+        }
+        return;
+    }
+    if !CharClassBuilder::AddRange(cc, lo, hi) {
+        return;
+    }
+    while lo <= hi {
+        let f = LookupCaseFold(unicode_casefold.p() as *const CaseFold, *num_unicode_casefold.p(), lo);
+        if f.is_null() {
+            break;
+        }
+        if lo < (*f).lo {
+            lo = (*f).lo;
+            continue;
+        }
+        // Add in the result of folding the range lo - f->hi
+        // and that range's fold, recursively.
+        let mut lo1 = lo;
+        let mut hi1: i32 = hi.min((*f).hi);
+        match (*f).delta {
+            EvenOdd => {
+                if lo1 % 2 == 1 {
+                    lo1 = lo1.wrapping_sub(1);
+                }
+                if hi1 % 2 == 0 {
+                    hi1 = hi1.wrapping_add(1);
+                }
+            }
+            OddEven => {
+                if lo1 % 2 == 0 {
+                    lo1 = lo1.wrapping_sub(1);
+                }
+                if hi1 % 2 == 1 {
+                    hi1 = hi1.wrapping_add(1);
+                }
+            }
+            _ => {
+                lo1 = lo1.wrapping_add((*f).delta);
+                hi1 = hi1.wrapping_add((*f).delta);
+            }
+        }
+        AddFoldedRange(cc, lo1, hi1, depth.wrapping_add(1));
+        // Pick up where this fold left off.
+        lo = (*f).hi.wrapping_add(1);
+    }
+}
+
+impl Regexp_ParseState {
+    // Pushes the literal rune r onto the stack.
+    pub unsafe fn PushLiteral(this: *mut Self, mut r: i32) -> bool {
+        // Do case folding if needed.
+        if op_and((*this).flags_, Regexp::FoldCase) != 0 {
+            if op_and((*this).flags_, Regexp::Latin1) != 0
+                && ((b'A' as i32 <= r && r <= b'Z' as i32) || (b'a' as i32 <= r && r <= b'z' as i32))
+            {
+                let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+                Regexp::ctor(re, kRegexpCharClass, op_and((*this).flags_, op_not(Regexp::FoldCase)));
+                let p_2 = rt::operator_new(size_of::<CharClassBuilder>()) as *mut CharClassBuilder;
+                CharClassBuilder::ctor(p_2);
+                (*re).ccb_ = p_2;
+                AddFoldedRangeLatin1((*re).ccb_, r, r);
+                return Self::PushRegexp(this, re);
+            }
+            if op_and((*this).flags_, Regexp::Latin1) == 0 && CycleFoldRune(r) != r {
+                let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+                Regexp::ctor(re, kRegexpCharClass, op_and((*this).flags_, op_not(Regexp::FoldCase)));
+                let p_4 = rt::operator_new(size_of::<CharClassBuilder>()) as *mut CharClassBuilder;
+                CharClassBuilder::ctor(p_4);
+                (*re).ccb_ = p_4;
+                let r1 = r;
+                loop {
+                    if op_and((*this).flags_, Regexp::NeverNL) == 0 || r != b'\n' as i32 {
+                        CharClassBuilder::AddRange((*re).ccb_, r, r);
+                    }
+                    r = CycleFoldRune(r);
+                    if r == r1 {
+                        break;
+                    }
+                }
+                return Self::PushRegexp(this, re);
+            }
+        }
+        // Exclude newline if applicable.
+        if op_and((*this).flags_, Regexp::NeverNL) != 0 && r == b'\n' as i32 {
+            let p_5 = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+            Regexp::ctor(p_5, kRegexpNoMatch, (*this).flags_);
+            return Self::PushRegexp(this, p_5);
+        }
+        // No fancy stuff worked.  Ordinary literal.
+        if Self::MaybeConcatString(this, r, (*this).flags_) {
+            return true;
+        }
+        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        Regexp::ctor(re, kRegexpLiteral, (*this).flags_);
+        *(*re).rune_() = r;
+        Self::PushRegexp(this, re)
+    }
+
+    // Pushes a ^ onto the stack.
+    pub unsafe fn PushCaret(this: *mut Self) -> bool {
+        if op_and((*this).flags_, Regexp::OneLine) != 0 {
+            return Self::PushSimpleOp(this, kRegexpBeginText);
+        }
+        Self::PushSimpleOp(this, kRegexpBeginLine)
+    }
+
+    // Pushes a \b or \B onto the stack.
+    pub unsafe fn PushWordBoundary(this: *mut Self, word: bool) -> bool {
+        if word {
+            return Self::PushSimpleOp(this, kRegexpWordBoundary);
+        }
+        Self::PushSimpleOp(this, kRegexpNoWordBoundary)
+    }
+
+    // Pushes a $ onto the stack.
+    pub unsafe fn PushDollar(this: *mut Self) -> bool {
+        if op_and((*this).flags_, Regexp::OneLine) != 0 {
+            // Clumsy marker so that MimicsPCRE() can tell whether
+            // this kRegexpEndText was a $ and not a \z.
+            let oflags = (*this).flags_;
+            (*this).flags_ = op_or((*this).flags_, Regexp::WasDollar);
+            let ret_ = Self::PushSimpleOp(this, kRegexpEndText);
+            (*this).flags_ = oflags;
+            return ret_;
+        }
+        Self::PushSimpleOp(this, kRegexpEndLine)
+    }
+
+    // Pushes a . onto the stack.
+    pub unsafe fn PushDot(this: *mut Self) -> bool {
+        if op_and((*this).flags_, Regexp::DotNL) != 0 && op_and((*this).flags_, Regexp::NeverNL) == 0 {
+            return Self::PushSimpleOp(this, kRegexpAnyChar);
+        }
+        // Rewrite . into [^\n]
+        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        Regexp::ctor(re, kRegexpCharClass, op_and((*this).flags_, op_not(Regexp::FoldCase)));
+        let p_2 = rt::operator_new(size_of::<CharClassBuilder>()) as *mut CharClassBuilder;
+        CharClassBuilder::ctor(p_2);
+        (*re).ccb_ = p_2;
+        CharClassBuilder::AddRange((*re).ccb_, 0, b'\n' as i32 - 1);
+        CharClassBuilder::AddRange((*re).ccb_, b'\n' as i32 + 1, (*this).rune_max_);
+        Self::PushRegexp(this, re)
+    }
+
+    // Pushes a regexp with the given op (and no args) onto the stack.
+    pub unsafe fn PushSimpleOp(this: *mut Self, op: RegexpOp) -> bool {
+        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        Regexp::ctor(re, op, (*this).flags_);
+        Self::PushRegexp(this, re)
+    }
+
+    // Pushes a repeat operator regexp onto the stack.
+    // A valid argument for the operator must already be on the stack.
+    // The char c is the name of the operator, for use in error messages.
+    pub unsafe fn PushRepeatOp(this: *mut Self, op: RegexpOp, s: string_view, nongreedy: bool) -> bool {
+        if (*this).stacktop_.is_null() || Self::IsMarker(this, Regexp::op((*this).stacktop_)) {
+            RegexpStatus::set_code((*this).status_, kRegexpRepeatArgument);
+            RegexpStatus::set_error_arg((*this).status_, s);
+            return false;
+        }
+        let mut fl = (*this).flags_;
+        if nongreedy {
+            fl = op_xor(fl, Regexp::NonGreedy);
+        }
+        // Squash **, ++ and ??. Regexp::Star() et al. handle this too, but
+        // they're mostly for use during simplification, not during parsing.
+        if op as i32 == Regexp::op((*this).stacktop_) as i32
+            && fl as i32 == Regexp::parse_flags((*this).stacktop_) as i32
+        {
+            return true;
+        }
+        // Squash *+, *?, +*, +?, ?* and ?+. They all squash to *, so because
+        // op is a repeat, we just have to check that stacktop_->op() is too,
+        // then adjust stacktop_.
+        if (Regexp::op((*this).stacktop_) as i32 == kRegexpStar as i32
+            || Regexp::op((*this).stacktop_) as i32 == kRegexpPlus as i32
+            || Regexp::op((*this).stacktop_) as i32 == kRegexpQuest as i32)
+            && fl as i32 == Regexp::parse_flags((*this).stacktop_) as i32
+        {
+            (*(*this).stacktop_).op_ = kRegexpStar as u8;
+            return true;
+        }
+        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        Regexp::ctor(re, op, fl);
+        Regexp::AllocSub(re, 1);
+        (*re).down_ = (*(*this).stacktop_).down_;
+        *Regexp::sub(re).add(0) = Self::FinishRegexp(this, (*this).stacktop_);
+        (*re).simple_ = Regexp::ComputeSimple(re) as u8;
+        (*this).stacktop_ = re;
+        true
+    }
+}
+
+// RepetitionWalker reports whether the repetition regexp is valid.
+// Valid means that the combination of the top-level repetition
+// and any inner repetitions does not exceed n copies of the
+// innermost thing.
+// This rewalks the regexp tree and is called for every repetition,
+// so we have to worry about inducing quadratic behavior in the parser.
+// We avoid this by only using RepetitionWalker when min or max >= 2.
+// In that case the depth of any >= 2 nesting can only get to 9 without
+// triggering a parse error, so each subtree can only be rewalked 9 times.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RepetitionWalker {
+    pub base: Regexp_Walker_i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RepetitionWalker_vtable {
+    pub destroy: unsafe fn(*mut RepetitionWalker),
+    pub delete: unsafe fn(*mut RepetitionWalker),
+    pub PreVisit: unsafe fn(*mut RepetitionWalker, *mut Regexp, i32, *mut bool) -> i32,
+    pub PostVisit: unsafe fn(*mut RepetitionWalker, *mut Regexp, i32, i32, *mut i32, i32) -> i32,
+    pub Copy_: unsafe fn(*mut RepetitionWalker, i32) -> i32,
+    pub ShortVisit: unsafe fn(*mut RepetitionWalker, *mut Regexp, i32) -> i32,
+}
+
+impl rt::Destroy for RepetitionWalker {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut RepetitionWalker) { RepetitionWalker::dtor(this) }
+}
+
+pub static RepetitionWalker_VTABLE: rt::Const<(rt::VTable<RepetitionWalker_vtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RepetitionWalker_vtable {
+        destroy: RepetitionWalker::dtor,
+        delete: |p0| unsafe {
+            RepetitionWalker::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        PreVisit: RepetitionWalker::PreVisit,
+        PostVisit: RepetitionWalker::PostVisit,
+        Copy_: |p0, p1| unsafe { Regexp_Walker_i32::Copy_(p0 as *mut Regexp_Walker_i32, p1) },
+        ShortVisit: RepetitionWalker::ShortVisit,
+    },
+},));
+
+impl RepetitionWalker {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { Regexp_Walker_i32::dtor(this as *mut Regexp_Walker_i32); }
+
+    #[inline]
+    pub unsafe fn new() -> Self {
+        let mut this = Self { base: rt::room!(Regexp_Walker_i32) };
+        Regexp_Walker_i32::ctor(&raw mut this as *mut Regexp_Walker_i32);
+        this.base.vptr = &raw const RepetitionWalker_VTABLE.0.0.slots as *const rt::Table;
+        this
+    }
+
+    pub unsafe fn PreVisit(this: *mut Self, re: *mut Regexp, parent_arg: i32, stop: *mut bool) -> i32 {
+        let mut arg = parent_arg;
+        if Regexp::op(re) as i32 == kRegexpRepeat as i32 {
+            let mut m = Regexp::max(re);
+            if m < 0 {
+                m = Regexp::min(re);
+            }
+            if m > 0 {
+                arg = rt::div(arg, m);
+            }
+        }
+        arg
+    }
+
+    pub unsafe fn PostVisit(
+        this: *mut Self,
+        re: *mut Regexp,
+        parent_arg: i32,
+        pre_arg: i32,
+        child_args: *mut i32,
+        nchild_args: i32,
+    ) -> i32 {
+        let mut arg = pre_arg;
+        for i in 0..nchild_args {
+            if *child_args.offset(i as isize) < arg {
+                arg = *child_args.offset(i as isize);
+            }
+        }
+        arg
+    }
+
+    pub unsafe fn ShortVisit(this: *mut Self, re: *mut Regexp, parent_arg: i32) -> i32 {
+        {
+            rt::temp!(t_1, LogMessage);
+            ctor_i8_ptr_i32_LogSeverity(
+                t_1.p(),
+                c"../../third_party/re2/src/re2/parse.cc".as_ptr(),
+                582,
+                kLogDebugFatal,
+            );
+            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_36(
+                LogMessage::InternalStream(t_1.live()),
+                c"RepetitionWalker::ShortVisit called".as_ptr() as *const [i8; 36],
+            ));
+        }
+        0
+    }
+}
+
+impl Regexp_ParseState {
+    // Pushes a repetition regexp onto the stack.
+    // A valid argument for the operator must already be on the stack.
+    pub unsafe fn PushRepetition(this: *mut Self, min: i32, max: i32, s: string_view, nongreedy: bool) -> bool {
+        if (max != -1 && max < min) || min > *maximum_repeat_count.p() || max > *maximum_repeat_count.p() {
+            RegexpStatus::set_code((*this).status_, kRegexpRepeatSize);
+            RegexpStatus::set_error_arg((*this).status_, s);
+            return false;
+        }
+        if (*this).stacktop_.is_null() || Self::IsMarker(this, Regexp::op((*this).stacktop_)) {
+            RegexpStatus::set_code((*this).status_, kRegexpRepeatArgument);
+            RegexpStatus::set_error_arg((*this).status_, s);
+            return false;
+        }
+        let mut fl = (*this).flags_;
+        if nongreedy {
+            fl = op_xor(fl, Regexp::NonGreedy);
+        }
+        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        Regexp::ctor(re, kRegexpRepeat, fl);
+        *(*re).min_() = min;
+        *(*re).max_() = max;
+        Regexp::AllocSub(re, 1);
+        (*re).down_ = (*(*this).stacktop_).down_;
+        *Regexp::sub(re).add(0) = Self::FinishRegexp(this, (*this).stacktop_);
+        (*re).simple_ = Regexp::ComputeSimple(re) as u8;
+        (*this).stacktop_ = re;
+        if min >= 2 || max >= 2 {
+            let mut w = RepetitionWalker::new();
+            let _w = rt::guard(&raw mut w);
+            if Regexp_Walker_i32::Walk(&raw mut w.base, (*this).stacktop_, *maximum_repeat_count.p()) == 0 {
+                RegexpStatus::set_code((*this).status_, kRegexpRepeatSize);
+                RegexpStatus::set_error_arg((*this).status_, s);
+                return false;
+            }
+        }
+        true
+    }
+
+    // Checks whether a particular regexp op is a marker.
+    pub unsafe fn IsMarker(this: *mut Self, op: RegexpOp) -> bool { op as i32 >= kLeftParen as i32 }
+
+    // Processes a left parenthesis in the input.
+    // Pushes a marker onto the stack.
+    pub unsafe fn DoLeftParen(this: *mut Self, name: string_view) -> bool {
+        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        Regexp::ctor(re, kLeftParen, (*this).flags_);
+        (*this).ncap_ = (*this).ncap_.wrapping_add(1);
+        *(*re).cap_() = (*this).ncap_;
+        if !name.__Cr_data_const_6cc5d().is_null() {
+            let p_2 = rt::operator_new(size_of::<string>()) as *mut string;
+            string::ctor_string_view_0(p_2, name, rt::zeroed!(allocator_i8));
+            *(*re).name_() = p_2;
+        }
+        Self::PushRegexp(this, re)
+    }
+
+    // Pushes a non-capturing marker onto the stack.
+    pub unsafe fn DoLeftParenNoCapture(this: *mut Self) -> bool {
+        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        Regexp::ctor(re, kLeftParen, (*this).flags_);
+        *(*re).cap_() = -1;
+        Self::PushRegexp(this, re)
+    }
+
+    // Processes a vertical bar in the input.
+    pub unsafe fn DoVerticalBar(this: *mut Self) -> bool {
+        Self::MaybeConcatString(this, -1, Regexp::NoParseFlags);
+        Self::DoConcatenation(this);
+        // Below the vertical bar is a list to alternate.
+        // Above the vertical bar is a list to concatenate.
+        // We just did the concatenation, so either swap
+        // the result below the vertical bar or push a new
+        // vertical bar on the stack.
+        let mut r2 = std::ptr::null_mut::<Regexp>();
+        let r1: *mut Regexp = (*this).stacktop_;
+        if !r1.is_null()
+            && !({
+                r2 = (*r1).down_;
+                r2
+            })
+            .is_null()
+            && Regexp::op(r2) as i32 == kVerticalBar as i32
+        {
+            let r3: *mut Regexp = (*r2).down_;
+            if !r3.is_null()
+                && (Regexp::op(r1) as i32 == kRegexpAnyChar as i32 || Regexp::op(r3) as i32 == kRegexpAnyChar as i32)
+            {
+                // AnyChar is above or below the vertical bar. Let it subsume
+                // the other when the other is Literal, CharClass or AnyChar.
+                if Regexp::op(r3) as i32 == kRegexpAnyChar as i32
+                    && (Regexp::op(r1) as i32 == kRegexpLiteral as i32
+                        || Regexp::op(r1) as i32 == kRegexpCharClass as i32
+                        || Regexp::op(r1) as i32 == kRegexpAnyChar as i32)
+                {
+                    // Discard r1.
+                    (*this).stacktop_ = r2;
+                    Regexp::Decref(r1);
+                    return true;
+                }
+                if Regexp::op(r1) as i32 == kRegexpAnyChar as i32
+                    && (Regexp::op(r3) as i32 == kRegexpLiteral as i32
+                        || Regexp::op(r3) as i32 == kRegexpCharClass as i32
+                        || Regexp::op(r3) as i32 == kRegexpAnyChar as i32)
+                {
+                    // Rearrange the stack and discard r3.
+                    (*r1).down_ = (*r3).down_;
+                    (*r2).down_ = r1;
+                    (*this).stacktop_ = r2;
+                    Regexp::Decref(r3);
+                    return true;
+                }
+            }
+            // Swap r1 below vertical bar (r2).
+            (*r1).down_ = (*r2).down_;
+            (*r2).down_ = r1;
+            (*this).stacktop_ = r2;
+            return true;
+        }
+        Self::PushSimpleOp(this, kVerticalBar)
+    }
+
+    // Processes a right parenthesis in the input.
+    pub unsafe fn DoRightParen(this: *mut Self) -> bool {
+        // Finish the current concatenation and alternation.
+        Self::DoAlternation(this);
+        // The stack should be: LeftParen regexp
+        // Remove the LeftParen, leaving the regexp,
+        // parenthesized.
+        let mut r2 = std::ptr::null_mut::<Regexp>();
+        let r1: *mut Regexp = (*this).stacktop_;
+        if r1.is_null()
+            || ({
+                r2 = (*r1).down_;
+                r2
+            })
+            .is_null()
+            || Regexp::op(r2) as i32 != kLeftParen as i32
+        {
+            RegexpStatus::set_code((*this).status_, kRegexpUnexpectedParen);
+            RegexpStatus::set_error_arg((*this).status_, (*this).whole_regexp_);
+            return false;
+        }
+        // Pop off r1, r2.  Will Decref or reuse below.
+        (*this).stacktop_ = (*r2).down_;
+        // Restore flags from when paren opened.
+        let mut re = r2;
+        (*this).flags_ = Regexp::parse_flags(re);
+        // Rewrite LeftParen as capture if needed.
+        if *(*re).cap_() > 0 {
+            (*re).op_ = kRegexpCapture as u8;
+            // re->cap_ is already set
+            Regexp::AllocSub(re, 1);
+            *Regexp::sub(re).add(0) = Self::FinishRegexp(this, r1);
+            (*re).simple_ = Regexp::ComputeSimple(re) as u8;
+        } else {
+            Regexp::Decref(re);
+            re = r1;
+        }
+        Self::PushRegexp(this, re)
+    }
+
+    // Processes the end of input, returning the final regexp.
+    pub unsafe fn DoFinish(this: *mut Self) -> *mut Regexp {
+        Self::DoAlternation(this);
+        let re = (*this).stacktop_;
+        if !re.is_null() && !(*re).down_.is_null() {
+            RegexpStatus::set_code((*this).status_, kRegexpMissingParen);
+            RegexpStatus::set_error_arg((*this).status_, (*this).whole_regexp_);
+            return std::ptr::null_mut::<Regexp>();
+        }
+        (*this).stacktop_ = std::ptr::null_mut::<Regexp>();
+        Self::FinishRegexp(this, re)
+    }
+}
+
+impl Regexp {
+    // Returns the leading regexp that re starts with.
+    // The returned Regexp* points into a piece of re,
+    // so it must not be used after the caller calls re->Decref().
+    pub unsafe fn LeadingRegexp(re: *mut Self) -> *mut Self {
+        if Self::op(re) as i32 == kRegexpEmptyMatch as i32 {
+            return std::ptr::null_mut::<Self>();
+        }
+        if Self::op(re) as i32 == kRegexpConcat as i32 && Self::nsub(re) >= 2 {
+            let sub = Self::sub(re);
+            if Self::op(*sub.add(0)) as i32 == kRegexpEmptyMatch as i32 {
+                return std::ptr::null_mut::<Self>();
+            }
+            return *sub.add(0);
+        }
+        re
+    }
+
+    // Removes LeadingRegexp(re) from re and returns what's left.
+    // Consumes the reference to re and may edit it in place.
+    // If caller wants to hold on to LeadingRegexp(re),
+    // must have already Incref'ed it.
+    pub unsafe fn RemoveLeadingRegexp(re: *mut Self) -> *mut Self {
+        if Self::op(re) as i32 == kRegexpEmptyMatch as i32 {
+            return re;
+        }
+        if Self::op(re) as i32 == kRegexpConcat as i32 && Self::nsub(re) >= 2 {
+            let sub = Self::sub(re);
+            if Self::op(*sub.add(0)) as i32 == kRegexpEmptyMatch as i32 {
+                return re;
+            }
+            Self::Decref(*sub.add(0));
+            *sub.add(0) = std::ptr::null_mut::<Self>();
+            if Self::nsub(re) == 2 {
+                // Collapse concatenation to single regexp.
+                let nre = *sub.add(1);
+                *sub.add(1) = std::ptr::null_mut::<Self>();
+                Self::Decref(re);
+                return nre;
+            }
+            // 3 or more -> 2 or more.
+            (*re).nsub_ = (*re).nsub_.wrapping_sub(1);
+            rt::memmove(
+                sub as *mut rt::c_void,
+                sub.add(1) as *const rt::c_void,
+                ((*re).nsub_ as usize).wrapping_mul(size_of::<*mut Self>()),
+            );
+            return re;
+        }
+        let pf = Self::parse_flags(re);
+        Self::Decref(re);
+        let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+        Self::ctor(p_1, kRegexpEmptyMatch, pf);
+        p_1
+    }
+
+    // Returns the leading string that re starts with.
+    // The returned Rune* points into a piece of re,
+    // so it must not be used after the caller calls re->Decref().
+    pub unsafe fn LeadingString(mut re: *mut Self, nrune: *mut i32, flags: *mut Regexp_ParseFlags) -> *mut i32 {
+        while Self::op(re) as i32 == kRegexpConcat as i32 && Self::nsub(re) > 0 {
+            re = *Self::sub(re).add(0);
+        }
+        *flags = ((*re).parse_flags_ as i32 & op_or(Self::FoldCase, Self::Latin1) as i32) as Regexp_ParseFlags;
+        if Self::op(re) as i32 == kRegexpLiteral as i32 {
+            *nrune = 1;
+            return (*re).rune_();
+        }
+        if Self::op(re) as i32 == kRegexpLiteralString as i32 {
+            *nrune = *(*re).nrunes_();
+            return *(*re).runes_();
+        }
+        *nrune = 0;
+        std::ptr::null_mut::<i32>()
+    }
+
+    // Removes the first n leading runes from the beginning of re.
+    // Edits re in place.
+    pub unsafe fn RemoveLeadingString(mut re: *mut Self, n: i32) {
+        // Chase down concats to find first string.
+        // For regexps generated by parser, nested concats are
+        // flattened except when doing so would overflow the 16-bit
+        // limit on the size of a concatenation, so we should never
+        // see more than two here.
+        let mut stk = rt::room!([*mut Self; 4]);
+        let mut d: usize = 0;
+        while Self::op(re) as i32 == kRegexpConcat as i32 {
+            if d < size_of::<[i8; 4]>() {
+                let v_1 = d;
+                d = v_1.wrapping_add(1);
+                *(&raw mut stk as *mut *mut Self).add(v_1) = re;
+            }
+            re = *Self::sub(re).add(0);
+        }
+        // Remove leading string from re.
+        if Self::op(re) as i32 == kRegexpLiteral as i32 {
+            *(*re).rune_() = 0;
+            (*re).op_ = kRegexpEmptyMatch as u8;
+        } else if Self::op(re) as i32 == kRegexpLiteralString as i32 {
+            if n >= *(*re).nrunes_() {
+                let p_2 = *(*re).runes_();
+                if !p_2.is_null() {
+                    rt::operator_delete(p_2 as *mut rt::c_void);
+                }
+                *(*re).runes_() = std::ptr::null_mut::<i32>();
+                *(*re).nrunes_() = 0;
+                (*re).op_ = kRegexpEmptyMatch as u8;
+            } else if n == (*(*re).nrunes_()).wrapping_sub(1) {
+                let rune = *(*(*re).runes_()).offset((*(*re).nrunes_()).wrapping_sub(1) as isize);
+                let p_3 = *(*re).runes_();
+                if !p_3.is_null() {
+                    rt::operator_delete(p_3 as *mut rt::c_void);
+                }
+                *(*re).runes_() = std::ptr::null_mut::<i32>();
+                *(*re).nrunes_() = 0;
+                *(*re).rune_() = rune;
+                (*re).op_ = kRegexpLiteral as u8;
+            } else {
+                let p_4 = (*re).nrunes_();
+                *p_4 = (*p_4).wrapping_sub(n);
+                rt::memmove(
+                    *(*re).runes_() as *mut rt::c_void,
+                    (*(*re).runes_()).offset(n as isize) as *const rt::c_void,
+                    (*(*re).nrunes_() as usize).wrapping_mul(size_of::<i32>()),
+                );
+            }
+        }
+        // If re is now empty, concatenations might simplify too.
+        while d > 0 {
+            d = d.wrapping_sub(1);
+            re = *(&raw mut stk as *mut *mut Self).add(d);
+            let sub = Self::sub(re);
+            if Self::op(*sub.add(0)) as i32 == kRegexpEmptyMatch as i32 {
+                Self::Decref(*sub.add(0));
+                *sub.add(0) = std::ptr::null_mut::<Self>();
+                // Delete first element of concat.
+                match Self::nsub(re) {
+                    0 | 1 => {
+                        {
+                            rt::temp!(t_5, LogMessage);
+                            ctor_i8_ptr_i32_LogSeverity(
+                                t_5.p(),
+                                c"../../third_party/re2/src/re2/parse.cc".as_ptr(),
+                                870,
+                                kLogDebugFatal,
+                            );
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
+                                LogMessage::op_shl_11(
+                                    LogMessage::InternalStream(t_5.live()),
+                                    c"Concat of ".as_ptr() as *const [i8; 11],
+                                ),
+                                Self::nsub(re),
+                            ));
+                        }
+                        (*re).submany_ = std::ptr::null_mut::<*mut Self>();
+                        (*re).op_ = kRegexpEmptyMatch as u8;
+                    }
+                    2 => {
+                        // Replace re with sub[1].
+                        let old = *sub.add(1);
+                        *sub.add(1) = std::ptr::null_mut::<Self>();
+                        Self::Swap(re, old);
+                        Self::Decref(old);
+                    }
+                    _ => {
+                        // Slide down.
+                        (*re).nsub_ = (*re).nsub_.wrapping_sub(1);
+                        rt::memmove(
+                            sub as *mut rt::c_void,
+                            sub.add(1) as *const rt::c_void,
+                            ((*re).nsub_ as usize).wrapping_mul(size_of::<*mut Self>()),
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+// In the context of factoring alternations, a Splice is: a factored prefix or
+// merged character class computed by one iteration of one round of factoring;
+// the span of subexpressions of the alternation to be "spliced" (i.e. removed
+// and replaced); and, for a factored prefix, the number of suffixes after any
+// factoring that might have subsequently been performed on them. For a merged
+// character class, there are no suffixes, of course, so the field is ignored.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Splice {
+    pub prefix: *mut Regexp,
+    pub sub: *mut *mut Regexp,
+    pub nsub: i32,
+    pub nsuffix: i32,
+}
+
+impl Splice {
+    #[inline]
+    pub unsafe fn new(prefix: *mut Regexp, sub: *mut *mut Regexp, nsub: i32) -> Self {
+        Self { prefix, sub, nsub, nsuffix: -1 }
+    }
+}
+
+// Named so because it is used to implement an explicit stack, a Frame is: the
+// span of subexpressions of the alternation to be factored; the current round
+// of factoring; any Splices computed; and, for a factored prefix, an iterator
+// to the next Splice to be factored (i.e. in another Frame) because suffixes.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Frame {
+    pub sub: *mut *mut Regexp,
+    pub nsub: i32,
+    pub round: i32,
+    pub splices: vector_Splice,
+    pub spliceidx: i32,
+}
+
+impl Frame {
+    #[inline]
+    pub unsafe fn new(p1: *mut Self) -> Self {
+        Self {
+            sub: (*p1).sub,
+            nsub: (*p1).nsub,
+            round: (*p1).round,
+            splices: vector_Splice::new_vector_Splice_ref(&raw mut (*p1).splices),
+            spliceidx: (*p1).spliceidx,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { vector_Splice::dtor(&raw mut (*this).splices); }
+
+    #[inline]
+    pub unsafe fn new_Regexp_ptr_ptr(sub: *mut *mut Regexp, nsub: i32) -> Self {
+        Self { sub, nsub, round: 0, splices: vector_Splice::new(), spliceidx: 0 }
+    }
+}
+
+// Bundled into a class for friend access to Regexp without needing to declare
+// (or define) Splice in regexp.h.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FactorAlternationImpl {
+    pub _empty: u8,
+}
+
+impl Regexp {
+    // Factors common prefixes from alternation.
+    // For example,
+    //     ABC|ABD|AEF|BCX|BCY
+    // simplifies to
+    //     A(B(C|D)|EF)|BC(X|Y)
+    // and thence to
+    //     A(B[CD]|EF)|BC[XY]
+    //
+    // Rewrites sub to contain simplified list to alternate and returns
+    // the new length of sub.  Adjusts reference counts accordingly
+    // (incoming sub[i] decremented, outgoing sub[i] incremented).
+    pub unsafe fn FactorAlternation(mut sub: *mut *mut Self, mut nsub: i32, flags: Regexp_ParseFlags) -> i32 {
+        let mut stk = vector_Frame::new();
+        let _stk = rt::guard(&raw mut stk);
+        vector_Frame::emplace_back_Regexp_ptr_ptr_ref_i32_ref(&raw mut stk, &raw mut sub, &raw mut nsub);
+        loop {
+            let mut sub: *mut *mut *mut Self = &raw mut (*vector_Frame::back(&raw mut stk)).sub;
+            let mut nsub: *mut i32 = &raw mut (*vector_Frame::back(&raw mut stk)).nsub;
+            let round: *mut i32 = &raw mut (*vector_Frame::back(&raw mut stk)).round;
+            let splices: *mut vector_Splice = &raw mut (*vector_Frame::back(&raw mut stk)).splices;
+            let spliceidx: *mut i32 = &raw mut (*vector_Frame::back(&raw mut stk)).spliceidx;
+            if vector_Splice::empty(splices) {
+                // Advance to the next round of factoring. Note that this covers
+                // the initialised state: when splices is empty and round is 0.
+                *round = (*round).wrapping_add(1);
+            } else if *spliceidx < vector_Splice::size(splices) as i32 {
+                // We have at least one more Splice to factor. Recurse logically.
+                vector_Frame::emplace_back_Regexp_ptr_ptr_ref_i32_ref(
+                    &raw mut stk,
+                    &raw mut (*vector_Splice::op_index(splices, *spliceidx as usize)).sub,
+                    &raw mut (*vector_Splice::op_index(splices, *spliceidx as usize)).nsub,
+                );
+                continue;
+            } else {
+                // We have no more Splices to factor. Apply them.
+                let mut iter = vector_Splice::begin(splices);
+                let mut out: i32 = 0;
+                let mut i: i32 = 0;
+                while i < *nsub {
+                    // Copy until we reach where the next Splice begins.
+                    while (*sub).offset(i as isize) < (*iter.op_arrow()).sub {
+                        *(*sub).offset({
+                            let v_1 = out;
+                            out = v_1.wrapping_add(1);
+                            v_1
+                        } as isize) = *(*sub).offset(i as isize);
+                        i = i.wrapping_add(1);
+                    }
+                    match *round {
+                        1 | 2 => {
+                            // Assemble the Splice prefix and the suffixes.
+                            let mut re = rt::room!([*mut Self; 2]);
+                            re[0] = (*iter.op_arrow()).prefix;
+                            re[1] = Self::AlternateNoFactor((*iter.op_arrow()).sub, (*iter.op_arrow()).nsuffix, flags);
+                            *(*sub).offset({
+                                let v_2 = out;
+                                out = v_2.wrapping_add(1);
+                                v_2
+                            } as isize) = Self::Concat(&raw mut re as *mut *mut Self, 2, flags);
+                            i = i.wrapping_add((*iter.op_arrow()).nsub);
+                        }
+                        3 => {
+                            // Just use the Splice prefix.
+                            *(*sub).offset({
+                                let v_3 = out;
+                                out = v_3.wrapping_add(1);
+                                v_3
+                            } as isize) = (*iter.op_arrow()).prefix;
+                            i = i.wrapping_add((*iter.op_arrow()).nsub);
+                        }
+                        _ => {
+                            rt::temp!(t_4, LogMessage);
+                            ctor_i8_ptr_i32_LogSeverity(
+                                t_4.p(),
+                                c"../../third_party/re2/src/re2/parse.cc".as_ptr(),
+                                1000,
+                                kLogDebugFatal,
+                            );
+                            rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
+                                LogMessage::op_shl_16(
+                                    LogMessage::InternalStream(t_4.live()),
+                                    c"unknown round: ".as_ptr() as *const [i8; 16],
+                                ),
+                                *round,
+                            ));
+                        }
+                    }
+                    // If we are done, copy until the end of sub.
+                    let p_5 = __wrap_iter_Splice_ptr::op_inc(&raw mut iter) as *const __wrap_iter_Splice_ptr;
+                    let a_6 = vector_Splice::end(splices);
+                    if op_eq___wrap_iter_Splice_ptr_ref(*p_5, a_6) {
+                        while i < *nsub {
+                            *(*sub).offset({
+                                let v_7 = out;
+                                out = v_7.wrapping_add(1);
+                                v_7
+                            } as isize) = *(*sub).offset(i as isize);
+                            i = i.wrapping_add(1);
+                        }
+                    }
+                }
+                vector_Splice::clear(splices);
+                *nsub = out;
+                // Advance to the next round of factoring.
+                *round = (*round).wrapping_add(1);
+            }
+            match *round {
+                1 => {
+                    FactorAlternationImpl::Round1(*sub, *nsub, flags, splices);
+                }
+                2 => {
+                    FactorAlternationImpl::Round2(*sub, *nsub, flags, splices);
+                }
+                3 => {
+                    FactorAlternationImpl::Round3(*sub, *nsub, flags, splices);
+                }
+                4 => {
+                    if vector_Frame::size(&raw const stk) == 1 {
+                        // We are at the top of the stack. Just return.
+                        return *nsub;
+                    } else {
+                        // Pop the stack and set the number of suffixes.
+                        // (Note that references will be invalidated!)
+                        let nsuffix = *nsub;
+                        vector_Frame::pop_back(&raw mut stk);
+                        (*vector_Splice::op_index(
+                            &raw mut (*vector_Frame::back(&raw mut stk)).splices,
+                            (*vector_Frame::back(&raw mut stk)).spliceidx as usize,
+                        ))
+                        .nsuffix = nsuffix;
+                        let p_8 = &raw mut (*vector_Frame::back(&raw mut stk)).spliceidx;
+                        *p_8 = (*p_8).wrapping_add(1);
+                        continue;
+                    }
+                }
+                _ => {
+                    rt::temp!(t_9, LogMessage);
+                    ctor_i8_ptr_i32_LogSeverity(
+                        t_9.p(),
+                        c"../../third_party/re2/src/re2/parse.cc".as_ptr(),
+                        1039,
+                        kLogDebugFatal,
+                    );
+                    rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
+                        LogMessage::op_shl_16(
+                            LogMessage::InternalStream(t_9.live()),
+                            c"unknown round: ".as_ptr() as *const [i8; 16],
+                        ),
+                        *round,
+                    ));
+                }
+            }
+            // Set spliceidx depending on whether we have Splices to factor.
+            if vector_Splice::empty(splices) || *round == 3 {
+                *spliceidx = vector_Splice::size(splices) as i32;
+            } else {
+                *spliceidx = 0;
+            }
+        }
+    }
+}
+
+impl FactorAlternationImpl {
+    pub unsafe fn Round1(sub: *mut *mut Regexp, nsub: i32, flags: Regexp_ParseFlags, splices: *mut vector_Splice) {
+        // Round 1: Factor out common literal prefixes.
+        let mut start: i32 = 0;
+        let mut rune: *mut i32 = std::ptr::null_mut::<i32>();
+        let mut nrune: i32 = 0;
+        let mut runeflags: Regexp_ParseFlags = Regexp::NoParseFlags;
+        let mut i: i32 = 0;
+        while i <= nsub {
+            'next: {
+                // Invariant: sub[start:i] consists of regexps that all
+                // begin with rune[0:nrune].
+                let mut rune_i: *mut i32 = std::ptr::null_mut::<i32>();
+                let mut nrune_i: i32 = 0;
+                let mut runeflags_i: Regexp_ParseFlags = Regexp::NoParseFlags;
+                if i < nsub {
+                    rune_i = Regexp::LeadingString(*sub.offset(i as isize), &raw mut nrune_i, &raw mut runeflags_i);
+                    if runeflags_i as i32 == runeflags as i32 {
+                        let mut same: i32 = 0;
+                        while same < nrune
+                            && same < nrune_i
+                            && *rune.offset(same as isize) == *rune_i.offset(same as isize)
+                        {
+                            same = same.wrapping_add(1);
+                        }
+                        if same > 0 {
+                            // Matches at least one rune in current range.  Keep going around.
+                            nrune = same;
+                            break 'next;
+                        }
+                    }
+                }
+                // Found end of a run with common leading literal string:
+                // sub[start:i] all begin with rune[0:nrune],
+                // but sub[i] does not even begin with rune[0].
+                if i != start {
+                    if i != start.wrapping_add(1) {
+                        let mut prefix = Regexp::LiteralString(rune, nrune, runeflags);
+                        for j in start..i {
+                            Regexp::RemoveLeadingString(*sub.offset(j as isize), nrune);
+                        }
+                        vector_Splice::emplace_back_Regexp_ptr_ref_f786(
+                            splices,
+                            &raw mut prefix,
+                            &mut sub.offset(start as isize),
+                            &mut i.wrapping_sub(start),
+                        );
+                    }
+                }
+                // Prepare for next iteration (if there is one).
+                if i < nsub {
+                    start = i;
+                    rune = rune_i;
+                    nrune = nrune_i;
+                    runeflags = runeflags_i;
+                }
+            }
+            i = i.wrapping_add(1);
+        }
+    }
+
+    pub unsafe fn Round2(sub: *mut *mut Regexp, nsub: i32, flags: Regexp_ParseFlags, splices: *mut vector_Splice) {
+        // Round 2: Factor out common simple prefixes,
+        // just the first piece of each concatenation.
+        // This will be good enough a lot of the time.
+        //
+        // Complex subexpressions (e.g. involving quantifiers)
+        // are not safe to factor because that collapses their
+        // distinct paths through the automaton, which affects
+        // correctness in some cases.
+        let mut start: i32 = 0;
+        let mut first: *mut Regexp = std::ptr::null_mut::<Regexp>();
+        let mut i: i32 = 0;
+        while i <= nsub {
+            'next: {
+                // Invariant: sub[start:i] consists of regexps that all
+                // begin with first.
+                let mut first_i: *mut Regexp = std::ptr::null_mut::<Regexp>();
+                if i < nsub {
+                    first_i = Regexp::LeadingRegexp(*sub.offset(i as isize));
+                    if !first.is_null()
+                        && (Regexp::op(first) as i32 == kRegexpBeginLine as i32
+                            || Regexp::op(first) as i32 == kRegexpEndLine as i32
+                            || Regexp::op(first) as i32 == kRegexpWordBoundary as i32
+                            || Regexp::op(first) as i32 == kRegexpNoWordBoundary as i32
+                            || Regexp::op(first) as i32 == kRegexpBeginText as i32
+                            || Regexp::op(first) as i32 == kRegexpEndText as i32
+                            || Regexp::op(first) as i32 == kRegexpCharClass as i32
+                            || Regexp::op(first) as i32 == kRegexpAnyChar as i32
+                            || Regexp::op(first) as i32 == kRegexpAnyByte as i32
+                            || (Regexp::op(first) as i32 == kRegexpRepeat as i32
+                                && Regexp::min(first) == Regexp::max(first)
+                                && (Regexp::op(*Regexp::sub(first).add(0)) as i32 == kRegexpLiteral as i32
+                                    || Regexp::op(*Regexp::sub(first).add(0)) as i32 == kRegexpCharClass as i32
+                                    || Regexp::op(*Regexp::sub(first).add(0)) as i32 == kRegexpAnyChar as i32
+                                    || Regexp::op(*Regexp::sub(first).add(0)) as i32 == kRegexpAnyByte as i32)))
+                        && Regexp::Equal(first, first_i)
+                    {
+                        break 'next;
+                    }
+                }
+                // Found end of a run with common leading regexp:
+                // sub[start:i] all begin with first,
+                // but sub[i] does not.
+                if i != start {
+                    if i != start.wrapping_add(1) {
+                        let mut prefix = Regexp::Incref(first);
+                        for j in start..i {
+                            *sub.offset(j as isize) = Regexp::RemoveLeadingRegexp(*sub.offset(j as isize));
+                        }
+                        vector_Splice::emplace_back_Regexp_ptr_ref_f786(
+                            splices,
+                            &raw mut prefix,
+                            &mut sub.offset(start as isize),
+                            &mut i.wrapping_sub(start),
+                        );
+                    }
+                }
+                // Prepare for next iteration (if there is one).
+                if i < nsub {
+                    start = i;
+                    first = first_i;
+                }
+            }
+            i = i.wrapping_add(1);
+        }
+    }
+
+    pub unsafe fn Round3(sub: *mut *mut Regexp, nsub: i32, flags: Regexp_ParseFlags, splices: *mut vector_Splice) {
+        // Round 3: Merge runs of literals and/or character classes.
+        let mut start: i32 = 0;
+        let mut first: *mut Regexp = std::ptr::null_mut::<Regexp>();
+        let mut i: i32 = 0;
+        while i <= nsub {
+            'next: {
+                // Invariant: sub[start:i] consists of regexps that all
+                // are either literals (i.e. runes) or character classes.
+                let mut first_i: *mut Regexp = std::ptr::null_mut::<Regexp>();
+                if i < nsub {
+                    first_i = *sub.offset(i as isize);
+                    if !first.is_null()
+                        && (Regexp::op(first) as i32 == kRegexpLiteral as i32
+                            || Regexp::op(first) as i32 == kRegexpCharClass as i32)
+                        && (Regexp::op(first_i) as i32 == kRegexpLiteral as i32
+                            || Regexp::op(first_i) as i32 == kRegexpCharClass as i32)
+                    {
+                        break 'next;
+                    }
+                }
+                // Found end of a run of Literal/CharClass:
+                // sub[start:i] all are either one or the other,
+                // but sub[i] is not.
+                if i != start {
+                    if i != start.wrapping_add(1) {
+                        let mut ccb = rt::room!(CharClassBuilder);
+                        CharClassBuilder::ctor(&raw mut ccb);
+                        let _ccb = rt::guard(&raw mut ccb);
+                        for j in start..i {
+                            let mut re = *sub.offset(j as isize);
+                            if Regexp::op(re) as i32 == kRegexpCharClass as i32 {
+                                let cc = Regexp::cc(re);
+                                let mut it = CharClass::begin(cc);
+                                while it != CharClass::end(cc) {
+                                    CharClassBuilder::AddRangeFlags(
+                                        &raw mut ccb,
+                                        (*it).lo,
+                                        (*it).hi,
+                                        Regexp::parse_flags(re),
+                                    );
+                                    it = it.add(1);
+                                }
+                            } else if Regexp::op(re) as i32 == kRegexpLiteral as i32 {
+                                if op_and(Regexp::parse_flags(re), Regexp::FoldCase) != 0 {
+                                    // AddFoldedRange() can terminate prematurely if the character class
+                                    // already contains the rune. For example, if it contains 'a' and we
+                                    // want to add folded 'a', it sees 'a' and stops without adding 'A'.
+                                    // To avoid that, we use an empty character class and then merge it.
+                                    let mut tmp = rt::room!(CharClassBuilder);
+                                    CharClassBuilder::ctor(&raw mut tmp);
+                                    let _tmp = rt::guard(&raw mut tmp);
+                                    CharClassBuilder::AddRangeFlags(
+                                        &raw mut tmp,
+                                        Regexp::rune(re),
+                                        Regexp::rune(re),
+                                        Regexp::parse_flags(re),
+                                    );
+                                    CharClassBuilder::AddCharClass(&raw mut ccb, &raw mut tmp);
+                                } else {
+                                    CharClassBuilder::AddRangeFlags(
+                                        &raw mut ccb,
+                                        Regexp::rune(re),
+                                        Regexp::rune(re),
+                                        Regexp::parse_flags(re),
+                                    );
+                                }
+                            } else {
+                                {
+                                    rt::temp!(t_1, LogMessage);
+                                    rt::temp!(t_2, string);
+                                    ctor_i8_ptr_i32_LogSeverity(
+                                        t_1.p(),
+                                        c"../../third_party/re2/src/re2/parse.cc".as_ptr(),
+                                        1216,
+                                        kLogDebugFatal,
+                                    );
+                                    rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
+                                        LogMessage::op_shl_2(
+                                            LogMessage::op_shl_RegexpOp(
+                                                LogMessage::op_shl_21(
+                                                    LogMessage::InternalStream(t_1.live()),
+                                                    c"RE2: unexpected op: ".as_ptr() as *const [i8; 21],
+                                                ),
+                                                &Regexp::op(re),
+                                            ),
+                                            c" ".as_ptr() as *const [i8; 2],
+                                        ),
+                                        {
+                                            Regexp::ToString(t_2.p(), re);
+                                            t_2.live()
+                                        },
+                                    ));
+                                }
+                            }
+                            Regexp::Decref(re);
+                        }
+                        let mut re = Regexp::NewCharClass(
+                            CharClassBuilder::GetCharClass(&raw mut ccb),
+                            op_and(flags, op_not(Regexp::FoldCase)),
+                        );
+                        vector_Splice::emplace_back_Regexp_ptr_ref_f786(
+                            splices,
+                            &raw mut re,
+                            &mut sub.offset(start as isize),
+                            &mut i.wrapping_sub(start),
+                        );
+                    }
+                }
+                // Prepare for next iteration (if there is one).
+                if i < nsub {
+                    start = i;
+                    first = first_i;
+                }
+            }
+            i = i.wrapping_add(1);
+        }
+    }
+}
+
+impl Regexp_ParseState {
+    // Collapse the regexps on top of the stack, down to the
+    // first marker, into a new op node (op == kRegexpAlternate
+    // or op == kRegexpConcat).
+    pub unsafe fn DoCollapse(this: *mut Self, op: RegexpOp) {
+        // Scan backward to marker, counting children of composite.
+        let mut n: i32 = 0;
+        let mut next: *mut Regexp = std::ptr::null_mut::<Regexp>();
+        let mut sub: *mut Regexp = (*this).stacktop_;
+        while !sub.is_null() && !Self::IsMarker(this, Regexp::op(sub)) {
+            next = (*sub).down_;
+            if (*sub).op_ as i32 == op as i32 {
+                n = n.wrapping_add((*sub).nsub_ as i32);
+            } else {
+                n = n.wrapping_add(1);
+            }
+            sub = next;
+        }
+        // If there's just one child, leave it alone.
+        // (Concat of one thing is that one thing; alternate of one thing is same.)
+        if !(*this).stacktop_.is_null() && (*(*this).stacktop_).down_ == next {
+            return;
+        }
+        // Construct op (alternation or concatenation), flattening op of op.
+        let mut subs = PODArray_Regexp_ptr::new_i32(n);
+        let _subs = rt::guard(&raw mut subs);
+        next = std::ptr::null_mut::<Regexp>();
+        let mut i = n;
+        sub = (*this).stacktop_;
+        while !sub.is_null() && !Self::IsMarker(this, Regexp::op(sub)) {
+            next = (*sub).down_;
+            if (*sub).op_ as i32 == op as i32 {
+                let sub_subs = Regexp::sub(sub);
+                let mut k: i32 = ((*sub).nsub_ as i32).wrapping_sub(1);
+                while k >= 0 {
+                    *subs.op_index({
+                        i = i.wrapping_sub(1);
+                        i
+                    }) = Regexp::Incref(*sub_subs.offset(k as isize));
+                    k = k.wrapping_sub(1);
+                }
+                Regexp::Decref(sub);
+            } else {
+                *subs.op_index({
+                    i = i.wrapping_sub(1);
+                    i
+                }) = Self::FinishRegexp(this, sub);
+            }
+            sub = next;
+        }
+        let re = Regexp::ConcatOrAlternate(op, subs.data(), n, (*this).flags_, true);
+        (*re).simple_ = Regexp::ComputeSimple(re) as u8;
+        (*re).down_ = next;
+        (*this).stacktop_ = re;
+    }
+
+    // Finishes the current concatenation,
+    // collapsing it into a single regexp on the stack.
+    pub unsafe fn DoConcatenation(this: *mut Self) {
+        let r1 = (*this).stacktop_;
+        if r1.is_null() || Self::IsMarker(this, Regexp::op(r1)) {
+            // empty concatenation is special case
+            let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+            Regexp::ctor(re, kRegexpEmptyMatch, (*this).flags_);
+            Self::PushRegexp(this, re);
+        }
+        Self::DoCollapse(this, kRegexpConcat);
+    }
+
+    // Finishes the current alternation,
+    // collapsing it to a single regexp on the stack.
+    pub unsafe fn DoAlternation(this: *mut Self) {
+        Self::DoVerticalBar(this);
+        // Now stack top is kVerticalBar.
+        let r1 = (*this).stacktop_;
+        (*this).stacktop_ = (*r1).down_;
+        Regexp::Decref(r1);
+        Self::DoCollapse(this, kRegexpAlternate);
+    }
+
+    // Incremental conversion of concatenated literals into strings.
+    // If top two elements on stack are both literal or string,
+    // collapse into single string.
+    // Don't walk down the stack -- the parser calls this frequently
+    // enough that below the bottom two is known to be collapsed.
+    // Only called when another regexp is about to be pushed
+    // on the stack, so that the topmost literal is not being considered.
+    // (Otherwise ab* would turn into (ab)*.)
+    // If r >= 0, consider pushing a literal r on the stack.
+    // Return whether that happened.
+    pub unsafe fn MaybeConcatString(this: *mut Self, r: i32, flags: Regexp_ParseFlags) -> bool {
+        let mut re2 = std::ptr::null_mut::<Regexp>();
+        let re1: *mut Regexp = (*this).stacktop_;
+        if re1.is_null()
+            || ({
+                re2 = (*re1).down_;
+                re2
+            })
+            .is_null()
+        {
+            return false;
+        }
+        if (*re1).op_ as i32 != kRegexpLiteral as i32 && (*re1).op_ as i32 != kRegexpLiteralString as i32 {
+            return false;
+        }
+        if (*re2).op_ as i32 != kRegexpLiteral as i32 && (*re2).op_ as i32 != kRegexpLiteralString as i32 {
+            return false;
+        }
+        if ((*re1).parse_flags_ as i32 & Regexp::FoldCase as i32)
+            != ((*re2).parse_flags_ as i32 & Regexp::FoldCase as i32)
+        {
+            return false;
+        }
+        if (*re2).op_ as i32 == kRegexpLiteral as i32 {
+            // convert into string
+            let rune = *(*re2).rune_();
+            (*re2).op_ = kRegexpLiteralString as u8;
+            *(*re2).nrunes_() = 0;
+            *(*re2).runes_() = std::ptr::null_mut::<i32>();
+            Regexp::AddRuneToString(re2, rune);
+        }
+        // push re1 into re2.
+        if (*re1).op_ as i32 == kRegexpLiteral as i32 {
+            Regexp::AddRuneToString(re2, *(*re1).rune_());
+        } else {
+            let mut i: i32 = 0;
+            while i < *(*re1).nrunes_() {
+                Regexp::AddRuneToString(re2, *(*(*re1).runes_()).offset(i as isize));
+                i = i.wrapping_add(1);
+            }
+            *(*re1).nrunes_() = 0;
+            let p_1 = *(*re1).runes_();
+            if !p_1.is_null() {
+                rt::operator_delete(p_1 as *mut rt::c_void);
+            }
+            *(*re1).runes_() = std::ptr::null_mut::<i32>();
+        }
+        // reuse re1 if possible
+        if r >= 0 {
+            (*re1).op_ = kRegexpLiteral as u8;
+            *(*re1).rune_() = r;
+            (*re1).parse_flags_ = flags as u16;
+            return true;
+        }
+        (*this).stacktop_ = re2;
+        Regexp::Decref(re1);
+        false
+    }
+}
+
+// Parses a decimal integer, storing it in *np.
+// Sets *s to span the remainder of the string.
+pub unsafe fn ParseInteger(s: *mut string_view, np: *mut i32) -> bool {
+    if (*s).__Cr_empty_const_13357() || !ascii_isdigit(*(*s).__Cr_op_index_usize_const_fff00(0) as u8 & 0xFF) {
+        return false;
+    }
+    // Disallow leading zeros.
+    if (*s).__Cr_size_const_ed89c() >= 2
+        && *(*s).__Cr_op_index_usize_const_fff00(0) as u8 == b'0'
+        && ascii_isdigit(*(*s).__Cr_op_index_usize_const_fff00(1) as u8 & 0xFF)
+    {
+        return false;
+    }
+    let mut n: i32 = 0;
+    let mut c: i32 = 0;
+    while !(*s).__Cr_empty_const_13357()
+        && ascii_isdigit({
+            c = *(*s).__Cr_op_index_usize_const_fff00(0) as i32 & 0xFF;
+            c
+        } as u8)
+    {
+        // Avoid overflow.
+        if n >= 100000000 {
+            return false;
+        }
+        n = n.wrapping_mul(10).wrapping_add(c).wrapping_sub(b'0' as i32);
+        string_view::__Cr_remove_prefix_usize_12681(s, 1);
+    }
+    *np = n;
+    true
+}
+
+// Parses a repetition suffix like {1,2} or {2} or {2,}.
+// Sets *s to span the remainder of the string on success.
+// Sets *lo and *hi to the given range.
+// In the case of {2,}, the high number is unbounded;
+// sets *hi to -1 to signify this.
+// {,2} is NOT a valid suffix.
+// The Maybe in the name signifies that the regexp parse
+// doesn't fail even if ParseRepetition does, so the string_view
+// s must NOT be edited unless MaybeParseRepetition returns true.
+pub unsafe fn MaybeParseRepetition(sp: *mut string_view, lo: *mut i32, hi: *mut i32) -> bool {
+    let mut s = *sp;
+    if s.__Cr_empty_const_13357() || *s.__Cr_op_index_usize_const_fff00(0) as u8 != b'{' {
+        return false;
+    }
+    string_view::__Cr_remove_prefix_usize_12681(&raw mut s, 1);
+    if !ParseInteger(&raw mut s, lo) {
+        return false;
+    }
+    if s.__Cr_empty_const_13357() {
+        return false;
+    }
+    if *s.__Cr_op_index_usize_const_fff00(0) as u8 == b',' {
+        string_view::__Cr_remove_prefix_usize_12681(&raw mut s, 1);
+        if s.__Cr_empty_const_13357() {
+            return false;
+        }
+        if *s.__Cr_op_index_usize_const_fff00(0) as u8 == b'}' {
+            // {2,} means at least 2
+            *hi = -1;
+        } else {
+            // {2,4} means 2, 3, or 4.
+            if !ParseInteger(&raw mut s, hi) {
+                return false;
+            }
+        }
+    } else {
+        // {2} means exactly two
+        *hi = *lo;
+    }
+    if s.__Cr_empty_const_13357() || *s.__Cr_op_index_usize_const_fff00(0) as u8 != b'}' {
+        return false;
+    }
+    string_view::__Cr_remove_prefix_usize_12681(&raw mut s, 1);
+    *sp = s;
+    true
+}
+
+// Removes the next Rune from the string_view and stores it in *r.
+// Returns number of bytes removed from sp.
+// Behaves as though there is a terminating NUL at the end of sp.
+// Argument order is backwards from usual Google style
+// but consistent with chartorune.
+pub unsafe fn StringViewToRune(r: *mut i32, sp: *mut string_view, status: *mut RegexpStatus) -> i32 {
+    // fullrune() takes int, not size_t. However, it just looks
+    // at the leading byte and treats any length >= 4 the same.
+    if fullrune((*sp).__Cr_data_const_6cc5d(), (*sp).__Cr_size_const_ed89c().min(4) as i32) != 0 {
+        let mut n = chartorune(r, (*sp).__Cr_data_const_6cc5d());
+        // Some copies of chartorune have a bug that accepts
+        // encodings of values in (10FFFF, 1FFFFF] as valid.
+        // Those values break the character class algorithm,
+        // which assumes Runemax is the largest rune.
+        if *r > Runemax as i32 {
+            n = 1;
+            *r = Runeerror as i32;
+        }
+        if !(n == 1 && *r == Runeerror as i32) {
+            string_view::__Cr_remove_prefix_usize_12681(sp, n as usize);
+            return n;
+        }
+    }
+    if !status.is_null() {
+        RegexpStatus::set_code(status, kRegexpBadUTF8);
+        RegexpStatus::set_error_arg(status, string_view::__Cr_new_41bb1());
+    }
+    -1
+}
+
+// Returns whether name is valid UTF-8.
+// If not, sets status to kRegexpBadUTF8.
+pub unsafe fn IsValidUTF8(s: string_view, status: *mut RegexpStatus) -> bool {
+    let mut t = s;
+    let mut r: i32 = 0;
+    while !t.__Cr_empty_const_13357() {
+        if StringViewToRune(&raw mut r, &raw mut t, status) < 0 {
+            return false;
+        }
+    }
+    true
+}
+
+// Is c a hex digit?
+pub unsafe fn IsHex(c: i32) -> i32 {
+    ((b'0' as i32 <= c && c <= b'9' as i32)
+        || (b'A' as i32 <= c && c <= b'F' as i32)
+        || (b'a' as i32 <= c && c <= b'f' as i32)) as i32
+}
+
+// Convert hex digit to value.
+pub unsafe fn UnHex(c: i32) -> i32 {
+    if b'0' as i32 <= c && c <= b'9' as i32 {
+        return c.wrapping_sub(b'0' as i32);
+    }
+    if b'A' as i32 <= c && c <= b'F' as i32 {
+        return c.wrapping_sub(b'A' as i32).wrapping_add(10);
+    }
+    if b'a' as i32 <= c && c <= b'f' as i32 {
+        return c.wrapping_sub(b'a' as i32).wrapping_add(10);
+    }
+    {
+        rt::temp!(t_1, LogMessage);
+        ctor_i8_ptr_i32_LogSeverity(t_1.p(), c"../../third_party/re2/src/re2/parse.cc".as_ptr(), 1478, kLogDebugFatal);
+        rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_i32(
+            LogMessage::op_shl_15(
+                LogMessage::InternalStream(t_1.live()),
+                c"Bad hex digit ".as_ptr() as *const [i8; 15],
+            ),
+            c,
+        ));
+    }
+    0
+}
+
+// Parse an escape sequence (e.g., \n, \{).
+// Sets *s to span the remainder of the string.
+// Sets *rp to the named character.
+pub unsafe fn ParseEscape(s: *mut string_view, rp: *mut i32, status: *mut RegexpStatus, rune_max: i32) -> bool {
+    let begin: *const i8 = (*s).__Cr_data_const_6cc5d();
+    if (*s).__Cr_empty_const_13357() || *(*s).__Cr_op_index_usize_const_fff00(0) != 92 {
+        // Should not happen - caller always checks.
+        RegexpStatus::set_code(status, kRegexpInternalError);
+        RegexpStatus::set_error_arg(status, string_view::__Cr_new_41bb1());
+        return false;
+    }
+    if (*s).__Cr_size_const_ed89c() == 1 {
+        RegexpStatus::set_code(status, kRegexpTrailingBackslash);
+        RegexpStatus::set_error_arg(status, string_view::__Cr_new_41bb1());
+        return false;
+    }
+    let mut c: i32 = 0;
+    let mut c1: i32 = 0;
+    string_view::__Cr_remove_prefix_usize_12681(s, 1);
+    if StringViewToRune(&raw mut c, s, status) < 0 {
+        return false;
+    }
+    let mut code: i32 = 0;
+    'BadEscape: {
+        let on_1 = c;
+        match on_1 {
+            49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ | 48 /* '0' */ => {
+                if matches!(on_1, 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */) {
+                    // Single non-zero octal digit is a backreference; not supported.
+                    if (*s).__Cr_empty_const_13357() || *(*s).__Cr_op_index_usize_const_fff00(0) < b'0' as i8 || *(*s).__Cr_op_index_usize_const_fff00(0) > b'7' as i8 {
+                        break 'BadEscape;
+                    }
+                }
+                // consume up to three octal digits; already have one.
+                code = c.wrapping_sub(b'0' as i32);
+                if !(*s).__Cr_empty_const_13357() && b'0' as i32 <= {
+                    c = *(*s).__Cr_op_index_usize_const_fff00(0) as i32;
+                    c
+                } && c <= b'7' as i32 {
+                    code = code.wrapping_mul(8).wrapping_add(c).wrapping_sub(b'0' as i32);
+                    string_view::__Cr_remove_prefix_usize_12681(s, 1);
+                    if !(*s).__Cr_empty_const_13357() {
+                        c = *(*s).__Cr_op_index_usize_const_fff00(0) as i32;
+                        if b'0' as i32 <= c && c <= b'7' as i32 {
+                            code = code.wrapping_mul(8).wrapping_add(c).wrapping_sub(b'0' as i32);
+                            string_view::__Cr_remove_prefix_usize_12681(s, 1);
+                        }
+                    }
+                }
+                if code > rune_max {
+                    break 'BadEscape;
+                }
+                *rp = code;
+                return true;
+            }
+            120 /* 'x' */ => {
+                if (*s).__Cr_empty_const_13357() {
+                    break 'BadEscape;
+                }
+                if StringViewToRune(&raw mut c, s, status) < 0 {
+                    return false;
+                }
+                if c == b'{' as i32 {
+                    // Any number of digits in braces.
+                    // Update n as we consume the string, so that
+                    // the whole thing gets shown in the error message.
+                    // Perl accepts any text at all; it ignores all text
+                    // after the first non-hex digit.  We require only hex digits,
+                    // and at least one.
+                    if StringViewToRune(&raw mut c, s, status) < 0 {
+                        return false;
+                    }
+                    let mut nhex: i32 = 0;
+                    code = 0;
+                    while IsHex(c) != 0 {
+                        nhex = nhex.wrapping_add(1);
+                        code = code.wrapping_mul(16).wrapping_add(UnHex(c));
+                        if code > rune_max {
+                            break 'BadEscape;
+                        }
+                        if (*s).__Cr_empty_const_13357() {
+                            break 'BadEscape;
+                        }
+                        if StringViewToRune(&raw mut c, s, status) < 0 {
+                            return false;
+                        }
+                    }
+                    if c != b'}' as i32 || nhex == 0 {
+                        break 'BadEscape;
+                    }
+                    *rp = code;
+                    return true;
+                }
+                // Easy case: two hex digits.
+                if (*s).__Cr_empty_const_13357() {
+                    break 'BadEscape;
+                }
+                if StringViewToRune(&raw mut c1, s, status) < 0 {
+                    return false;
+                }
+                if IsHex(c) == 0 || IsHex(c1) == 0 {
+                    break 'BadEscape;
+                }
+                *rp = UnHex(c).wrapping_mul(16).wrapping_add(UnHex(c1));
+                return true;
+            }
+            110 /* 'n' */ => {
+                *rp = b'\n' as i32;
+                return true;
+            }
+            114 /* 'r' */ => {
+                *rp = 13;
+                return true;
+            }
+            116 /* 't' */ => {
+                *rp = 9;
+                return true;
+            }
+            97 /* 'a' */ => {
+                *rp = 7;
+                return true;
+            }
+            102 /* 'f' */ => {
+                *rp = 12;
+                return true;
+            }
+            118 /* 'v' */ => {
+                *rp = 11;
+                return true;
+            }
+            _ => {
+                if c < Runeself as i32 && !ascii_isalnum(c as u8) {
+                    // Escaped non-word characters are always themselves.
+                    // PCRE is not quite so rigorous: it accepts things like
+                    // \q, but we don't.  We once rejected \_, but too many
+                    // programs and people insist on using it, so allow \_.
+                    *rp = c;
+                    return true;
+                }
+            }
+        }
+    }
+    RegexpStatus::set_code(status, kRegexpBadEscape);
+    RegexpStatus::set_error_arg(
+        status,
+        string_view::new_i8_ptr_usize(begin, rt::ptr_diff((*s).__Cr_data_const_6cc5d(), begin) as usize),
+    );
+    false
+}
+
+impl CharClassBuilder {
+    // Add a range to the character class, but exclude newline if asked.
+    // Also handle case folding.
+    pub unsafe fn AddRangeFlags(this: *mut Self, lo: i32, hi: i32, parse_flags: Regexp_ParseFlags) {
+        // Take out \n if the flags say so.
+        let cutnl: bool = op_and(parse_flags, Regexp::ClassNL) == 0 || op_and(parse_flags, Regexp::NeverNL) != 0;
+        if cutnl && lo <= b'\n' as i32 && b'\n' as i32 <= hi {
+            if lo < b'\n' as i32 {
+                Self::AddRangeFlags(this, lo, b'\n' as i32 - 1, parse_flags);
+            }
+            if hi > b'\n' as i32 {
+                Self::AddRangeFlags(this, b'\n' as i32 + 1, hi, parse_flags);
+            }
+            return;
+        }
+        // If folding case, add fold-equivalent characters too.
+        if op_and(parse_flags, Regexp::FoldCase) != 0 {
+            if op_and(parse_flags, Regexp::Latin1) != 0 {
+                AddFoldedRangeLatin1(this, lo, hi);
+            } else {
+                AddFoldedRange(this, lo, hi, 0);
+            }
+        } else {
+            Self::AddRange(this, lo, hi);
+        }
+    }
+}
+
+// Look for a group with the given name.
+pub unsafe fn LookupGroup(name: string_view, groups: *const UGroup, ngroups: i32) -> *const UGroup {
+    // Simple name lookup.
+    for i in 0..ngroups {
+        if op_eq_i8_char_traits_i8_1(string_view::__Cr_new_i8_ptr_1bb49((*groups.offset(i as isize)).name), name) {
+            return groups.offset(i as isize);
+        }
+    }
+    std::ptr::null::<UGroup>()
+}
+
+// Look for a POSIX group with the given name (e.g., "[:^alpha:]")
+pub unsafe fn LookupPosixGroup(name: string_view) -> *const UGroup {
+    LookupGroup(name, posix_groups.p() as *const UGroup, *num_posix_groups.p())
+}
+
+pub unsafe fn LookupPerlGroup(name: string_view) -> *const UGroup {
+    LookupGroup(name, perl_groups.p() as *const UGroup, *num_perl_groups.p())
+}
+
+// Fake UGroup containing all Runes
+pub static any16: rt::Global<[URange16; 1]> = rt::Global::new([URange16 { lo: 0, hi: 65535 }]);
+
+pub static any32: rt::Global<[URange32; 1]> = rt::Global::new([URange32 { lo: 65536, hi: Runemax as i32 }]);
+
+pub static anygroup: rt::Global<UGroup> = rt::Global::new(UGroup {
+    name: c"Any".as_ptr(),
+    sign: 1,
+    r16: any16.p() as *const URange16,
+    nr16: 1,
+    r32: any32.p() as *const URange32,
+    nr32: 1,
+});
+
+// Look for a Unicode group with the given name (e.g., "Han")
+pub unsafe fn LookupUnicodeGroup(name: string_view) -> *const UGroup {
+    // Special case: "Any" means any.
+    if op_eq_i8_char_traits_i8_1(name, string_view { __data_: c"Any".as_ptr(), __size_: 3 }) {
+        return anygroup.p();
+    }
+    LookupGroup(name, unicode_groups.p() as *const UGroup, *num_unicode_groups.p())
+}
+
+// Add a UGroup or its negation to the character class.
+pub unsafe fn AddUGroup(cc: *mut CharClassBuilder, g: *const UGroup, sign: i32, parse_flags: Regexp_ParseFlags) {
+    if sign == 1 {
+        let mut i: i32 = 0;
+        while i < (*g).nr16 {
+            CharClassBuilder::AddRangeFlags(
+                cc,
+                (*(*g).r16.offset(i as isize)).lo as i32,
+                (*(*g).r16.offset(i as isize)).hi as i32,
+                parse_flags,
+            );
+            i = i.wrapping_add(1);
+        }
+        let mut i: i32 = 0;
+        while i < (*g).nr32 {
+            CharClassBuilder::AddRangeFlags(
+                cc,
+                (*(*g).r32.offset(i as isize)).lo,
+                (*(*g).r32.offset(i as isize)).hi,
+                parse_flags,
+            );
+            i = i.wrapping_add(1);
+        }
+    } else {
+        if op_and(parse_flags, Regexp::FoldCase) != 0 {
+            // Normally adding a case-folded group means
+            // adding all the extra fold-equivalent runes too.
+            // But if we're adding the negation of the group,
+            // we have to exclude all the runes that are fold-equivalent
+            // to what's already missing.  Too hard, so do in two steps.
+            let mut ccb1 = rt::room!(CharClassBuilder);
+            CharClassBuilder::ctor(&raw mut ccb1);
+            let _ccb1 = rt::guard(&raw mut ccb1);
+            AddUGroup(&raw mut ccb1, g, 1, parse_flags);
+            // If the flags say to take out \n, put it in, so that negating will take it out.
+            // Normally AddRangeFlags does this, but we're bypassing AddRangeFlags.
+            let cutnl: bool = op_and(parse_flags, Regexp::ClassNL) == 0 || op_and(parse_flags, Regexp::NeverNL) != 0;
+            if cutnl {
+                CharClassBuilder::AddRange(&raw mut ccb1, b'\n' as i32, b'\n' as i32);
+            }
+            CharClassBuilder::Negate(&raw mut ccb1);
+            CharClassBuilder::AddCharClass(cc, &raw mut ccb1);
+            return;
+        }
+        let mut next: i32 = 0;
+        let mut i: i32 = 0;
+        while i < (*g).nr16 {
+            if next < (*(*g).r16.offset(i as isize)).lo as i32 {
+                CharClassBuilder::AddRangeFlags(
+                    cc,
+                    next,
+                    ((*(*g).r16.offset(i as isize)).lo as i32).wrapping_sub(1),
+                    parse_flags,
+                );
+            }
+            next = ((*(*g).r16.offset(i as isize)).hi as i32).wrapping_add(1);
+            i = i.wrapping_add(1);
+        }
+        let mut i: i32 = 0;
+        while i < (*g).nr32 {
+            if next < (*(*g).r32.offset(i as isize)).lo {
+                CharClassBuilder::AddRangeFlags(
+                    cc,
+                    next,
+                    (*(*g).r32.offset(i as isize)).lo.wrapping_sub(1),
+                    parse_flags,
+                );
+            }
+            next = (*(*g).r32.offset(i as isize)).hi.wrapping_add(1);
+            i = i.wrapping_add(1);
+        }
+        if next <= Runemax as i32 {
+            CharClassBuilder::AddRangeFlags(cc, next, Runemax as i32, parse_flags);
+        }
+    }
+}
+
+// Maybe parse a Perl character class escape sequence.
+// Only recognizes the Perl character classes (\d \s \w \D \S \W),
+// not the Perl empty-string classes (\b \B \A \Z \z).
+// On success, sets *s to span the remainder of the string
+// and returns the corresponding UGroup.
+// The string_view must *NOT* be edited unless the call succeeds.
+pub unsafe fn MaybeParsePerlCCEscape(s: *mut string_view, parse_flags: Regexp_ParseFlags) -> *const UGroup {
+    if op_and(parse_flags, Regexp::PerlClasses) == 0 {
+        return std::ptr::null::<UGroup>();
+    }
+    if (*s).__Cr_size_const_ed89c() < 2 || *(*s).__Cr_op_index_usize_const_fff00(0) != 92 {
+        return std::ptr::null::<UGroup>();
+    }
+    // Could use StringViewToRune, but there aren't
+    // any non-ASCII Perl group names.
+    let name = string_view::new_i8_ptr_usize((*s).__Cr_data_const_6cc5d(), 2);
+    let g = LookupPerlGroup(name);
+    if g.is_null() {
+        return std::ptr::null::<UGroup>();
+    }
+    string_view::__Cr_remove_prefix_usize_12681(s, name.__Cr_size_const_ed89c());
+    g
+}
+
+pub type ParseStatus = u32;
+pub const kParseOk: ParseStatus = 0;
+pub const kParseError: ParseStatus = 1;
+pub const kParseNothing: ParseStatus = 2;
+
+// Maybe parses a Unicode character group like \p{Han} or \P{Han}
+// (the latter is a negated group).
+pub unsafe fn ParseUnicodeGroup(
+    s: *mut string_view,
+    parse_flags: Regexp_ParseFlags,
+    cc: *mut CharClassBuilder,
+    status: *mut RegexpStatus,
+) -> ParseStatus {
+    // Decide whether to parse.
+    if op_and(parse_flags, Regexp::UnicodeGroups) == 0 {
+        return kParseNothing;
+    }
+    if (*s).__Cr_size_const_ed89c() < 2 || *(*s).__Cr_op_index_usize_const_fff00(0) != 92 {
+        return kParseNothing;
+    }
+    let mut c = *(*s).__Cr_op_index_usize_const_fff00(1) as i32;
+    if c != b'p' as i32 && c != b'P' as i32 {
+        return kParseNothing;
+    }
+    // Committed to parse.  Results:
+    let mut sign: i32 = 1;
+    if c == b'P' as i32 {
+        sign = sign.wrapping_neg();
+    }
+    let mut seq = *s;
+    let mut name = string_view::__Cr_new_41bb1();
+    string_view::__Cr_remove_prefix_usize_12681(s, 2);
+    if StringViewToRune(&raw mut c, s, status) == 0 {
+        return kParseError;
+    }
+    if c != b'{' as i32 {
+        // Name is the bit of string we just skipped over for c.
+        let p: *const i8 = seq.__Cr_data_const_6cc5d().add(2);
+        name = string_view::new_i8_ptr_usize(p, rt::ptr_diff((*s).__Cr_data_const_6cc5d(), p) as usize);
+    } else {
+        // Name is in braces. Look for closing }
+        let end: usize = (*s).find(b'}' as i8, 0);
+        if end == usize::MAX {
+            if !IsValidUTF8(seq, status) {
+                return kParseError;
+            }
+            RegexpStatus::set_code(status, kRegexpBadCharRange);
+            RegexpStatus::set_error_arg(status, seq);
+            return kParseError;
+        }
+        name = string_view::new_i8_ptr_usize((*s).__Cr_data_const_6cc5d(), end);
+        string_view::__Cr_remove_prefix_usize_12681(s, end.wrapping_add(1));
+        if !IsValidUTF8(name, status) {
+            return kParseError;
+        }
+    }
+    // Chop seq where s now begins.
+    seq = string_view::new_i8_ptr_usize(
+        seq.__Cr_data_const_6cc5d(),
+        rt::ptr_diff((*s).__Cr_data_const_6cc5d(), seq.__Cr_data_const_6cc5d()) as usize,
+    );
+    if !name.__Cr_empty_const_13357() && *name.__Cr_op_index_usize_const_fff00(0) as u8 == b'^' {
+        sign = sign.wrapping_neg();
+        string_view::__Cr_remove_prefix_usize_12681(&raw mut name, 1);
+    }
+    // Look up the group in the RE2 Unicode data.
+    let g = LookupUnicodeGroup(name);
+    if g.is_null() {
+        RegexpStatus::set_code(status, kRegexpBadCharRange);
+        RegexpStatus::set_error_arg(status, seq);
+        return kParseError;
+    }
+    AddUGroup(cc, g, sign, parse_flags);
+    kParseOk
+}
+
+// Parses a character class name like [:alnum:].
+// Sets *s to span the remainder of the string.
+// Adds the ranges corresponding to the class to ranges.
+pub unsafe fn ParseCCName(
+    s: *mut string_view,
+    parse_flags: Regexp_ParseFlags,
+    cc: *mut CharClassBuilder,
+    status: *mut RegexpStatus,
+) -> ParseStatus {
+    // Check begins with [:
+    let p: *const i8 = (*s).__Cr_data_const_6cc5d();
+    let ep: *const i8 = (*s).__Cr_data_const_6cc5d().add((*s).__Cr_size_const_ed89c());
+    if rt::ptr_diff(ep, p) < 2 || *p.add(0) as u8 != b'[' || *p.add(1) as u8 != b':' {
+        return kParseNothing;
+    }
+    // Look for closing :].
+    let mut q: *const i8 = p.add(2);
+    while q <= ep.sub(2) && (*q as u8 != b':' || *q.add(1) as u8 != b']') {
+        q = q.add(1);
+    }
+    // If no closing :], then ignore.
+    if q > ep.sub(2) {
+        return kParseNothing;
+    }
+    // Got it.  Check that it's valid.
+    q = q.add(2);
+    let name = string_view::new_i8_ptr_usize(p, rt::ptr_diff(q, p) as usize);
+    let g = LookupPosixGroup(name);
+    if g.is_null() {
+        RegexpStatus::set_code(status, kRegexpBadCharRange);
+        RegexpStatus::set_error_arg(status, name);
+        return kParseError;
+    }
+    string_view::__Cr_remove_prefix_usize_12681(s, name.__Cr_size_const_ed89c());
+    AddUGroup(cc, g, (*g).sign, parse_flags);
+    kParseOk
+}
+
+impl Regexp_ParseState {
+    // Parses a character inside a character class.
+    // There are fewer special characters here than in the rest of the regexp.
+    // Sets *s to span the remainder of the string.
+    // Sets *rp to the character.
+    pub unsafe fn ParseCCCharacter(
+        this: *mut Self,
+        s: *mut string_view,
+        rp: *mut i32,
+        whole_class: string_view,
+        status: *mut RegexpStatus,
+    ) -> bool {
+        if (*s).__Cr_empty_const_13357() {
+            RegexpStatus::set_code(status, kRegexpMissingBracket);
+            RegexpStatus::set_error_arg(status, whole_class);
+            return false;
+        }
+        // Allow regular escape sequences even though
+        // many need not be escaped in this context.
+        if *(*s).__Cr_op_index_usize_const_fff00(0) == 92 {
+            return ParseEscape(s, rp, status, (*this).rune_max_);
+        }
+        // Otherwise take the next rune.
+        StringViewToRune(rp, s, status) >= 0
+    }
+
+    // Parses a character class character, or, if the character
+    // is followed by a hyphen, parses a character class range.
+    // For single characters, rr->lo == rr->hi.
+    // Sets *s to span the remainder of the string.
+    // Sets *rp to the character.
+    pub unsafe fn ParseCCRange(
+        this: *mut Self,
+        s: *mut string_view,
+        rr: *mut RuneRange,
+        whole_class: string_view,
+        status: *mut RegexpStatus,
+    ) -> bool {
+        let os = *s;
+        if !Self::ParseCCCharacter(this, s, &raw mut (*rr).lo, whole_class, status) {
+            return false;
+        }
+        // [a-] means (a|-), so check for final ].
+        if (*s).__Cr_size_const_ed89c() >= 2
+            && *(*s).__Cr_op_index_usize_const_fff00(0) as u8 == b'-'
+            && *(*s).__Cr_op_index_usize_const_fff00(1) as u8 != b']'
+        {
+            string_view::__Cr_remove_prefix_usize_12681(s, 1);
+            if !Self::ParseCCCharacter(this, s, &raw mut (*rr).hi, whole_class, status) {
+                return false;
+            }
+            if (*rr).hi < (*rr).lo {
+                RegexpStatus::set_code(status, kRegexpBadCharRange);
+                RegexpStatus::set_error_arg(
+                    status,
+                    string_view::new_i8_ptr_usize(
+                        os.__Cr_data_const_6cc5d(),
+                        rt::ptr_diff((*s).__Cr_data_const_6cc5d(), os.__Cr_data_const_6cc5d()) as usize,
+                    ),
+                );
+                return false;
+            }
+        } else {
+            (*rr).hi = (*rr).lo;
+        }
+        true
+    }
+
+    // Parses a possibly-negated character class expression like [^abx-z[:digit:]].
+    // Sets *s to span the remainder of the string.
+    // Sets *out_re to the regexp for the class.
+    pub unsafe fn ParseCharClass(
+        this: *mut Self,
+        s: *mut string_view,
+        out_re: *mut *mut Regexp,
+        status: *mut RegexpStatus,
+    ) -> bool {
+        let whole_class = *s;
+        if (*s).__Cr_empty_const_13357() || *(*s).__Cr_op_index_usize_const_fff00(0) as u8 != b'[' {
+            // Caller checked this.
+            RegexpStatus::set_code(status, kRegexpInternalError);
+            RegexpStatus::set_error_arg(status, string_view::__Cr_new_41bb1());
+            return false;
+        }
+        let mut negated: bool = false;
+        let re: *mut Regexp = rt::operator_new(size_of::<Regexp>()) as *mut Regexp;
+        Regexp::ctor(re, kRegexpCharClass, op_and((*this).flags_, op_not(Regexp::FoldCase)));
+        let p_2 = rt::operator_new(size_of::<CharClassBuilder>()) as *mut CharClassBuilder;
+        CharClassBuilder::ctor(p_2);
+        (*re).ccb_ = p_2;
+        string_view::__Cr_remove_prefix_usize_12681(s, 1);
+        if !(*s).__Cr_empty_const_13357() && *(*s).__Cr_op_index_usize_const_fff00(0) as u8 == b'^' {
+            string_view::__Cr_remove_prefix_usize_12681(s, 1);
+            negated = true;
+            if op_and((*this).flags_, Regexp::ClassNL) == 0 || op_and((*this).flags_, Regexp::NeverNL) != 0 {
+                // If NL can't match implicitly, then pretend
+                // negated classes include a leading \n.
+                CharClassBuilder::AddRange((*re).ccb_, b'\n' as i32, b'\n' as i32);
+            }
+        }
+        let mut first: bool = true;
+        while !(*s).__Cr_empty_const_13357() && (*(*s).__Cr_op_index_usize_const_fff00(0) as u8 != b']' || first) {
+            // - is only okay unescaped as first or last in class.
+            // Except that Perl allows - anywhere.
+            if *(*s).__Cr_op_index_usize_const_fff00(0) as u8 == b'-'
+                && !first
+                && op_and((*this).flags_, Regexp::PerlX) == 0
+                && ((*s).__Cr_size_const_ed89c() == 1 || *(*s).__Cr_op_index_usize_const_fff00(1) as u8 != b']')
+            {
+                let mut t = *s;
+                string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                let mut r: i32 = 0;
+                let n = StringViewToRune(&raw mut r, &raw mut t, status);
+                if n < 0 {
+                    Regexp::Decref(re);
+                    return false;
+                }
+                RegexpStatus::set_code(status, kRegexpBadCharRange);
+                RegexpStatus::set_error_arg(
+                    status,
+                    string_view::new_i8_ptr_usize((*s).__Cr_data_const_6cc5d(), 1i32.wrapping_add(n) as usize),
+                );
+                Regexp::Decref(re);
+                return false;
+            }
+            first = false;
+            // Look for [:alnum:] etc.
+            if (*s).__Cr_size_const_ed89c() > 2
+                && *(*s).__Cr_op_index_usize_const_fff00(0) as u8 == b'['
+                && *(*s).__Cr_op_index_usize_const_fff00(1) as u8 == b':'
+            {
+                match ParseCCName(s, (*this).flags_, (*re).ccb_, status) {
+                    kParseOk => continue,
+                    kParseError => {
+                        Regexp::Decref(re);
+                        return false;
+                    }
+                    kParseNothing => {}
+                    _ => {}
+                }
+            }
+            // Look for Unicode character group like \p{Han}
+            if (*s).__Cr_size_const_ed89c() > 2
+                && *(*s).__Cr_op_index_usize_const_fff00(0) == 92
+                && (*(*s).__Cr_op_index_usize_const_fff00(1) as u8 == b'p'
+                    || *(*s).__Cr_op_index_usize_const_fff00(1) as u8 == b'P')
+            {
+                match ParseUnicodeGroup(s, (*this).flags_, (*re).ccb_, status) {
+                    kParseOk => continue,
+                    kParseError => {
+                        Regexp::Decref(re);
+                        return false;
+                    }
+                    kParseNothing => {}
+                    _ => {}
+                }
+            }
+            // Look for Perl character class symbols (extension).
+            let g = MaybeParsePerlCCEscape(s, (*this).flags_);
+            if !g.is_null() {
+                AddUGroup((*re).ccb_, g, (*g).sign, (*this).flags_);
+                continue;
+            }
+            // Otherwise assume single character or simple range.
+            let mut rr = RuneRange::new();
+            if !Self::ParseCCRange(this, s, &raw mut rr, whole_class, status) {
+                Regexp::Decref(re);
+                return false;
+            }
+            // AddRangeFlags is usually called in response to a class like
+            // \p{Foo} or [[:foo:]]; for those, it filters \n out unless
+            // Regexp::ClassNL is set.  In an explicit range or singleton
+            // like we just parsed, we do not filter \n out, so set ClassNL
+            // in the flags.
+            CharClassBuilder::AddRangeFlags((*re).ccb_, rr.lo, rr.hi, op_or((*this).flags_, Regexp::ClassNL));
+        }
+        if (*s).__Cr_empty_const_13357() {
+            RegexpStatus::set_code(status, kRegexpMissingBracket);
+            RegexpStatus::set_error_arg(status, whole_class);
+            Regexp::Decref(re);
+            return false;
+        }
+        string_view::__Cr_remove_prefix_usize_12681(s, 1);
+        if negated {
+            CharClassBuilder::Negate((*re).ccb_);
+        }
+        *out_re = re;
+        true
+    }
+}
+
+// Returns whether name is a valid capture name.
+pub unsafe fn IsValidCaptureName(name: string_view) -> bool {
+    if name.__Cr_empty_const_13357() {
+        return false;
+    }
+    // Historically, we effectively used [0-9A-Za-z_]+ to validate; that
+    // followed Python 2 except for not restricting the first character.
+    // As of Python 3, Unicode characters beyond ASCII are also allowed;
+    // accordingly, we permit the Lu, Ll, Lt, Lm, Lo, Nl, Mn, Mc, Nd and
+    // Pc categories, but again without restricting the first character.
+    // Also, Unicode normalization (e.g. NFKC) isn't performed: Python 3
+    // performs it for identifiers, but seemingly not for capture names;
+    // if they start doing that for capture names, we won't follow suit.
+    if IsValidCaptureName_cc_guard.begin() {
+        *IsValidCaptureName_cc.start() = IsValidCaptureName_Lambda::call(&IsValidCaptureName_Lambda { _empty: 0 });
+        IsValidCaptureName_cc_guard.end();
+    }
+    let mut t = name;
+    let mut r: i32 = 0;
+    while !t.__Cr_empty_const_13357() {
+        if StringViewToRune(&raw mut r, &raw mut t, std::ptr::null_mut::<RegexpStatus>()) < 0 {
+            return false;
+        }
+        if CharClass::Contains(*IsValidCaptureName_cc.p(), r) {
+            continue;
+        }
+        return false;
+    }
+    true
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IsValidCaptureName_Lambda {
+    pub _empty: u8,
+}
+
+// Historically, we effectively used [0-9A-Za-z_]+ to validate; that
+// followed Python 2 except for not restricting the first character.
+// As of Python 3, Unicode characters beyond ASCII are also allowed;
+// accordingly, we permit the Lu, Ll, Lt, Lm, Lo, Nl, Mn, Mc, Nd and
+// Pc categories, but again without restricting the first character.
+// Also, Unicode normalization (e.g. NFKC) isn't performed: Python 3
+// performs it for identifiers, but seemingly not for capture names;
+// if they start doing that for capture names, we won't follow suit.
+pub static IsValidCaptureName_cc: rt::Late<*const CharClass> = rt::Late::zeroed();
+
+pub static IsValidCaptureName_cc_guard: rt::StaticGuard = rt::StaticGuard::new();
+
+impl IsValidCaptureName_Lambda {
+    #[inline]
+    pub unsafe fn call(this: *const Self) -> *mut CharClass {
+        let mut ccb = rt::room!(CharClassBuilder);
+        CharClassBuilder::ctor(&raw mut ccb);
+        let _ccb = rt::guard(&raw mut ccb);
+        {
+            rt::large!(t_1, [*const i8; 10]);
+            *(t_1 as *mut *const i8) = c"Lu".as_ptr();
+            *(t_1 as *mut *const i8).add(1) = c"Ll".as_ptr();
+            *(t_1 as *mut *const i8).add(2) = c"Lt".as_ptr();
+            *(t_1 as *mut *const i8).add(3) = c"Lm".as_ptr();
+            *(t_1 as *mut *const i8).add(4) = c"Lo".as_ptr();
+            *(t_1 as *mut *const i8).add(5) = c"Nl".as_ptr();
+            *(t_1 as *mut *const i8).add(6) = c"Mn".as_ptr();
+            *(t_1 as *mut *const i8).add(7) = c"Mc".as_ptr();
+            *(t_1 as *mut *const i8).add(8) = c"Nd".as_ptr();
+            *(t_1 as *mut *const i8).add(9) = c"Pc".as_ptr();
+            let range_1 = initializer_list_const_i8_ptr { __begin_: t_1 as *const *const i8, __size_: 10 };
+            for at_1 in rt::each(range_1.begin(), range_1.end()) {
+                let group = string_view::__Cr_new_i8_ptr_1bb49(*at_1);
+                AddUGroup(
+                    &raw mut ccb,
+                    LookupGroup(group, unicode_groups.p() as *const UGroup, *num_unicode_groups.p()),
+                    1,
+                    Regexp::NoParseFlags,
+                );
+            }
+        }
+        CharClassBuilder::GetCharClass(&raw mut ccb)
+    }
+}
+
+impl Regexp_ParseState {
+    // Parses a Perl flag setting or non-capturing group or both,
+    // like (?i) or (?: or (?i:.  Removes from s, updates parse state.
+    // The caller must check that s begins with "(?".
+    // Returns true on success.  If the Perl flag is not
+    // well-formed or not supported, sets status_ and returns false.
+    pub unsafe fn ParsePerlFlags(this: *mut Self, s: *mut string_view) -> bool {
+        let mut t = *s;
+        // Caller is supposed to check this.
+        if op_and((*this).flags_, Regexp::PerlX) == 0
+            || t.__Cr_size_const_ed89c() < 2
+            || *t.__Cr_op_index_usize_const_fff00(0) as u8 != b'('
+            || *t.__Cr_op_index_usize_const_fff00(1) as u8 != b'?'
+        {
+            RegexpStatus::set_code((*this).status_, kRegexpInternalError);
+            {
+                rt::temp!(t_1, LogMessage);
+                ctor_i8_ptr_i32_LogSeverity(
+                    t_1.p(),
+                    c"../../third_party/re2/src/re2/parse.cc".as_ptr(),
+                    2098,
+                    kLogDebugFatal,
+                );
+                rt::zeroed!(Voidify).op_land_LogMessage_ref(LogMessage::op_shl_39(
+                    LogMessage::InternalStream(t_1.live()),
+                    c"Bad call to ParseState::ParsePerlFlags".as_ptr() as *const [i8; 39],
+                ));
+            }
+            return false;
+        }
+        // Check for look-around assertions. This is NOT because we support them! ;)
+        // As per https://github.com/google/re2/issues/468, we really want to report
+        // kRegexpBadPerlOp (not kRegexpBadNamedCapture) for look-behind assertions.
+        // Additionally, it would be nice to report not "(?<", but "(?<=" or "(?<!".
+        if (t.__Cr_size_const_ed89c() > 3
+            && (*t.__Cr_op_index_usize_const_fff00(2) as u8 == b'='
+                || *t.__Cr_op_index_usize_const_fff00(2) as u8 == b'!'))
+            || (t.__Cr_size_const_ed89c() > 4
+                && *t.__Cr_op_index_usize_const_fff00(2) as u8 == b'<'
+                && (*t.__Cr_op_index_usize_const_fff00(3) as u8 == b'='
+                    || *t.__Cr_op_index_usize_const_fff00(3) as u8 == b'!'))
+        {
+            RegexpStatus::set_code((*this).status_, kRegexpBadPerlOp);
+            RegexpStatus::set_error_arg(
+                (*this).status_,
+                string_view::new_i8_ptr_usize(
+                    t.__Cr_data_const_6cc5d(),
+                    if *t.__Cr_op_index_usize_const_fff00(2) as u8 == b'<' { 4i32 } else { 3i32 } as usize,
+                ),
+            );
+            return false;
+        }
+        // Check for named captures, first introduced in Python's regexp library.
+        // As usual, there are three slightly different syntaxes:
+        //
+        //   (?P<name>expr)   the original, introduced by Python
+        //   (?<name>expr)    the .NET alteration, adopted by Perl 5.10
+        //   (?'name'expr)    another .NET alteration, adopted by Perl 5.10
+        //
+        // Perl 5.10 gave in and implemented the Python version too,
+        // but they claim that the last two are the preferred forms.
+        // PCRE and languages based on it (specifically, PHP and Ruby)
+        // support all three as well.  EcmaScript 4 uses only the Python form.
+        //
+        // In both the open source world (via Code Search) and the
+        // Google source tree, (?P<name>expr) and (?<name>expr) are the
+        // dominant forms of named captures and both are supported.
+        if (t.__Cr_size_const_ed89c() > 4
+            && *t.__Cr_op_index_usize_const_fff00(2) as u8 == b'P'
+            && *t.__Cr_op_index_usize_const_fff00(3) as u8 == b'<')
+            || (t.__Cr_size_const_ed89c() > 3 && *t.__Cr_op_index_usize_const_fff00(2) as u8 == b'<')
+        {
+            // Pull out name.
+            let begin = if *t.__Cr_op_index_usize_const_fff00(2) as u8 == b'P' { 4i32 } else { 3i32 } as usize;
+            let end: usize = t.find(b'>' as i8, begin);
+            if end == usize::MAX {
+                if !IsValidUTF8(t, (*this).status_) {
+                    return false;
+                }
+                RegexpStatus::set_code((*this).status_, kRegexpBadNamedCapture);
+                RegexpStatus::set_error_arg((*this).status_, t);
+                return false;
+            }
+            let capture = string_view::new_i8_ptr_usize(t.__Cr_data_const_6cc5d(), end.wrapping_add(1));
+            let name = string_view::new_i8_ptr_usize(t.__Cr_data_const_6cc5d().add(begin), end.wrapping_sub(begin));
+            if !IsValidUTF8(name, (*this).status_) {
+                return false;
+            }
+            if !IsValidCaptureName(name) {
+                RegexpStatus::set_code((*this).status_, kRegexpBadNamedCapture);
+                RegexpStatus::set_error_arg((*this).status_, capture);
+                return false;
+            }
+            if !Self::DoLeftParen(this, name) {
+                // DoLeftParen's failure set status_.
+                return false;
+            }
+            string_view::__Cr_remove_prefix_usize_12681(s, capture.__Cr_size_const_ed89c());
+            return true;
+        }
+        string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 2);
+        let mut negated: bool = false;
+        let mut sawflags: bool = false;
+        let mut nflags = (*this).flags_ as i32;
+        let mut c: i32 = 0;
+        'BadPerlOp: {
+            let mut done: bool = false;
+            while !done {
+                if t.__Cr_empty_const_13357() {
+                    break 'BadPerlOp;
+                }
+                if StringViewToRune(&raw mut c, &raw mut t, (*this).status_) < 0 {
+                    return false;
+                }
+                match c {
+                    105 /* 'i' */ => {
+                        sawflags = true;
+                        if negated {
+                            nflags &= op_not(Regexp::FoldCase) as i32;
+                        } else {
+                            nflags |= Regexp::FoldCase as i32;
+                        }
+                    }
+                    109 /* 'm' */ => {
+                        sawflags = true;
+                        if negated {
+                            nflags |= Regexp::OneLine as i32;
+                        } else {
+                            nflags &= op_not(Regexp::OneLine) as i32;
+                        }
+                    }
+                    115 /* 's' */ => {
+                        sawflags = true;
+                        if negated {
+                            nflags &= op_not(Regexp::DotNL) as i32;
+                        } else {
+                            nflags |= Regexp::DotNL as i32;
+                        }
+                    }
+                    85 /* 'U' */ => {
+                        sawflags = true;
+                        if negated {
+                            nflags &= op_not(Regexp::NonGreedy) as i32;
+                        } else {
+                            nflags |= Regexp::NonGreedy as i32;
+                        }
+                    }
+                    45 /* '-' */ => {
+                        if negated {
+                            break 'BadPerlOp;
+                        }
+                        negated = true;
+                        sawflags = false;
+                    }
+                    58 /* ':' */ => {
+                        if !Self::DoLeftParenNoCapture(this) {
+                            // DoLeftParenNoCapture's failure set status_.
+                            return false;
+                        }
+                        done = true;
+                    }
+                    41 /* ')' */ => {
+                        done = true;
+                    }
+                    _ => break 'BadPerlOp,
+                }
+            }
+            if negated && !sawflags {
+                break 'BadPerlOp;
+            }
+            (*this).flags_ = nflags as Regexp_ParseFlags;
+            *s = t;
+            return true;
+        }
+        RegexpStatus::set_code((*this).status_, kRegexpBadPerlOp);
+        RegexpStatus::set_error_arg(
+            (*this).status_,
+            string_view::new_i8_ptr_usize(
+                (*s).__Cr_data_const_6cc5d(),
+                rt::ptr_diff(t.__Cr_data_const_6cc5d(), (*s).__Cr_data_const_6cc5d()) as usize,
+            ),
+        );
+        false
+    }
+}
+
+// Converts latin1 (assumed to be encoded as Latin1 bytes)
+// into UTF8 encoding in string.
+// Can't use EncodingUtils::EncodeLatin1AsUTF8 because it is
+// deprecated and because it rejects code points 0x80-0x9F.
+pub unsafe fn ConvertLatin1ToUTF8(latin1: string_view, utf: *mut string) {
+    let mut buf = rt::room!([i8; 4]);
+    string::clear(utf);
+    for i in 0..latin1.__Cr_size_const_ed89c() {
+        let r: i32 = *latin1.__Cr_op_index_usize_const_fff00(i) as i32 & 0xFF;
+        let n = runetochar(&raw mut buf as *mut i8, &raw const r);
+        string::append_i8_ptr_usize(utf, &raw mut buf as *const i8, n as usize);
+    }
+}
+
+impl Regexp {
+    // Parses the regular expression given by s,
+    // returning the corresponding Regexp tree.
+    // The caller must Decref the return value when done with it.
+    // Returns NULL on error.
+    pub unsafe fn Parse(s: string_view, global_flags: Regexp_ParseFlags, mut status: *mut RegexpStatus) -> *mut Self {
+        let mut jump: i32 = 0;
+        // Make status non-NULL (easier on everyone else).
+        let mut xstatus = RegexpStatus::new();
+        let _xstatus = rt::guard(&raw mut xstatus);
+        if status.is_null() {
+            status = &raw mut xstatus;
+        }
+        let mut ps = rt::room!(Regexp_ParseState);
+        Regexp_ParseState::ctor(&raw mut ps, global_flags, s, status);
+        let _ps = rt::guard(&raw mut ps);
+        let mut t = s;
+        // Convert regexp to UTF-8 (easier on the rest of the parser).
+        if op_and(global_flags, Self::Latin1) != 0 {
+            let tmp: *mut string = rt::operator_new(size_of::<string>()) as *mut string;
+            string::ctor(tmp);
+            ConvertLatin1ToUTF8(t, tmp);
+            RegexpStatus::set_tmp(status, tmp);
+            t = string::to_string_view(tmp);
+        }
+        if op_and(global_flags, Self::Literal) != 0 {
+            // Special parse loop for literal string.
+            while !t.__Cr_empty_const_13357() {
+                let mut r: i32 = 0;
+                if StringViewToRune(&raw mut r, &raw mut t, status) < 0 {
+                    return std::ptr::null_mut::<Self>();
+                }
+                if !Regexp_ParseState::PushLiteral(&raw mut ps, r) {
+                    return std::ptr::null_mut::<Self>();
+                }
+            }
+            return Regexp_ParseState::DoFinish(&raw mut ps);
+        }
+        let mut lastunary = string_view::__Cr_new_41bb1();
+        while !t.__Cr_empty_const_13357() {
+            let mut isunary = string_view::__Cr_new_41bb1();
+            'Break2: {
+                'switch: {
+                    jump = match *t.__Cr_op_index_usize_const_fff00(0) as u8 {
+                        b'(' => 2,
+                        b'|' => 3,
+                        b')' => 4,
+                        b'^' => 5,
+                        b'$' => 6,
+                        b'.' => 7,
+                        b'[' => 8,
+                        b'*' => 9,
+                        b'+' => 10,
+                        b'?' => 11,
+                        b'{' => 12,
+                        b'\\' => 13,
+                        _ => 1,
+                    };
+                    'case: {
+                        'case2: {
+                            'case3: {
+                                'case4: {
+                                    'case5: {
+                                        'case6: {
+                                            'case7: {
+                                                'case8: {
+                                                    'case9: {
+                                                        'case10: {
+                                                            match jump {
+                                                                1 => {
+                                                                    jump = 0;
+                                                                }
+                                                                2 => {
+                                                                    jump = 0;
+                                                                    break 'case10;
+                                                                }
+                                                                3 => {
+                                                                    jump = 0;
+                                                                    break 'case9;
+                                                                }
+                                                                4 => {
+                                                                    jump = 0;
+                                                                    break 'case8;
+                                                                }
+                                                                5 => {
+                                                                    jump = 0;
+                                                                    break 'case7;
+                                                                }
+                                                                6 => {
+                                                                    jump = 0;
+                                                                    break 'case6;
+                                                                }
+                                                                7 => {
+                                                                    jump = 0;
+                                                                    break 'case5;
+                                                                }
+                                                                8 => {
+                                                                    jump = 0;
+                                                                    break 'case4;
+                                                                }
+                                                                9 => {
+                                                                    jump = 0;
+                                                                    break 'case3;
+                                                                }
+                                                                10 => {
+                                                                    jump = 10;
+                                                                    break 'case3;
+                                                                }
+                                                                11 => {
+                                                                    jump = 11;
+                                                                    break 'case3;
+                                                                }
+                                                                12 => {
+                                                                    jump = 0;
+                                                                    break 'case2;
+                                                                }
+                                                                13 => {
+                                                                    jump = 0;
+                                                                    break 'case;
+                                                                }
+                                                                _ => {}
+                                                            }
+                                                            let mut r: i32 = 0;
+                                                            if StringViewToRune(&raw mut r, &raw mut t, status) < 0 {
+                                                                return std::ptr::null_mut::<Self>();
+                                                            }
+                                                            if !Regexp_ParseState::PushLiteral(&raw mut ps, r) {
+                                                                return std::ptr::null_mut::<Self>();
+                                                            }
+                                                            break 'switch;
+                                                        }
+                                                        if op_and(Regexp_ParseState::flags(&raw mut ps), Self::PerlX)
+                                                            != 0
+                                                            && (t.__Cr_size_const_ed89c() >= 2
+                                                                && *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'?')
+                                                        {
+                                                            // Flag changes and non-capturing groups.
+                                                            if !Regexp_ParseState::ParsePerlFlags(
+                                                                &raw mut ps,
+                                                                &raw mut t,
+                                                            ) {
+                                                                return std::ptr::null_mut::<Self>();
+                                                            }
+                                                            break 'switch;
+                                                        }
+                                                        if op_and(
+                                                            Regexp_ParseState::flags(&raw mut ps),
+                                                            Self::NeverCapture,
+                                                        ) != 0
+                                                        {
+                                                            if !Regexp_ParseState::DoLeftParenNoCapture(&raw mut ps) {
+                                                                return std::ptr::null_mut::<Self>();
+                                                            }
+                                                        } else if !Regexp_ParseState::DoLeftParen(
+                                                            &raw mut ps,
+                                                            string_view::__Cr_new_41bb1(),
+                                                        ) {
+                                                            return std::ptr::null_mut::<Self>();
+                                                        }
+                                                        string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                                                        break 'switch;
+                                                    }
+                                                    if !Regexp_ParseState::DoVerticalBar(&raw mut ps) {
+                                                        return std::ptr::null_mut::<Self>();
+                                                    }
+                                                    string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                                                    break 'switch;
+                                                }
+                                                if !Regexp_ParseState::DoRightParen(&raw mut ps) {
+                                                    return std::ptr::null_mut::<Self>();
+                                                }
+                                                string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                                                break 'switch;
+                                            }
+                                            if !Regexp_ParseState::PushCaret(&raw mut ps) {
+                                                return std::ptr::null_mut::<Self>();
+                                            }
+                                            string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                                            break 'switch;
+                                        }
+                                        if !Regexp_ParseState::PushDollar(&raw mut ps) {
+                                            return std::ptr::null_mut::<Self>();
+                                        }
+                                        string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                                        break 'switch;
+                                    }
+                                    if !Regexp_ParseState::PushDot(&raw mut ps) {
+                                        return std::ptr::null_mut::<Self>();
+                                    }
+                                    string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                                    break 'switch;
+                                }
+                                let mut re = std::ptr::null_mut::<Self>();
+                                if !Regexp_ParseState::ParseCharClass(&raw mut ps, &raw mut t, &raw mut re, status) {
+                                    return std::ptr::null_mut::<Self>();
+                                }
+                                if !Regexp_ParseState::PushRegexp(&raw mut ps, re) {
+                                    return std::ptr::null_mut::<Self>();
+                                }
+                                break 'switch;
+                            }
+                            let mut op: RegexpOp = 0;
+                            'Rep: {
+                                'case3: {
+                                    'case4: {
+                                        match jump {
+                                            10 => {
+                                                jump = 0;
+                                                break 'case4;
+                                            }
+                                            11 => {
+                                                jump = 0;
+                                                break 'case3;
+                                            }
+                                            _ => {}
+                                        }
+                                        op = kRegexpStar;
+                                        break 'Rep;
+                                    }
+                                    op = kRegexpPlus;
+                                    break 'Rep;
+                                }
+                                op = kRegexpQuest;
+                            }
+                            let mut opstr = t;
+                            let mut nongreedy: bool = false;
+                            string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                            if op_and(Regexp_ParseState::flags(&raw mut ps), Self::PerlX) != 0 {
+                                if !t.__Cr_empty_const_13357() && *t.__Cr_op_index_usize_const_fff00(0) as u8 == b'?' {
+                                    nongreedy = true;
+                                    string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                                }
+                                if !lastunary.__Cr_empty_const_13357() {
+                                    // In Perl it is not allowed to stack repetition operators:
+                                    //   a** is a syntax error, not a double-star.
+                                    // (and a++ means something else entirely, which we don't support!)
+                                    RegexpStatus::set_code(status, kRegexpRepeatOp);
+                                    RegexpStatus::set_error_arg(
+                                        status,
+                                        string_view::new_i8_ptr_usize(
+                                            lastunary.__Cr_data_const_6cc5d(),
+                                            rt::ptr_diff(t.__Cr_data_const_6cc5d(), lastunary.__Cr_data_const_6cc5d())
+                                                as usize,
+                                        ),
+                                    );
+                                    return std::ptr::null_mut::<Self>();
+                                }
+                            }
+                            opstr = string_view::new_i8_ptr_usize(
+                                opstr.__Cr_data_const_6cc5d(),
+                                rt::ptr_diff(t.__Cr_data_const_6cc5d(), opstr.__Cr_data_const_6cc5d()) as usize,
+                            );
+                            if !Regexp_ParseState::PushRepeatOp(&raw mut ps, op, opstr, nongreedy) {
+                                return std::ptr::null_mut::<Self>();
+                            }
+                            isunary = opstr;
+                            break 'switch;
+                        }
+                        let mut lo: i32 = 0;
+                        let mut hi: i32 = 0;
+                        let mut opstr = t;
+                        if !MaybeParseRepetition(&raw mut t, &raw mut lo, &raw mut hi) {
+                            // Treat like a literal.
+                            if !Regexp_ParseState::PushLiteral(&raw mut ps, b'{' as i32) {
+                                return std::ptr::null_mut::<Self>();
+                            }
+                            string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                            break 'switch;
+                        }
+                        let mut nongreedy: bool = false;
+                        if op_and(Regexp_ParseState::flags(&raw mut ps), Self::PerlX) != 0 {
+                            if !t.__Cr_empty_const_13357() && *t.__Cr_op_index_usize_const_fff00(0) as u8 == b'?' {
+                                nongreedy = true;
+                                string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 1);
+                            }
+                            if !lastunary.__Cr_empty_const_13357() {
+                                // Not allowed to stack repetition operators.
+                                RegexpStatus::set_code(status, kRegexpRepeatOp);
+                                RegexpStatus::set_error_arg(
+                                    status,
+                                    string_view::new_i8_ptr_usize(
+                                        lastunary.__Cr_data_const_6cc5d(),
+                                        rt::ptr_diff(t.__Cr_data_const_6cc5d(), lastunary.__Cr_data_const_6cc5d())
+                                            as usize,
+                                    ),
+                                );
+                                return std::ptr::null_mut::<Self>();
+                            }
+                        }
+                        opstr = string_view::new_i8_ptr_usize(
+                            opstr.__Cr_data_const_6cc5d(),
+                            rt::ptr_diff(t.__Cr_data_const_6cc5d(), opstr.__Cr_data_const_6cc5d()) as usize,
+                        );
+                        if !Regexp_ParseState::PushRepetition(&raw mut ps, lo, hi, opstr, nongreedy) {
+                            return std::ptr::null_mut::<Self>();
+                        }
+                        isunary = opstr;
+                        break 'switch;
+                    }
+                    // \b and \B: word boundary or not
+                    if op_and(Regexp_ParseState::flags(&raw mut ps), Self::PerlB) != 0
+                        && t.__Cr_size_const_ed89c() >= 2
+                        && (*t.__Cr_op_index_usize_const_fff00(1) as u8 == b'b'
+                            || *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'B')
+                    {
+                        if !Regexp_ParseState::PushWordBoundary(
+                            &raw mut ps,
+                            *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'b',
+                        ) {
+                            return std::ptr::null_mut::<Self>();
+                        }
+                        string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 2);
+                        break 'switch;
+                    }
+                    if op_and(Regexp_ParseState::flags(&raw mut ps), Self::PerlX) != 0 && t.__Cr_size_const_ed89c() >= 2
+                    {
+                        if *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'A' {
+                            if !Regexp_ParseState::PushSimpleOp(&raw mut ps, kRegexpBeginText) {
+                                return std::ptr::null_mut::<Self>();
+                            }
+                            string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 2);
+                            break 'switch;
+                        }
+                        if *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'z' {
+                            if !Regexp_ParseState::PushSimpleOp(&raw mut ps, kRegexpEndText) {
+                                return std::ptr::null_mut::<Self>();
+                            }
+                            string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 2);
+                            break 'switch;
+                        }
+                        if *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'C' {
+                            if !Regexp_ParseState::PushSimpleOp(&raw mut ps, kRegexpAnyByte) {
+                                return std::ptr::null_mut::<Self>();
+                            }
+                            string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 2);
+                            break 'switch;
+                        }
+                        if *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'Q' {
+                            string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 2);
+                            while !t.__Cr_empty_const_13357() {
+                                if t.__Cr_size_const_ed89c() >= 2
+                                    && *t.__Cr_op_index_usize_const_fff00(0) == 92
+                                    && *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'E'
+                                {
+                                    string_view::__Cr_remove_prefix_usize_12681(&raw mut t, 2);
+                                    break;
+                                }
+                                let mut r: i32 = 0;
+                                if StringViewToRune(&raw mut r, &raw mut t, status) < 0 {
+                                    return std::ptr::null_mut::<Self>();
+                                }
+                                if !Regexp_ParseState::PushLiteral(&raw mut ps, r) {
+                                    return std::ptr::null_mut::<Self>();
+                                }
+                            }
+                            break 'switch;
+                        }
+                    }
+                    if t.__Cr_size_const_ed89c() >= 2
+                        && (*t.__Cr_op_index_usize_const_fff00(1) as u8 == b'p'
+                            || *t.__Cr_op_index_usize_const_fff00(1) as u8 == b'P')
+                    {
+                        let p_2 = rt::operator_new(size_of::<Self>()) as *mut Self;
+                        Self::ctor(
+                            p_2,
+                            kRegexpCharClass,
+                            op_and(Regexp_ParseState::flags(&raw mut ps), op_not(Self::FoldCase)),
+                        );
+                        let mut re: *mut Self = p_2;
+                        let p_3 = rt::operator_new(size_of::<CharClassBuilder>()) as *mut CharClassBuilder;
+                        CharClassBuilder::ctor(p_3);
+                        (*re).ccb_ = p_3;
+                        match ParseUnicodeGroup(&raw mut t, Regexp_ParseState::flags(&raw mut ps), (*re).ccb_, status) {
+                            kParseOk => {
+                                if !Regexp_ParseState::PushRegexp(&raw mut ps, re) {
+                                    return std::ptr::null_mut::<Self>();
+                                }
+                                break 'Break2;
+                            }
+                            kParseError => {
+                                Self::Decref(re);
+                                return std::ptr::null_mut::<Self>();
+                            }
+                            kParseNothing => {
+                                Self::Decref(re);
+                            }
+                            _ => {}
+                        }
+                    }
+                    let g = MaybeParsePerlCCEscape(&raw mut t, Regexp_ParseState::flags(&raw mut ps));
+                    if !g.is_null() {
+                        let p_4 = rt::operator_new(size_of::<Self>()) as *mut Self;
+                        Self::ctor(
+                            p_4,
+                            kRegexpCharClass,
+                            op_and(Regexp_ParseState::flags(&raw mut ps), op_not(Self::FoldCase)),
+                        );
+                        let mut re: *mut Self = p_4;
+                        let p_5 = rt::operator_new(size_of::<CharClassBuilder>()) as *mut CharClassBuilder;
+                        CharClassBuilder::ctor(p_5);
+                        (*re).ccb_ = p_5;
+                        AddUGroup((*re).ccb_, g, (*g).sign, Regexp_ParseState::flags(&raw mut ps));
+                        if !Regexp_ParseState::PushRegexp(&raw mut ps, re) {
+                            return std::ptr::null_mut::<Self>();
+                        }
+                        break 'switch;
+                    }
+                    let mut r: i32 = 0;
+                    if !ParseEscape(&raw mut t, &raw mut r, status, Regexp_ParseState::rune_max(&raw mut ps)) {
+                        return std::ptr::null_mut::<Self>();
+                    }
+                    if !Regexp_ParseState::PushLiteral(&raw mut ps, r) {
+                        return std::ptr::null_mut::<Self>();
+                    }
+                }
+            }
+            lastunary = isunary;
+        }
+        Regexp_ParseState::DoFinish(&raw mut ps)
+    }
+}

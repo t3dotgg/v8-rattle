@@ -1,0 +1,19 @@
+/out/
+__pycache__/
+
+# Data of tests that isn't in this repository (README.md).
+/test/benchmarks/data/
+/test/mozilla/data/
+/test/test262/data/
+/test/wasm-js/tests/
+/test/wasm-js/tests.tar.gz
+/test/wasm-spec-tests/tests/
+/test/wasm-spec-tests/tests.tar.gz
+
+# What V8's tests and tools leave behind.
+turbo*.cfg
+turbo*.dot
+turbo*.json
+maglev*.json
+v8_trace*.json
+*.heapsnapshot

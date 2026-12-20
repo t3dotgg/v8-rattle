@@ -1,0 +1,307 @@
+// Copyright 2023 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/wasm/well-known-imports.cc, src/wasm/well-known-imports.h
+
+use crate::lib::__atomic::memory_order::memory_order_relaxed;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::strong_alias::StrongAlias_UpdateResultTag_bool;
+use crate::src::base::vector::{Vector_WellKnownImport, Vector_const_WellKnownImport};
+use crate::src::copies::lib::__atomic::atomic::__atomic_base_WellKnownImport_0;
+use crate::src::copies::lib::__memory::unique_ptr::{
+    make_unique_atomic_WellKnownImport_array_0, unique_ptr_atomic_WellKnownImport_array,
+};
+
+pub unsafe fn WellKnownImportName(wki: WellKnownImport) -> *const i8 {
+    match wki {
+        well_known_import::kUninstantiated => return c"uninstantiated".as_ptr(),
+        well_known_import::kGeneric => return c"generic".as_ptr(),
+        well_known_import::kLinkError => return c"LinkError".as_ptr(),
+        well_known_import::kDataViewGetBigInt64 => return c"DataView.getBigInt64".as_ptr(),
+        well_known_import::kDataViewGetBigUint64 => return c"DataView.getBigUint64".as_ptr(),
+        well_known_import::kDataViewGetFloat32 => return c"DataView.getFloat32".as_ptr(),
+        well_known_import::kDataViewGetFloat64 => return c"DataView.getFloat64".as_ptr(),
+        well_known_import::kDataViewGetInt8 => return c"DataView.getInt8".as_ptr(),
+        well_known_import::kDataViewGetInt16 => return c"DataView.getInt16".as_ptr(),
+        well_known_import::kDataViewGetInt32 => return c"DataView.getInt32".as_ptr(),
+        well_known_import::kDataViewGetUint8 => return c"DataView.getUint8".as_ptr(),
+        well_known_import::kDataViewGetUint16 => return c"DataView.getUint16".as_ptr(),
+        well_known_import::kDataViewGetUint32 => return c"DataView.getUint32".as_ptr(),
+        well_known_import::kDataViewSetBigInt64 => return c"DataView.setBigInt64".as_ptr(),
+        well_known_import::kDataViewSetBigUint64 => return c"DataView.setBigUint64".as_ptr(),
+        well_known_import::kDataViewSetFloat32 => return c"DataView.setFloat32".as_ptr(),
+        well_known_import::kDataViewSetFloat64 => return c"DataView.setFloat64".as_ptr(),
+        well_known_import::kDataViewSetInt8 => return c"DataView.setInt8".as_ptr(),
+        well_known_import::kDataViewSetInt16 => return c"DataView.setInt16".as_ptr(),
+        well_known_import::kDataViewSetInt32 => return c"DataView.setInt32".as_ptr(),
+        well_known_import::kDataViewSetUint8 => return c"DataView.setUint8".as_ptr(),
+        well_known_import::kDataViewSetUint16 => return c"DataView.setUint16".as_ptr(),
+        well_known_import::kDataViewSetUint32 => return c"DataView.setUint32".as_ptr(),
+        well_known_import::kDataViewByteLength => return c"DataView.byteLength".as_ptr(),
+        well_known_import::kMathF64Acos => return c"Math.acos".as_ptr(),
+        well_known_import::kMathF64Asin => return c"Math.asin".as_ptr(),
+        well_known_import::kMathF64Atan => return c"Math.atan".as_ptr(),
+        well_known_import::kMathF64Atan2 => return c"Math.atan2".as_ptr(),
+        well_known_import::kMathF64Cos => return c"Math.cos".as_ptr(),
+        well_known_import::kMathF64Sin => return c"Math.sin".as_ptr(),
+        well_known_import::kMathF64Tan => return c"Math.tan".as_ptr(),
+        well_known_import::kMathF64Exp => return c"Math.exp".as_ptr(),
+        well_known_import::kMathF64Log => return c"Math.log".as_ptr(),
+        well_known_import::kMathF64Pow => return c"Math.pow".as_ptr(),
+        well_known_import::kMathF64Sqrt => return c"Math.sqrt".as_ptr(),
+        well_known_import::kDoubleToString => return c"DoubleToString".as_ptr(),
+        well_known_import::kIntToString => return c"IntToString".as_ptr(),
+        well_known_import::kParseFloat => return c"ParseFloat".as_ptr(),
+        well_known_import::kStringIndexOf | well_known_import::kStringIndexOfImported => {
+            return c"String.indexOf".as_ptr();
+        }
+        well_known_import::kStringToLocaleLowerCaseStringref => return c"String.toLocaleLowerCase".as_ptr(),
+        well_known_import::kStringToLowerCaseStringref | well_known_import::kStringToLowerCaseImported => {
+            return c"String.toLowerCase".as_ptr();
+        }
+        well_known_import::kStringCast | well_known_import::kStringCastShared => return c"js-string:cast".as_ptr(),
+        well_known_import::kStringCharCodeAt | well_known_import::kStringCharCodeAtShared => {
+            return c"js-string:charCodeAt".as_ptr();
+        }
+        well_known_import::kStringCodePointAt | well_known_import::kStringCodePointAtShared => {
+            return c"js-string:codePointAt".as_ptr();
+        }
+        well_known_import::kStringCompare | well_known_import::kStringCompareShared => {
+            return c"js-string:compare".as_ptr();
+        }
+        well_known_import::kStringConcat | well_known_import::kStringConcatShared => {
+            return c"js-string:concat".as_ptr();
+        }
+        well_known_import::kStringEquals | well_known_import::kStringEqualsShared => {
+            return c"js-string:equals".as_ptr();
+        }
+        well_known_import::kStringFromCharCode | well_known_import::kStringFromCharCodeShared => {
+            return c"js-string:fromCharCode".as_ptr();
+        }
+        well_known_import::kStringFromCodePoint | well_known_import::kStringFromCodePointShared => {
+            return c"js-string:fromCodePoint".as_ptr();
+        }
+        well_known_import::kStringFromUtf8Array | well_known_import::kStringFromUtf8ArrayShared => {
+            return c"text-decoder:decodeStringFromUTF8Array".as_ptr();
+        }
+        well_known_import::kStringFromWtf16Array | well_known_import::kStringFromWtf16ArrayShared => {
+            return c"js-string:fromCharCodeArray".as_ptr();
+        }
+        well_known_import::kStringIntoUtf8Array | well_known_import::kStringIntoUtf8ArrayShared => {
+            return c"text-encoder:encodeStringIntoUTF8Array".as_ptr();
+        }
+        well_known_import::kStringToUtf8Array | well_known_import::kStringToUtf8ArrayShared => {
+            return c"text-encoder:encodeStringToUTF8Array".as_ptr();
+        }
+        well_known_import::kStringLength | well_known_import::kStringLengthShared => {
+            return c"js-string:length".as_ptr();
+        }
+        well_known_import::kStringMeasureUtf8 | well_known_import::kStringMeasureUtf8Shared => {
+            return c"text-encoder:measureStringAsUTF8".as_ptr();
+        }
+        well_known_import::kStringSubstring | well_known_import::kStringSubstringShared => {
+            return c"js-string:substring".as_ptr();
+        }
+        well_known_import::kStringTest | well_known_import::kStringTestShared => return c"js-string:test".as_ptr(),
+        well_known_import::kStringToWtf16Array | well_known_import::kStringToWtf16ArrayShared => {
+            return c"js-string:intoCharCodeArray".as_ptr();
+        }
+        well_known_import::kConfigureAllPrototypes => return c"js-prototypes:configureAll".as_ptr(),
+        well_known_import::kFastAPICall => return c"fast API call".as_ptr(),
+        _ => {}
+    }
+    rt::fatal!(V8_Fatal, c"unreachable code")
+}
+
+impl WellKnownImportsList {
+    pub unsafe fn Update(this: *mut Self, entries: Vector_WellKnownImport) -> StrongAlias_UpdateResultTag_bool {
+        for i in 0..entries.size() {
+            let entry = *entries.op_index(i);
+            let old = __atomic_base_WellKnownImport_0::load(
+                (*this).statuses_.op_index(i) as *const __atomic_base_WellKnownImport_0,
+                memory_order_relaxed,
+            );
+            if old == well_known_import::kGeneric {
+                continue;
+            }
+            if old == entry {
+                continue;
+            }
+            if old == well_known_import::kUninstantiated {
+                __atomic_base_WellKnownImport_0::store(
+                    (*this).statuses_.op_index(i) as *mut __atomic_base_WellKnownImport_0,
+                    entry,
+                    memory_order_relaxed,
+                );
+            } else {
+                // To avoid having to clear Turbofan code multiple times, we give up
+                // entirely once the first problem occurs.
+                // This is a heuristic; we could also choose to make finer-grained
+                // decisions and only set {statuses_[i] = kGeneric}. We expect that
+                // this case won't ever happen for production modules, so guarding
+                // against pathological cases seems more important than being lenient
+                // towards almost-well-behaved modules.
+                for j in 0..entries.size() {
+                    if IsCompileTimeImport(__atomic_base_WellKnownImport_0::load(
+                        (*this).statuses_.op_index(j) as *const __atomic_base_WellKnownImport_0,
+                        memory_order_relaxed,
+                    )) {
+                        continue;
+                    }
+                    __atomic_base_WellKnownImport_0::store(
+                        (*this).statuses_.op_index(j) as *mut __atomic_base_WellKnownImport_0,
+                        well_known_import::kGeneric,
+                        memory_order_relaxed,
+                    );
+                }
+                return Self::kFoundIncompatibility;
+            }
+        }
+        Self::kOK
+    }
+
+    pub unsafe fn Initialize_Vector_const_WellKnownImport(this: *mut Self, entries: Vector_const_WellKnownImport) {
+        for i in 0..entries.size() {
+            __atomic_base_WellKnownImport_0::store(
+                (*this).statuses_.op_index(i) as *mut __atomic_base_WellKnownImport_0,
+                *entries.op_index(i),
+                memory_order_relaxed,
+            );
+        }
+    }
+}
+
+pub type WellKnownImport = u8;
+pub mod well_known_import {
+    pub const kUninstantiated: u8 = 0;
+    pub const kGeneric: u8 = 1;
+    pub const kLinkError: u8 = 2;
+    pub const kFirstCompileTimeImport: u8 = 3;
+    pub const kStringCast: u8 = kFirstCompileTimeImport;
+    pub const kStringCastShared: u8 = 4;
+    pub const kStringCharCodeAt: u8 = 5;
+    pub const kStringCharCodeAtShared: u8 = 6;
+    pub const kStringCodePointAt: u8 = 7;
+    pub const kStringCodePointAtShared: u8 = 8;
+    pub const kStringCompare: u8 = 9;
+    pub const kStringCompareShared: u8 = 10;
+    pub const kStringConcat: u8 = 11;
+    pub const kStringConcatShared: u8 = 12;
+    pub const kStringEquals: u8 = 13;
+    pub const kStringEqualsShared: u8 = 14;
+    pub const kStringFromCharCode: u8 = 15;
+    pub const kStringFromCharCodeShared: u8 = 16;
+    pub const kStringFromCodePoint: u8 = 17;
+    pub const kStringFromCodePointShared: u8 = 18;
+    pub const kStringFromUtf8Array: u8 = 19;
+    pub const kStringFromUtf8ArrayShared: u8 = 20;
+    pub const kStringFromWtf16Array: u8 = 21;
+    pub const kStringFromWtf16ArrayShared: u8 = 22;
+    pub const kStringIntoUtf8Array: u8 = 23;
+    pub const kStringIntoUtf8ArrayShared: u8 = 24;
+    pub const kStringLength: u8 = 25;
+    pub const kStringLengthShared: u8 = 26;
+    pub const kStringMeasureUtf8: u8 = 27;
+    pub const kStringMeasureUtf8Shared: u8 = 28;
+    pub const kStringSubstring: u8 = 29;
+    pub const kStringSubstringShared: u8 = 30;
+    pub const kStringTest: u8 = 31;
+    pub const kStringTestShared: u8 = 32;
+    pub const kStringToUtf8Array: u8 = 33;
+    pub const kStringToUtf8ArrayShared: u8 = 34;
+    pub const kStringToWtf16Array: u8 = 35;
+    pub const kStringToWtf16ArrayShared: u8 = 36;
+    pub const kConfigureAllPrototypes: u8 = 37;
+    pub const kLastCompileTimeImport: u8 = kConfigureAllPrototypes;
+    pub const kDataViewGetBigInt64: u8 = 38;
+    pub const kDataViewGetBigUint64: u8 = 39;
+    pub const kDataViewGetFloat32: u8 = 40;
+    pub const kDataViewGetFloat64: u8 = 41;
+    pub const kDataViewGetInt8: u8 = 42;
+    pub const kDataViewGetInt16: u8 = 43;
+    pub const kDataViewGetInt32: u8 = 44;
+    pub const kDataViewGetUint8: u8 = 45;
+    pub const kDataViewGetUint16: u8 = 46;
+    pub const kDataViewGetUint32: u8 = 47;
+    pub const kDataViewSetBigInt64: u8 = 48;
+    pub const kDataViewSetBigUint64: u8 = 49;
+    pub const kDataViewSetFloat32: u8 = 50;
+    pub const kDataViewSetFloat64: u8 = 51;
+    pub const kDataViewSetInt8: u8 = 52;
+    pub const kDataViewSetInt16: u8 = 53;
+    pub const kDataViewSetInt32: u8 = 54;
+    pub const kDataViewSetUint8: u8 = 55;
+    pub const kDataViewSetUint16: u8 = 56;
+    pub const kDataViewSetUint32: u8 = 57;
+    pub const kDataViewByteLength: u8 = 58;
+    pub const kMathF64Acos: u8 = 59;
+    pub const kMathF64Asin: u8 = 60;
+    pub const kMathF64Atan: u8 = 61;
+    pub const kMathF64Atan2: u8 = 62;
+    pub const kMathF64Cos: u8 = 63;
+    pub const kMathF64Sin: u8 = 64;
+    pub const kMathF64Tan: u8 = 65;
+    pub const kMathF64Exp: u8 = 66;
+    pub const kMathF64Log: u8 = 67;
+    pub const kMathF64Pow: u8 = 68;
+    pub const kMathF64Sqrt: u8 = 69;
+    pub const kDoubleToString: u8 = 70;
+    pub const kIntToString: u8 = 71;
+    pub const kParseFloat: u8 = 72;
+    pub const kStringIndexOf: u8 = 73;
+    pub const kStringIndexOfImported: u8 = 74;
+    pub const kStringToLocaleLowerCaseStringref: u8 = 75;
+    pub const kStringToLowerCaseStringref: u8 = 76;
+    pub const kStringToLowerCaseImported: u8 = 77;
+    pub const kFastAPICall: u8 = 78;
+}
+
+#[inline]
+pub unsafe fn IsCompileTimeImport(wki: WellKnownImport) -> bool {
+    let num = wki;
+    let kFirst: u8 = well_known_import::kFirstCompileTimeImport;
+    let kLast: u8 = well_known_import::kLastCompileTimeImport;
+    kFirst <= num && num <= kLast
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct WellKnownImportsList {
+    // Operations that need to ensure that they see a consistent view of
+    // {statuses_} for some period of time should use the associated
+    // NativeModule's {allocation_lock_} for that purpose (which they will
+    // likely need anyway, due to WellKnownImport statuses and published
+    // code objects needing to stay in sync).
+    pub statuses_: unique_ptr_atomic_WellKnownImport_array,
+}
+
+impl WellKnownImportsList {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { unique_ptr_atomic_WellKnownImport_array::dtor(&raw mut (*this).statuses_); }
+
+    pub const kFoundIncompatibility: StrongAlias_UpdateResultTag_bool =
+        StrongAlias_UpdateResultTag_bool { value_: false };
+
+    pub const kOK: StrongAlias_UpdateResultTag_bool = StrongAlias_UpdateResultTag_bool { value_: true };
+
+    #[inline]
+    pub unsafe fn new() -> Self { Self { statuses_: unique_ptr_atomic_WellKnownImport_array::new_42d3() } }
+
+    // Regular initialization. Allocates size-dependent internal data.
+    #[inline]
+    pub unsafe fn Initialize(this: *mut Self, size: i32) {
+        unique_ptr_atomic_WellKnownImport_array::op_assign(
+            &raw mut (*this).statuses_,
+            &mut rt::scoped(make_unique_atomic_WellKnownImport_array_0(size as usize)).0,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get(self, index: i32) -> WellKnownImport {
+        __atomic_base_WellKnownImport_0::load(
+            self.statuses_.op_index(index as usize) as *const __atomic_base_WellKnownImport_0,
+            memory_order_relaxed,
+        )
+    }
+}

@@ -1,0 +1,104 @@
+// Copyright 2018 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/objects/embedder-data-array-inl.h, src/objects/embedder-data-array.cc, src/objects/embedder-data-array.h
+
+use crate::include::v8_internal::kNullCppHeapPointerHandle;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::common::globals::kEmbedderDataSlotSize;
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::handles::DirectHandle_EmbedderDataArray;
+use crate::src::heap::factory::Factory;
+use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
+use crate::src::objects::slots::CppHeapPointerSlot;
+use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged_field::TaggedMember_Smi;
+use crate::src::sandbox::isolate::IsolateForPointerCompression;
+
+impl EmbedderDataArray {
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> i32 { (*this).length_.load().value() }
+
+    #[inline]
+    pub unsafe fn set_length(this: *mut Self, value: i32) {
+        TaggedMember_Smi::store(
+            &raw mut (*this).length_,
+            this as *mut HeapObject,
+            Smi::FromInt(value),
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+}
+
+pub unsafe fn LoadCppHeapPointerHandle(slot: EmbedderDataSlot) -> u32 {
+    let loc: usize = slot.base.address().wrapping_add(EmbedderDataSlot::kCppHeapPointerOffset as usize);
+    CppHeapPointerSlot::new(loc).Relaxed_LoadHandle()
+}
+
+impl EmbedderDataArray {
+    // static
+    pub unsafe fn EnsureCapacity(
+        isolate: *mut Isolate,
+        array: DirectHandle_EmbedderDataArray,
+        index: i32,
+    ) -> DirectHandle_EmbedderDataArray {
+        if index < Self::length(array.op_arrow().op_arrow().op_arrow()) {
+            return array;
+        }
+        let new_array = Factory::NewEmbedderDataArray(Isolate::factory(isolate), index.wrapping_add(1));
+        let mut i: i32 = 0;
+        while i < Self::length(array.op_arrow().op_arrow().op_arrow()) {
+            let src = EmbedderDataSlot::new_Tagged_EmbedderDataArray(array.op_deref(), i);
+            let mut dest = EmbedderDataSlot::new_Tagged_EmbedderDataArray(new_array.op_deref(), i);
+            let src_handle = LoadCppHeapPointerHandle(src);
+            if src_handle != kNullCppHeapPointerHandle {
+                rt::check!(
+                    EmbedderDataSlot::store_handle_without_barrier(
+                        &raw mut dest,
+                        IsolateForPointerCompression::new_Isolate(isolate),
+                        src_handle
+                    ),
+                    V8_Fatal,
+                    c"dest.store_handle_without_barrier(isolate, src_handle)"
+                );
+            } else {
+                EmbedderDataSlot::store_tagged_without_barrier(&raw mut dest, src.load_tagged());
+            }
+            i = i.wrapping_add(1);
+        }
+        new_array
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct EmbedderDataArray {
+    pub base: HeapObject,
+    pub length_: TaggedMember_Smi,
+    pub flexible_array_member_data__bytes: [u8; 0],
+}
+
+impl EmbedderDataArray {
+    #[inline(always)]
+    pub unsafe fn flexible_array_member_data_(&self) -> *mut [usize; 0] {
+        (&raw const *self as *mut u8).add(8) as *mut [usize; 0]
+    }
+}
+
+impl EmbedderDataArray {
+    #[inline]
+    pub unsafe fn OffsetOfDataStart_EmbedderDataArray() -> i32 { 8 }
+
+    #[inline]
+    pub unsafe fn SizeFor(length: i32) -> i32 {
+        Self::OffsetOfDataStart_EmbedderDataArray().wrapping_add(length.wrapping_mul(kEmbedderDataSlotSize))
+    }
+
+    #[inline]
+    pub unsafe fn OffsetOfElementAt(index: i32) -> i32 { Self::SizeFor(index) }
+}
+
+pub const kEmbedderDataArrayMaxLength: i32 = 16383;

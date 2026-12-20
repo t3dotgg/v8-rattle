@@ -1,0 +1,766 @@
+// Copyright 2022 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From test/unittests/compiler/run-tail-calls-unittest.cc
+
+use crate::include::v8_source_location::SourceLocation;
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::string::string;
+use crate::src::base::logging::{CmpEQImpl_i32_i32, V8_Fatal};
+use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
+use crate::src::codegen::linkage_location::LinkageLocation;
+use crate::src::codegen::machine_type::MachineType;
+use crate::src::codegen::signature::SignatureBuilder_8166;
+use crate::src::codegen::tnode::{TNode_Object, TNode_WordT};
+use crate::src::codegen::x64::register_x64::kReturnRegister0;
+use crate::src::common::globals::JSParameterCount;
+use crate::src::compiler::code_assembler::CodeAssembler;
+use crate::src::compiler::linkage::{CallDescriptor, kNoCalleeSavedFp_, kNoCalleeSaved_};
+use crate::src::compiler::operator::Operator;
+use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
+use crate::src::copies::lib::__vector::vector::__Cr_vector_Node_ptr_6063a;
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::handles::{DirectHandle_Code, DirectHandle_Object, Handle_Code};
+use crate::src::objects::casting::Cast_Smi_Object_Tagged;
+use crate::src::sandbox::code_entrypoint_tag::kCodeEntrypointTagForTesting;
+use crate::src::zone::zone::Zone;
+use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
+use crate::test_::unittests::compiler::function_tester::FunctionTester;
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
+    make_unique_1698, make_unique_39e0, make_unique_3b0f, make_unique_8d06, make_unique_ea43, unique_ptr_0488,
+    unique_ptr_2163, unique_ptr_65ab, unique_ptr_6e7a, unique_ptr_f862,
+};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    GetTypeId_RunTailCallsTest, SuiteApiResolver_RunTailCallsTest,
+};
+use crate::test_::unittests::test_utils::{TestWithContextAndZone, v8_TestWithIsolate};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    CodeLocation, TestFactoryBase,
+};
+use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+
+// Function that takes a number of pointer-sized integer arguments, calculates a
+// weighted sum of them and returns it.
+pub unsafe fn BuildCallee(isolate: *mut Isolate, call_descriptor: *mut CallDescriptor) -> Handle_Code {
+    let mut tester = rt::room!(CodeAssemblerTester);
+    CodeAssemblerTester::ctor_CallDescriptor_ptr(&raw mut tester, isolate, call_descriptor, c"callee".as_ptr());
+    let _tester = rt::guard(&raw mut tester);
+    let mut assembler = rt::room!(CodeStubAssembler);
+    CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
+    let _assembler = rt::guard(&raw mut assembler);
+    let param_slots = CallDescriptor::ParameterSlotCount(call_descriptor) as i32;
+    let mut sum = CodeAssembler::IntPtrConstant(&raw mut assembler.base_CodeAssembler, 0);
+    for i in 0..param_slots {
+        let product = TNode_WordT::new_IntPtrT(CodeAssembler::IntPtrMul_TNode_IntPtrT(
+            &raw mut assembler.base_CodeAssembler,
+            CodeAssembler::UncheckedParameter_IntPtrT(&raw mut assembler.base_CodeAssembler, i),
+            CodeAssembler::IntPtrConstant(&raw mut assembler.base_CodeAssembler, i.wrapping_add(1) as isize),
+        ));
+        sum = CodeAssembler::Signed(
+            &raw mut assembler.base_CodeAssembler,
+            CodeAssembler::IntPtrAdd(&raw mut assembler.base_CodeAssembler, TNode_WordT::new_IntPtrT(sum), product),
+        );
+    }
+    CodeAssembler::Return(&raw mut assembler.base_CodeAssembler, TNode_WordT::new_IntPtrT(sum));
+    CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester)
+}
+
+// Function that tail-calls another function with a number of pointer-sized
+// integer arguments.
+pub unsafe fn BuildCaller(
+    isolate: *mut Isolate,
+    call_descriptor: *mut CallDescriptor,
+    callee_descriptor: *mut CallDescriptor,
+) -> Handle_Code {
+    let mut tester = rt::room!(CodeAssemblerTester);
+    CodeAssemblerTester::ctor_CallDescriptor_ptr(&raw mut tester, isolate, call_descriptor, c"caller".as_ptr());
+    let _tester = rt::guard(&raw mut tester);
+    let mut assembler = rt::room!(CodeStubAssembler);
+    CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
+    let _assembler = rt::guard(&raw mut assembler);
+    let mut params = __Cr_vector_Node_ptr_6063a::new();
+    let _params = rt::guard(&raw mut params);
+    // The first parameter is always the callee.
+    let code = BuildCallee(isolate, callee_descriptor);
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_a80c3(
+        &raw mut params,
+        &mut CodeAssembler::HeapConstantNoHole_Code(&raw mut assembler.base_CodeAssembler, code).to_Node_ptr(),
+    );
+    let param_slots = CallDescriptor::ParameterSlotCount(callee_descriptor) as i32;
+    for i in 0..param_slots {
+        __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_a80c3(
+            &raw mut params,
+            &mut CodeAssembler::IntPtrConstant(&raw mut assembler.base_CodeAssembler, i as isize).to_Node_ptr(),
+        );
+    }
+    RawMachineAssembler::TailCallN(
+        CodeAssemblerTester::raw_assembler_for_testing(&raw mut tester),
+        callee_descriptor,
+        param_slots.wrapping_add(1),
+        __Cr_vector_Node_ptr_6063a::data(&raw mut params),
+    );
+    CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester)
+}
+
+// Setup function, which calls "caller".
+pub unsafe fn BuildSetupFunction(
+    isolate: *mut Isolate,
+    caller_descriptor: *mut CallDescriptor,
+    callee_descriptor: *mut CallDescriptor,
+) -> DirectHandle_Code {
+    let mut tester = rt::room!(CodeAssemblerTester);
+    CodeAssemblerTester::ctor_i32(&raw mut tester, isolate, JSParameterCount(0), c"test".as_ptr());
+    let _tester = rt::guard(&raw mut tester);
+    let mut assembler = rt::room!(CodeStubAssembler);
+    CodeStubAssembler::ctor(&raw mut assembler, CodeAssemblerTester::state(&raw mut tester));
+    let _assembler = rt::guard(&raw mut assembler);
+    let mut params = __Cr_vector_Node_ptr_6063a::new();
+    let _params = rt::guard(&raw mut params);
+    // The first parameter is always the callee.
+    let code = BuildCaller(isolate, caller_descriptor, callee_descriptor);
+    __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_a80c3(
+        &raw mut params,
+        &mut CodeAssembler::HeapConstantNoHole_Code(&raw mut assembler.base_CodeAssembler, code).to_Node_ptr(),
+    );
+    // Set up arguments for "Caller".
+    let param_slots = CallDescriptor::ParameterSlotCount(caller_descriptor) as i32;
+    for i in 0..param_slots {
+        // Use values that are different from the ones we will pass to this
+        // function's callee later.
+        __Cr_vector_Node_ptr_6063a::__Cr_push_back_Node_ptr_ref_a80c3(
+            &raw mut params,
+            &mut CodeAssembler::IntPtrConstant(&raw mut assembler.base_CodeAssembler, i.wrapping_add(42) as isize)
+                .to_Node_ptr(),
+        );
+    }
+    let intptr_result = CodeAssembler::UncheckedCast_IntPtrT(
+        &raw mut assembler.base_CodeAssembler,
+        RawMachineAssembler::CallN(
+            CodeAssemblerTester::raw_assembler_for_testing(&raw mut tester),
+            caller_descriptor,
+            param_slots.wrapping_add(1),
+            __Cr_vector_Node_ptr_6063a::data(&raw mut params),
+        ),
+    );
+    CodeAssembler::Return_TNode_Object(
+        &raw mut assembler.base_CodeAssembler,
+        TNode_Object::new_Smi(CodeStubAssembler::SmiTag(&raw mut assembler, intptr_result)),
+    );
+    DirectHandle_Code::new_Code(CodeAssemblerTester::GenerateCodeCloseAndEscape(&raw mut tester))
+}
+
+pub unsafe fn CreateDescriptorForStackArguments(zone: *mut Zone, mut param_slots: i32) -> *mut CallDescriptor {
+    let mut locations = SignatureBuilder_8166::new_Zone(zone, 1, param_slots as usize);
+    SignatureBuilder_8166::AddReturn(
+        &raw mut locations,
+        LinkageLocation::ForRegister(kReturnRegister0.base.code() as i32, MachineType::IntPtr()),
+    );
+    let mut i: i32 = 0;
+    while i < param_slots {
+        SignatureBuilder_8166::AddParam(
+            &raw mut locations,
+            LinkageLocation::ForCallerFrameSlot(i.wrapping_sub(param_slots), MachineType::IntPtr()),
+        );
+        i = i.wrapping_add(1);
+    }
+    Zone::New_CallDescriptor_ad5d(
+        zone,
+        &mut CallDescriptor::kCallCodeObject,
+        &mut kCodeEntrypointTagForTesting,
+        &mut MachineType::AnyTagged(),
+        &mut LinkageLocation::ForAnyRegister(MachineType::AnyTagged()),
+        &mut SignatureBuilder_8166::Get(&raw const locations),
+        &raw mut param_slots,
+        &mut Operator::kNoProperties,
+        kNoCalleeSaved_.p(),
+        kNoCalleeSavedFp_.p(),
+        &mut CallDescriptor::kNoFlags,
+    )
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest {
+    pub base: TestWithContextAndZone,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_vtable {
+    pub destroy: unsafe fn(*mut RunTailCallsTest),
+    pub delete: unsafe fn(*mut RunTailCallsTest),
+    pub SetUp: unsafe fn(*mut RunTailCallsTest),
+    pub TearDown: unsafe fn(*mut RunTailCallsTest),
+    pub TestBody: unsafe fn(*mut RunTailCallsTest),
+    pub Setup: unsafe fn(*mut RunTailCallsTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunTailCallsTest_VTABLE: rt::Const<(rt::VTable<RunTailCallsTest_vtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunTailCallsTest_vtable {
+        destroy: RunTailCallsTest::dtor,
+        delete: |p0| unsafe {
+            RunTailCallsTest::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunTailCallsTest {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        TestWithContextAndZone::ctor(this as *mut TestWithContextAndZone);
+        *(this as *mut *const rt::Table) = &raw const RunTailCallsTest_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { TestWithContextAndZone::dtor(this as *mut TestWithContextAndZone); }
+
+    // Test a tail call from a caller with n parameters to a callee with m
+    // parameters. All parameters are pointer-sized.
+    #[inline]
+    pub unsafe fn TestHelper(this: *mut Self, n: i32, m: i32) {
+        let isolate = v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate);
+        let caller_descriptor =
+            CreateDescriptorForStackArguments(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone), n);
+        let callee_descriptor =
+            CreateDescriptorForStackArguments(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone), m);
+        let setup = BuildSetupFunction(isolate, caller_descriptor, callee_descriptor);
+        let mut ft = rt::room!(FunctionTester);
+        FunctionTester::ctor_DirectHandle_Code(&raw mut ft, isolate, setup, 0);
+        let result = DirectHandle_Object::new_Object(FunctionTester::Call(&raw mut ft).ToHandleChecked());
+        let mut expected: i32 = 0;
+        for i in 0..m {
+            expected = expected.wrapping_add(i.wrapping_add(1).wrapping_mul(i));
+        }
+        let _cmp = CmpEQImpl_i32_i32(
+            expected,
+            Cast_Smi_Object_Tagged(result.op_deref(), SourceLocation::CurrentIfDebug()).value(),
+        );
+        rt::check!(_cmp, V8_Fatal, c"expected == Cast<Smi>(*result).value()");
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_CallerOddCalleeEven_Test {
+    pub base: RunTailCallsTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_CallerOddCalleeEven_Test_vtable {
+    pub destroy: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeEven_Test),
+    pub delete: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeEven_Test),
+    pub SetUp: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeEven_Test),
+    pub TearDown: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeEven_Test),
+    pub TestBody: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeEven_Test),
+    pub Setup: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeEven_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunTailCallsTest_CallerOddCalleeEven_Test_VTABLE: rt::Const<(
+    rt::VTable<RunTailCallsTest_CallerOddCalleeEven_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunTailCallsTest_CallerOddCalleeEven_Test_vtable {
+        destroy: RunTailCallsTest_CallerOddCalleeEven_Test::dtor,
+        delete: |p0| unsafe {
+            RunTailCallsTest_CallerOddCalleeEven_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunTailCallsTest_CallerOddCalleeEven_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunTailCallsTest_CallerOddCalleeEven_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        RunTailCallsTest::ctor(this as *mut RunTailCallsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const RunTailCallsTest_CallerOddCalleeEven_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 1, 0);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 1, 2);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 3, 2);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 3, 4);
+    }
+}
+
+pub static RunTailCallsTest_CallerOddCalleeEven_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_RunTailCallsTest_CallerOddCalleeEven_Test_test_info_() {
+    *RunTailCallsTest_CallerOddCalleeEven_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_2163);
+        string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CallerOddCalleeEven".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    134,
+                );
+                t_2.live()
+            },
+            GetTypeId_RunTailCallsTest(),
+            SuiteApiResolver_RunTailCallsTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                134,
+            ),
+            SuiteApiResolver_RunTailCallsTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                134,
+            ),
+            unique_ptr_2163::release({
+                *t_4.p() = make_unique_3b0f();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunTailCallsTest_CallerOddCalleeEven_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { RunTailCallsTest::dtor(this as *mut RunTailCallsTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_CallerOddCalleeOdd_Test {
+    pub base: RunTailCallsTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_CallerOddCalleeOdd_Test_vtable {
+    pub destroy: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeOdd_Test),
+    pub delete: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeOdd_Test),
+    pub SetUp: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeOdd_Test),
+    pub TearDown: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeOdd_Test),
+    pub TestBody: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeOdd_Test),
+    pub Setup: unsafe fn(*mut RunTailCallsTest_CallerOddCalleeOdd_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunTailCallsTest_CallerOddCalleeOdd_Test_VTABLE: rt::Const<(
+    rt::VTable<RunTailCallsTest_CallerOddCalleeOdd_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunTailCallsTest_CallerOddCalleeOdd_Test_vtable {
+        destroy: RunTailCallsTest_CallerOddCalleeOdd_Test::dtor,
+        delete: |p0| unsafe {
+            RunTailCallsTest_CallerOddCalleeOdd_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunTailCallsTest_CallerOddCalleeOdd_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunTailCallsTest_CallerOddCalleeOdd_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        RunTailCallsTest::ctor(this as *mut RunTailCallsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const RunTailCallsTest_CallerOddCalleeOdd_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 1, 1);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 1, 3);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 3, 1);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 3, 3);
+    }
+}
+
+pub static RunTailCallsTest_CallerOddCalleeOdd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_RunTailCallsTest_CallerOddCalleeOdd_Test_test_info_() {
+    *RunTailCallsTest_CallerOddCalleeOdd_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_65ab);
+        string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CallerOddCalleeOdd".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    141,
+                );
+                t_2.live()
+            },
+            GetTypeId_RunTailCallsTest(),
+            SuiteApiResolver_RunTailCallsTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                141,
+            ),
+            SuiteApiResolver_RunTailCallsTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                141,
+            ),
+            unique_ptr_65ab::release({
+                *t_4.p() = make_unique_39e0();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunTailCallsTest_CallerOddCalleeOdd_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { RunTailCallsTest::dtor(this as *mut RunTailCallsTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_CallerEvenCalleeEven_Test {
+    pub base: RunTailCallsTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_CallerEvenCalleeEven_Test_vtable {
+    pub destroy: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeEven_Test),
+    pub delete: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeEven_Test),
+    pub SetUp: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeEven_Test),
+    pub TearDown: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeEven_Test),
+    pub TestBody: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeEven_Test),
+    pub Setup: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeEven_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunTailCallsTest_CallerEvenCalleeEven_Test_VTABLE: rt::Const<(
+    rt::VTable<RunTailCallsTest_CallerEvenCalleeEven_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunTailCallsTest_CallerEvenCalleeEven_Test_vtable {
+        destroy: RunTailCallsTest_CallerEvenCalleeEven_Test::dtor,
+        delete: |p0| unsafe {
+            RunTailCallsTest_CallerEvenCalleeEven_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunTailCallsTest_CallerEvenCalleeEven_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunTailCallsTest_CallerEvenCalleeEven_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        RunTailCallsTest::ctor(this as *mut RunTailCallsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const RunTailCallsTest_CallerEvenCalleeEven_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 0, 0);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 0, 2);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 2, 0);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 2, 2);
+    }
+}
+
+pub static RunTailCallsTest_CallerEvenCalleeEven_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_RunTailCallsTest_CallerEvenCalleeEven_Test_test_info_() {
+    *RunTailCallsTest_CallerEvenCalleeEven_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_0488);
+        string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CallerEvenCalleeEven".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    148,
+                );
+                t_2.live()
+            },
+            GetTypeId_RunTailCallsTest(),
+            SuiteApiResolver_RunTailCallsTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                148,
+            ),
+            SuiteApiResolver_RunTailCallsTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                148,
+            ),
+            unique_ptr_0488::release({
+                *t_4.p() = make_unique_8d06();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunTailCallsTest_CallerEvenCalleeEven_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { RunTailCallsTest::dtor(this as *mut RunTailCallsTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_CallerEvenCalleeOdd_Test {
+    pub base: RunTailCallsTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_CallerEvenCalleeOdd_Test_vtable {
+    pub destroy: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeOdd_Test),
+    pub delete: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeOdd_Test),
+    pub SetUp: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeOdd_Test),
+    pub TearDown: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeOdd_Test),
+    pub TestBody: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeOdd_Test),
+    pub Setup: unsafe fn(*mut RunTailCallsTest_CallerEvenCalleeOdd_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunTailCallsTest_CallerEvenCalleeOdd_Test_VTABLE: rt::Const<(
+    rt::VTable<RunTailCallsTest_CallerEvenCalleeOdd_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunTailCallsTest_CallerEvenCalleeOdd_Test_vtable {
+        destroy: RunTailCallsTest_CallerEvenCalleeOdd_Test::dtor,
+        delete: |p0| unsafe {
+            RunTailCallsTest_CallerEvenCalleeOdd_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunTailCallsTest_CallerEvenCalleeOdd_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunTailCallsTest_CallerEvenCalleeOdd_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        RunTailCallsTest::ctor(this as *mut RunTailCallsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const RunTailCallsTest_CallerEvenCalleeOdd_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 0, 1);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 0, 3);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 2, 1);
+        RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, 2, 3);
+    }
+}
+
+pub static RunTailCallsTest_CallerEvenCalleeOdd_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_RunTailCallsTest_CallerEvenCalleeOdd_Test_test_info_() {
+    *RunTailCallsTest_CallerEvenCalleeOdd_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_f862);
+        string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CallerEvenCalleeOdd".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    155,
+                );
+                t_2.live()
+            },
+            GetTypeId_RunTailCallsTest(),
+            SuiteApiResolver_RunTailCallsTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                155,
+            ),
+            SuiteApiResolver_RunTailCallsTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                155,
+            ),
+            unique_ptr_f862::release({
+                *t_4.p() = make_unique_ea43();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunTailCallsTest_CallerEvenCalleeOdd_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { RunTailCallsTest::dtor(this as *mut RunTailCallsTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_FuzzStackParamCount_Test {
+    pub base: RunTailCallsTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunTailCallsTest_FuzzStackParamCount_Test_vtable {
+    pub destroy: unsafe fn(*mut RunTailCallsTest_FuzzStackParamCount_Test),
+    pub delete: unsafe fn(*mut RunTailCallsTest_FuzzStackParamCount_Test),
+    pub SetUp: unsafe fn(*mut RunTailCallsTest_FuzzStackParamCount_Test),
+    pub TearDown: unsafe fn(*mut RunTailCallsTest_FuzzStackParamCount_Test),
+    pub TestBody: unsafe fn(*mut RunTailCallsTest_FuzzStackParamCount_Test),
+    pub Setup: unsafe fn(*mut RunTailCallsTest_FuzzStackParamCount_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static RunTailCallsTest_FuzzStackParamCount_Test_VTABLE: rt::Const<(
+    rt::VTable<RunTailCallsTest_FuzzStackParamCount_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: RunTailCallsTest_FuzzStackParamCount_Test_vtable {
+        destroy: RunTailCallsTest_FuzzStackParamCount_Test::dtor,
+        delete: |p0| unsafe {
+            RunTailCallsTest_FuzzStackParamCount_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: RunTailCallsTest_FuzzStackParamCount_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl RunTailCallsTest_FuzzStackParamCount_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        RunTailCallsTest::ctor(this as *mut RunTailCallsTest);
+        *(this as *mut *const rt::Table) =
+            &raw const RunTailCallsTest_FuzzStackParamCount_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let kNumTests: i32 = 20;
+        let kMaxSlots: i32 = 30;
+        let rng = Isolate::random_number_generator(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate));
+        for _ in 0..kNumTests {
+            let n = RandomNumberGenerator::NextInt_i32(rng, kMaxSlots);
+            let m = RandomNumberGenerator::NextInt_i32(rng, kMaxSlots);
+            RunTailCallsTest::TestHelper(this as *mut RunTailCallsTest, n, m);
+        }
+    }
+}
+
+pub static RunTailCallsTest_FuzzStackParamCount_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_RunTailCallsTest_FuzzStackParamCount_Test_test_info_() {
+    *RunTailCallsTest_FuzzStackParamCount_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_6e7a);
+        string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"FuzzStackParamCount".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    162,
+                );
+                t_2.live()
+            },
+            GetTypeId_RunTailCallsTest(),
+            SuiteApiResolver_RunTailCallsTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                162,
+            ),
+            SuiteApiResolver_RunTailCallsTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
+                162,
+            ),
+            unique_ptr_6e7a::release({
+                *t_4.p() = make_unique_1698();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl RunTailCallsTest_FuzzStackParamCount_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { RunTailCallsTest::dtor(this as *mut RunTailCallsTest); }
+}

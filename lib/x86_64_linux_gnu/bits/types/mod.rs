@@ -1,0 +1,12 @@
+pub mod __mbstate_t;
+pub mod __sigset_t;
+pub mod __sigval_t;
+pub mod siginfo_t;
+pub mod stack_t;
+pub mod struct_FILE;
+pub mod struct_rusage;
+#[cfg(feature = "v8")]
+pub mod struct_sched_param;
+pub mod struct_timespec;
+pub mod struct_timeval;
+pub mod struct_tm;

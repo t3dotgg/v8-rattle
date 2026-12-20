@@ -1,0 +1,2012 @@
+// Copyright 2026 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From experimental/redline/commands/roundtrip_command.cc
+
+use crate::experimental::redline::base::file_util::{
+    BaseName, FileExists, ListFiles, MakeDirectories, ReadFileToString, WriteStringToFile,
+};
+use crate::experimental::redline::base::flags::Flags;
+use crate::experimental::redline::base::json::{JsonObject, JsonlWriter};
+use crate::experimental::redline::base::log::{Log, StringPrintf, log_level};
+use crate::experimental::redline::base::subprocess::{RunSubprocess, SubprocessResult};
+use crate::experimental::redline::base::time_util::Stopwatch;
+use crate::experimental::redline::base::v8_runtime::{InitializeV8, SyntaxChecker};
+use crate::experimental::redline::commands::command::{Command, kExitFailure, kExitOk, kExitUsage};
+use crate::experimental::redline::copies::lib::__algorithm::shuffle::shuffle_82f6;
+use crate::experimental::redline::copies::lib::__memory::unique_ptr::{
+    make_unique_SyntaxChecker_0, unique_ptr_SyntaxChecker,
+};
+use crate::experimental::redline::copies::lib::__random::mersenne_twister_engine::mt19937_64;
+use crate::experimental::redline::copies::lib::__vector::vector::vector_FileResult;
+use crate::experimental::redline::fast::ast::{CountNodes, Node};
+use crate::experimental::redline::fast::parser::{ParseError, Parser};
+use crate::experimental::redline::fast::printer::{Print, PrintOptions};
+use crate::experimental::redline::fast::scope::{RenameAllBindings, RenameScope, ScopeAnalysis, rename_scope};
+use crate::experimental::redline::fast::tree::Tree;
+use crate::imports::{__errno_location, fputs, getenv, join, mkdtemp, remove, rmdir, stderr, strerror};
+use crate::lib::__algorithm::sort::sort___wrap_iter_string_ptr;
+use crate::lib::__atomic::atomic::{__atomic_base_usize_1, atomic_usize};
+use crate::lib::__atomic::memory_order::memory_order_seq_cst;
+use crate::lib::__iterator::wrap_iter::__wrap_iter_const_string_ptr;
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__mutex::mutex::mutex;
+use crate::lib::__vector::vector::vector_string;
+use crate::lib::ctype::{isdigit, isspace};
+use crate::lib::initializer_list::initializer_list_string;
+use crate::lib::mutex::scoped_lock_mutex;
+use crate::lib::string::{
+    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
+    op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+};
+use crate::lib::string_view::string_view;
+use crate::src::copies::lib::__vector::vector::vector_thread;
+
+pub static kLog: rt::Const<*const i8> = rt::Const::new(c"roundtrip".as_ptr());
+
+pub static kUsage: rt::Const<[i8; 1969]> = rt::Const::new(rt::chars(b"usage: redline roundtrip [flags] [--dir=DIR,...] [FILE...]\n\nParses every .js file, prints it back and checks (a) that V8 and the\nFAST parser agree on what is valid, (b) that printing is a fixpoint,\n(c) that V8 accepts the printed program and (d) that original and\nprinted program behave identically on d8.\n\ninput selection:\n  --dir=DIR,...         directories to scan recursively\n  --suffix=.js          file suffix to pick (default .js)\n  --max-files=N         only the first N files (after sorting)\n  --sample=N --seed=S   a random sample of N files instead\n\nchecks:\n  --rename[=all]        alpha-rename all variables (or also functions\n                        and classes) before printing: tests the scope\n                        analysis, since behaviour must not change\n  --no-v8-check         skip the in-process V8 syntax oracle\n  --no-run              skip the behavioural comparison on d8\n  --v8-flags=\"...\"      flags for the in-process V8 (default\n                        --allow-natives-syntax --js-staging --js-decorators)\n\nbehavioural comparison:\n  --d8=PATH             d8 to run (default out/x64.release/d8, $REDLINE_D8)\n  --d8-args=\"...\"       d8 flags (default --allow-natives-syntax); the\n                        '// Flags:' lines of each test are added\n  --preload=FILE,...    scripts loaded before each test (default:\n                        test/mjsunit/mjsunit.js when under test/mjsunit)\n  --files-base=DIR      base directory for '// Files:' lines\n  --timeout-ms=N        per d8 run (default 10000)\n  --work-dir=DIR        scratch directory (default /tmp/redline-roundtrip.PID)\n\noutput:\n  --jobs=N              worker threads (default 8)\n  --events=FILE.jsonl   one JSON record per file\n  --out-dir=DIR         keep original, printed program and outputs of\n                        every failing file\n  --list=N              failing files listed per category (default 20)\n  --max-failures=N      exit non-zero if more real failures (default 0)\n"));
+
+pub type Verdict = i32;
+pub mod verdict {
+    pub const kOk: i32 = 0;
+    pub const kBothReject: i32 = 1;
+    pub const kFalseReject: i32 = 2;
+    pub const kFalseAccept: i32 = 3;
+    pub const kReparseError: i32 = 4;
+    pub const kPrintedRejectedByV8: i32 = 5;
+    pub const kFixpointMismatch: i32 = 6;
+    pub const kBehaviourMismatch: i32 = 7;
+    pub const kFlaky: i32 = 8;
+    pub const kTimeout: i32 = 9;
+    pub const kEnvError: i32 = 10;
+    pub const kSkipped: i32 = 11;
+    pub const kCount: i32 = 12;
+}
+
+pub static kVerdictNames: rt::Const<[*const i8; 12]> = rt::Const::new([
+    c"ok".as_ptr(),
+    c"both_reject".as_ptr(),
+    c"false_reject".as_ptr(),
+    c"false_accept".as_ptr(),
+    c"reparse_error".as_ptr(),
+    c"printed_rejected_by_v8".as_ptr(),
+    c"fixpoint_mismatch".as_ptr(),
+    c"behaviour_mismatch".as_ptr(),
+    c"flaky".as_ptr(),
+    c"timeout".as_ptr(),
+    c"env_error".as_ptr(),
+    c"skipped".as_ptr(),
+]);
+
+pub unsafe fn IsRealFailure(v: Verdict) -> bool {
+    match v {
+        verdict::kFalseReject
+        | verdict::kReparseError
+        | verdict::kPrintedRejectedByV8
+        | verdict::kFixpointMismatch
+        | verdict::kBehaviourMismatch => true,
+        _ => false,
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Options {
+    pub dirs: vector_string,
+    pub files: vector_string,
+    pub suffix: string,
+    pub max_files: isize,
+    pub sample: isize,
+    pub seed: usize,
+    pub v8_check: bool,
+    pub run: bool,
+    pub rename: bool,
+    pub rename_scope: RenameScope,
+    pub v8_flags: string,
+    pub d8: string,
+    pub d8_args: vector_string,
+    pub preload: vector_string,
+    pub files_base: string,
+    pub timeout_ms: isize,
+    pub work_dir: string,
+    pub jobs: i32,
+    pub events_path: string,
+    pub out_dir: string,
+    pub list: isize,
+    pub max_failures: isize,
+}
+
+impl rt::Destroy for Options {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Options) { Options::dtor(this) }
+}
+
+impl Options {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        (*this).dirs = vector_string::__Cr_new_5aa64();
+        (*this).files = vector_string::__Cr_new_5aa64();
+        string::ctor_0(&raw mut (*this).suffix, c".js".as_ptr(), rt::zeroed!(allocator_i8));
+        (*this).max_files = 0;
+        (*this).sample = 0;
+        (*this).seed = 1;
+        (*this).v8_check = true;
+        (*this).run = true;
+        (*this).rename = false;
+        (*this).rename_scope = rename_scope::kVariables;
+        string::ctor(&raw mut (*this).v8_flags);
+        string::ctor(&raw mut (*this).d8);
+        (*this).d8_args = vector_string::__Cr_new_5aa64();
+        (*this).preload = vector_string::__Cr_new_5aa64();
+        string::ctor(&raw mut (*this).files_base);
+        (*this).timeout_ms = 10000;
+        string::ctor(&raw mut (*this).work_dir);
+        (*this).jobs = 8;
+        string::ctor(&raw mut (*this).events_path);
+        string::ctor(&raw mut (*this).out_dir);
+        (*this).list = 20;
+        (*this).max_failures = 0;
+    }
+
+    #[inline]
+    pub unsafe fn ctor_Options_ref(this: *mut Self, p1: *const Self) {
+        vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*this).dirs, &raw const (*p1).dirs);
+        vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*this).files, &raw const (*p1).files);
+        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).suffix, &raw const (*p1).suffix);
+        (*this).max_files = (*p1).max_files;
+        (*this).sample = (*p1).sample;
+        (*this).seed = (*p1).seed;
+        (*this).v8_check = (*p1).v8_check;
+        (*this).run = (*p1).run;
+        (*this).rename = (*p1).rename;
+        (*this).rename_scope = (*p1).rename_scope;
+        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).v8_flags, &raw const (*p1).v8_flags);
+        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).d8, &raw const (*p1).d8);
+        vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*this).d8_args, &raw const (*p1).d8_args);
+        vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*this).preload, &raw const (*p1).preload);
+        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).files_base, &raw const (*p1).files_base);
+        (*this).timeout_ms = (*p1).timeout_ms;
+        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).work_dir, &raw const (*p1).work_dir);
+        (*this).jobs = (*p1).jobs;
+        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).events_path, &raw const (*p1).events_path);
+        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).out_dir, &raw const (*p1).out_dir);
+        (*this).list = (*p1).list;
+        (*this).max_failures = (*p1).max_failures;
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        string::dtor(&raw mut (*this).out_dir);
+        string::dtor(&raw mut (*this).events_path);
+        string::dtor(&raw mut (*this).work_dir);
+        string::dtor(&raw mut (*this).files_base);
+        vector_string::__Cr_dtor_617c0(&raw mut (*this).preload);
+        vector_string::__Cr_dtor_617c0(&raw mut (*this).d8_args);
+        string::dtor(&raw mut (*this).d8);
+        string::dtor(&raw mut (*this).v8_flags);
+        string::dtor(&raw mut (*this).suffix);
+        vector_string::__Cr_dtor_617c0(&raw mut (*this).files);
+        vector_string::__Cr_dtor_617c0(&raw mut (*this).dirs);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FileResult {
+    pub verdict: Verdict,
+    pub detail: string,
+    pub bytes: usize,
+    pub nodes: usize,
+    pub parse_ms: f64,
+    pub print_ms: f64,
+    pub run_ms: f64,
+    pub original_exit_zero: bool,
+}
+
+impl rt::Destroy for FileResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut FileResult) { FileResult::dtor(this) }
+}
+
+impl FileResult {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        (*this).verdict = verdict::kSkipped;
+        string::ctor(&raw mut (*this).detail);
+        (*this).bytes = 0;
+        (*this).nodes = 0;
+        (*this).parse_ms = 0.0;
+        (*this).print_ms = 0.0;
+        (*this).run_ms = 0.0;
+        (*this).original_exit_zero = false;
+    }
+
+    #[inline]
+    pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
+        (*this).verdict = (*p1).verdict;
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).detail, &raw const (*p1).detail);
+        (*this).bytes = (*p1).bytes;
+        (*this).nodes = (*p1).nodes;
+        (*this).parse_ms = (*p1).parse_ms;
+        (*this).print_ms = (*p1).print_ms;
+        (*this).run_ms = (*p1).run_ms;
+        (*this).original_exit_zero = (*p1).original_exit_zero;
+        this
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { string::dtor(&raw mut (*this).detail); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TestMeta {
+    pub flags: vector_string,
+    pub files: vector_string,
+    pub is_module: bool,
+    pub only_strict: bool,
+    pub raw: bool,
+}
+
+impl rt::Destroy for TestMeta {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TestMeta) { TestMeta::dtor(this) }
+}
+
+impl TestMeta {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            flags: vector_string::__Cr_new_5aa64(),
+            files: vector_string::__Cr_new_5aa64(),
+            is_module: false,
+            only_strict: false,
+            raw: false,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        vector_string::__Cr_dtor_617c0(&raw mut (*this).files);
+        vector_string::__Cr_dtor_617c0(&raw mut (*this).flags);
+    }
+}
+
+pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: string_view) {
+    *ret = vector_string::__Cr_new_5aa64();
+    let _out = rt::guard(ret);
+    let mut i: usize = 0;
+    while i < text.__Cr_size_const_ed89c() {
+        while i < text.__Cr_size_const_ed89c() && isspace(*text.__Cr_op_index_usize_const_fff00(i) as u8 as i32) != 0 {
+            i = i.wrapping_add(1);
+        }
+        let start = i;
+        while i < text.__Cr_size_const_ed89c() && isspace(*text.__Cr_op_index_usize_const_fff00(i) as u8 as i32) == 0 {
+            i = i.wrapping_add(1);
+        }
+        if i > start {
+            vector_string::__Cr_emplace_back_string_view_string_view_ref_1084_3ee9c(
+                ret,
+                &mut text.__Cr_substr_usize_usize_const_620df(start, i.wrapping_sub(start)),
+            );
+        }
+    }
+    _out.forget();
+}
+
+pub unsafe fn ExtractMeta(ret: *mut TestMeta, source: *const string, path: *const string) {
+    *ret = TestMeta::new();
+    let _meta = rt::guard(ret);
+    if string::size(path) > 4 && string::ends_with(path, c".mjs".as_ptr()) {
+        (*ret).is_module = true;
+    }
+    let mut pos: usize = 0;
+    while pos < string::size(source) {
+        let mut end = string::find(source, b'\n' as i8, pos);
+        if end == usize::MAX {
+            end = string::size(source);
+        }
+        let mut line = string_view::new_i8_ptr_usize(string::data_const(source).add(pos), end.wrapping_sub(pos));
+        pos = end.wrapping_add(1);
+        let first: usize = line.find_first_not_of(c" \t\r".as_ptr(), 0);
+        if first == usize::MAX {
+            continue;
+        }
+        line = line.__Cr_substr_usize_usize_const_620df(first, usize::MAX);
+        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"// Flags:".as_ptr()) {
+            {
+                let mut range_1 = rt::room!(vector_string);
+                SplitWhitespace(&raw mut range_1, line.__Cr_substr_usize_usize_const_620df(9, usize::MAX));
+                let ___range4 = rt::guard(&raw mut range_1);
+                for flag in rt::each(
+                    vector_string::__Cr_begin_03773(&raw mut range_1).__i_,
+                    vector_string::__Cr_end_a9b74(&raw mut range_1).__i_,
+                ) {
+                    vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*ret).flags, flag);
+                }
+            }
+        } else if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"// Files:".as_ptr()) {
+            {
+                let mut range_2 = rt::room!(vector_string);
+                SplitWhitespace(&raw mut range_2, line.__Cr_substr_usize_usize_const_620df(9, usize::MAX));
+                let ___range5 = rt::guard(&raw mut range_2);
+                for file in rt::each(
+                    vector_string::__Cr_begin_03773(&raw mut range_2).__i_,
+                    vector_string::__Cr_end_a9b74(&raw mut range_2).__i_,
+                ) {
+                    vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*ret).files, file);
+                }
+            }
+        } else if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"// MODULE".as_ptr()) {
+            (*ret).is_module = true;
+        }
+    }
+    // test262 front matter.
+    let fm_start = string::find_i8_ptr_usize_const(source, c"/*---".as_ptr(), 0);
+    if fm_start != usize::MAX {
+        let fm_end = string::find_i8_ptr_usize_const(source, c"---*/".as_ptr(), fm_start);
+        if fm_end != usize::MAX {
+            let fm =
+                string_view::new_i8_ptr_usize(string::data_const(source).add(fm_start), fm_end.wrapping_sub(fm_start));
+            let flags_pos: usize = fm.__Cr_find_i8_ptr_usize_const_47807(c"flags:".as_ptr(), 0);
+            if flags_pos != usize::MAX {
+                let line_end: usize = fm.find(b'\n' as i8, flags_pos);
+                let flags_line: string_view = fm.__Cr_substr_usize_usize_const_620df(
+                    flags_pos,
+                    if line_end == usize::MAX { usize::MAX } else { line_end.wrapping_sub(flags_pos) },
+                );
+                if flags_line.__Cr_find_i8_ptr_usize_const_47807(c"module".as_ptr(), 0) != usize::MAX {
+                    (*ret).is_module = true;
+                }
+                if flags_line.__Cr_find_i8_ptr_usize_const_47807(c"onlyStrict".as_ptr(), 0) != usize::MAX {
+                    (*ret).only_strict = true;
+                }
+                if flags_line.__Cr_find_i8_ptr_usize_const_47807(c"raw".as_ptr(), 0) != usize::MAX {
+                    (*ret).raw = true;
+                }
+            }
+        }
+    }
+    _meta.forget();
+}
+
+pub unsafe fn ReplaceAll(text: *mut string, from: *const string, to: *const string) {
+    if string::empty(from) {
+        return;
+    }
+    let mut pos: usize = 0;
+    while {
+        pos = string::find_string_ref(text, from, pos);
+        pos
+    } != usize::MAX
+    {
+        string::replace_usize_usize_string_ref(text, pos, string::size(from), to);
+        pos = pos.wrapping_add(string::size(to));
+    }
+}
+
+// Replaces "<script>:12:3", "<script>:12" and "<script> 12:3" (the format
+// of mjsunit's stack frames) by "<script>:L" / "<script> L" so that line
+// numbers, which legitimately differ after printing, do not count.
+pub unsafe fn NormalizePositions(text: *mut string) {
+    let mut marker = rt::room!(string);
+    string::ctor_0(&raw mut marker, c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+    let _marker = rt::guard(&raw mut marker);
+    let mut pos: usize = 0;
+    while {
+        pos = string::find_string_ref(text, &raw const marker, pos);
+        pos
+    } != usize::MAX
+    {
+        let mut i: usize = pos.wrapping_add(string::size(&raw const marker));
+        if i >= string::size(text)
+            || (*string::op_index(text, i) as u8 != b':' && *string::op_index(text, i) as u8 != b' ')
+        {
+            pos = i;
+            continue;
+        }
+        i = i.wrapping_add(1);
+        let digits_start = i;
+        while i < string::size(text) && isdigit(*string::op_index(text, i) as u8 as i32) != 0 {
+            i = i.wrapping_add(1);
+        }
+        if i == digits_start {
+            pos = i;
+            continue;
+        }
+        let mut j = i;
+        if j < string::size(text) && *string::op_index(text, j) as u8 == b':' {
+            let mut k: usize = j.wrapping_add(1);
+            while k < string::size(text) && isdigit(*string::op_index(text, k) as u8 as i32) != 0 {
+                k = k.wrapping_add(1);
+            }
+            if k > j.wrapping_add(1) {
+                j = k;
+            }
+        }
+        string::replace(text, digits_start, j.wrapping_sub(digits_start), c"L".as_ptr());
+        pos = digits_start.wrapping_add(1);
+    }
+}
+
+// d8 reports uncaught exceptions on stdout as
+//   <script>:12: TypeError: boom
+//   <the source line>
+//   <spaces and ^^^ carets>
+// The last two lines legitimately differ after printing; drop them.
+pub unsafe fn DropSourceEchoLines(ret: *mut string, text: *const string) {
+    string::ctor(ret);
+    let _out = rt::guard(ret);
+    let mut pos: usize = 0;
+    let mut skip: i32 = 0;
+    while pos < string::size(text) {
+        let mut end = string::find(text, b'\n' as i8, pos);
+        if end == usize::MAX {
+            end = string::size(text);
+        }
+        let line = string_view::new_i8_ptr_usize(string::data_const(text).add(pos), end.wrapping_sub(pos));
+        pos = end.wrapping_add(1);
+        if skip > 0 {
+            skip = skip.wrapping_sub(1);
+            // Only the caret line is recognizable; be permissive about the echo.
+            let caret_line: bool =
+                !line.__Cr_empty_const_13357() && line.find_first_not_of(c" ^".as_ptr(), 0) == usize::MAX;
+            if skip == 0 && !caret_line {
+                // The second line was not a caret line: keep it.
+                string::append_string_view_0(ret, line);
+                string::push_back(ret, b'\n' as i8);
+            }
+            continue;
+        }
+        string::append_string_view_0(ret, line);
+        string::push_back(ret, b'\n' as i8);
+        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"<script>:L: ".as_ptr())
+            && line.__Cr_find_i8_ptr_usize_const_47807(c"Error".as_ptr(), 0) != usize::MAX
+        {
+            skip = 2;
+        }
+    }
+    _out.forget();
+}
+
+pub unsafe fn NormalizeStdout(ret: *mut string, text: *mut string, path_a: *const string, path_b: *const string) {
+    {
+        rt::temp!(t_1, string);
+        string::ctor_0(t_1.p(), c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+        ReplaceAll(text, path_a, t_1.live());
+    }
+    {
+        rt::temp!(t_2, string);
+        string::ctor_0(t_2.p(), c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+        ReplaceAll(text, path_b, t_2.live());
+    }
+    NormalizePositions(text);
+    DropSourceEchoLines(ret, text);
+}
+
+// Keeps only the error lines of stderr: uncaught exception reports contain
+// a source echo and a caret line that differ after printing.
+pub unsafe fn NormalizeStderr(ret: *mut string, text: *mut string, path_a: *const string, path_b: *const string) {
+    {
+        rt::temp!(t_1, string);
+        string::ctor_0(t_1.p(), c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+        ReplaceAll(text, path_a, t_1.live());
+    }
+    {
+        rt::temp!(t_2, string);
+        string::ctor_0(t_2.p(), c"<script>".as_ptr(), rt::zeroed!(allocator_i8));
+        ReplaceAll(text, path_b, t_2.live());
+    }
+    NormalizePositions(text);
+    string::ctor(ret);
+    let _out = rt::guard(ret);
+    let mut pos: usize = 0;
+    while pos < string::size(text) {
+        let mut end = string::find(text, b'\n' as i8, pos);
+        if end == usize::MAX {
+            end = string::size(text);
+        }
+        let line = string_view::new_i8_ptr_usize(string::data(text).add(pos), end.wrapping_sub(pos));
+        pos = end.wrapping_add(1);
+        if string_view::__Cr_starts_with_i8_ptr_const_e23b3(&raw const line, c"    at ".as_ptr()) {
+            continue;
+        }
+        let error_like: bool = line.__Cr_find_i8_ptr_usize_const_47807(c"Error".as_ptr(), 0) != usize::MAX
+            || line.__Cr_find_i8_ptr_usize_const_47807(c"error".as_ptr(), 0) != usize::MAX
+            || line.__Cr_find_i8_ptr_usize_const_47807(c"Uncaught".as_ptr(), 0) != usize::MAX
+            || line.__Cr_find_i8_ptr_usize_const_47807(c"Warning".as_ptr(), 0) != usize::MAX;
+        if !error_like {
+            continue;
+        }
+        string::append_string_view_0(ret, line);
+        string::push_back(ret, b'\n' as i8);
+    }
+    _out.forget();
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RunSummary {
+    pub timed_out: bool,
+    pub exit_code: i32,
+    pub signal: i32,
+    pub stdout_norm: string,
+    pub stderr_norm: string,
+    pub raw_stdout: string,
+    pub raw_stderr: string,
+}
+
+impl rt::Destroy for RunSummary {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut RunSummary) { RunSummary::dtor(this) }
+}
+
+impl RunSummary {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        (*this).timed_out = false;
+        (*this).exit_code = -1;
+        (*this).signal = 0;
+        string::ctor(&raw mut (*this).stdout_norm);
+        string::ctor(&raw mut (*this).stderr_norm);
+        string::ctor(&raw mut (*this).raw_stdout);
+        string::ctor(&raw mut (*this).raw_stderr);
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        string::dtor(&raw mut (*this).raw_stderr);
+        string::dtor(&raw mut (*this).raw_stdout);
+        string::dtor(&raw mut (*this).stderr_norm);
+        string::dtor(&raw mut (*this).stdout_norm);
+    }
+
+    #[inline]
+    pub unsafe fn op_eq(this: *const Self, other: *const Self) -> bool {
+        (*this).timed_out == (*other).timed_out
+            && (*this).exit_code == (*other).exit_code
+            && (*this).signal == (*other).signal
+            && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
+                &raw const (*this).stdout_norm,
+                &raw const (*other).stdout_norm,
+            )
+            && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
+                &raw const (*this).stderr_norm,
+                &raw const (*other).stderr_norm,
+            )
+    }
+
+    #[inline]
+    pub unsafe fn Describe(ret: *mut string, this: *const Self) {
+        if (*this).timed_out {
+            string::ctor_0(ret, c"timeout".as_ptr(), rt::zeroed!(allocator_i8));
+            return;
+        }
+        if (*this).signal != 0 {
+            StringPrintf(ret, c"signal %d".as_ptr(), rt::va!((*this).signal));
+            return;
+        }
+        StringPrintf(ret, c"exit %d".as_ptr(), rt::va!((*this).exit_code));
+    }
+}
+
+pub unsafe fn FirstDifference(ret: *mut string, a: *const string, b: *const string) {
+    let mut pos: usize = 0;
+    let limit: usize = string::size(a).min(string::size(b));
+    while pos < limit && *string::op_index_const(a, pos) == *string::op_index_const(b, pos) {
+        pos = pos.wrapping_add(1);
+    }
+    let line_of = FirstDifference_Lambda { _empty: 0 };
+    {
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, string);
+        rt::temp!(t_1, string);
+        rt::temp!(t_4, string);
+        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+            t_1.p(),
+            {
+                op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"original: ".as_ptr(), {
+                    FirstDifference_Lambda::call(t_3.p(), &raw const line_of, a, pos);
+                    t_3.live()
+                });
+                t_2.live()
+            },
+            c" | printed: ".as_ptr(),
+        );
+        op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(ret, t_1.live(), {
+            FirstDifference_Lambda::call(t_4.p(), &raw const line_of, b, pos);
+            t_4.live()
+        });
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct FirstDifference_Lambda {
+    pub _empty: u8,
+}
+
+impl FirstDifference_Lambda {
+    #[inline]
+    pub unsafe fn call(ret: *mut string, this: *const Self, s: *const string, p: usize) {
+        let mut start = string::rfind(s, b'\n' as i8, if p == 0 { 0 } else { p.wrapping_sub(1) });
+        start = if start == usize::MAX { 0 } else { start.wrapping_add(1) };
+        let end = string::find(s, b'\n' as i8, p);
+        string::substr(ret, s, start, if end == usize::MAX { usize::MAX } else { end.wrapping_sub(start) });
+        let _line = rt::guard(ret);
+        if string::size(ret) > 160 {
+            {
+                rt::temp!(t_2, string);
+                rt::temp!(t_1, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                    t_1.p(),
+                    {
+                        string::substr(t_2.p(), ret, 0, 160);
+                        t_2.live()
+                    },
+                    c"...".as_ptr(),
+                );
+                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live())
+            };
+        }
+        _line.forget();
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Harness {
+    pub options_: Options,
+    pub files_: vector_string,
+    pub results_: vector_FileResult,
+    pub next_: atomic_usize,
+    pub done_: atomic_usize,
+    pub mutex_: mutex,
+    pub events_: JsonlWriter,
+    pub stopwatch_: Stopwatch,
+    pub last_progress_us_: usize,
+}
+
+impl rt::Destroy for Harness {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut Harness) { Harness::dtor(this) }
+}
+
+impl Harness {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        JsonlWriter::dtor(&raw mut (*this).events_);
+        vector_FileResult::dtor(&raw mut (*this).results_);
+        vector_string::__Cr_dtor_617c0(&raw mut (*this).files_);
+        Options::dtor(&raw mut (*this).options_);
+    }
+
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, options: *const Options, files: *mut vector_string) {
+        Options::ctor_Options_ref(&raw mut (*this).options_, options);
+        (*this).files_ = vector_string::__Cr_new_vector_string_ref_d24a5(files);
+        vector_FileResult::ctor(
+            &raw mut (*this).results_,
+            vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_),
+        );
+        (*this).next_ = atomic_usize::new_usize(0);
+        (*this).done_ = atomic_usize::new_usize(0);
+        (*this).mutex_ = mutex::new();
+        (*this).events_ = JsonlWriter::new();
+        (*this).stopwatch_ = Stopwatch::new();
+        (*this).last_progress_us_ = 0;
+    }
+
+    pub unsafe fn Run(this: *mut Self) -> bool {
+        if !string::empty(&raw const (*this).options_.events_path)
+            && !JsonlWriter::Open(&raw mut (*this).events_, &raw const (*this).options_.events_path, true)
+        {
+            return false;
+        }
+        let mut error = rt::room!(string);
+        string::ctor(&raw mut error);
+        let _error = rt::guard(&raw mut error);
+        let mut clean_work_dir: bool = false;
+        if (*this).options_.run {
+            if string::empty(&raw const (*this).options_.work_dir) {
+                let mut tmpl: [i8; 30] = const { rt::chars(b"/tmp/redline-roundtrip.XXXXXX") };
+                if mkdtemp(&raw mut tmpl as *mut i8).is_null() {
+                    Log(
+                        log_level::kError,
+                        *kLog.p(),
+                        c"mkdtemp failed: %s".as_ptr(),
+                        rt::va!(strerror(*__errno_location())),
+                    );
+                    return false;
+                }
+                {
+                    rt::temp!(t_1, string);
+                    string::ctor_0(t_1.p(), &raw mut tmpl as *const i8, rt::zeroed!(allocator_i8));
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).options_.work_dir, t_1.live())
+                };
+                clean_work_dir = true;
+            } else if !MakeDirectories(&raw const (*this).options_.work_dir, &raw mut error) {
+                Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+                return false;
+            }
+        }
+        if !string::empty(&raw const (*this).options_.out_dir)
+            && !MakeDirectories(&raw const (*this).options_.out_dir, &raw mut error)
+        {
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+            return false;
+        }
+        if (*this).options_.v8_check && !InitializeV8(&raw const (*this).options_.v8_flags, &raw mut error) {
+            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::c_str(&raw const error)));
+            return false;
+        }
+        let jobs: i32 =
+            (*this).options_.jobs.min(vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_) as i32).max(1);
+        {
+            rt::temp!(t_3, string);
+            rt::temp!(t_2, string);
+            Log(
+                log_level::kInfo,
+                *kLog.p(),
+                c"%zu files, %d workers, v8-check=%s, run=%s%s".as_ptr(),
+                rt::va!(
+                    vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_),
+                    jobs,
+                    if (*this).options_.v8_check { c"yes".as_ptr() } else { c"no".as_ptr() },
+                    if (*this).options_.run { c"yes".as_ptr() } else { c"no".as_ptr() },
+                    if (*this).options_.run {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_2.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8(
+                                    t_3.p(),
+                                    c" (".as_ptr(),
+                                    &raw const (*this).options_.d8,
+                                );
+                                t_3.live()
+                            },
+                            c")".as_ptr(),
+                        );
+                        string::c_str(t_2.live())
+                    } else {
+                        rt::EMPTY.as_ptr()
+                    }
+                ),
+            );
+        }
+        let mut threads = vector_thread::new();
+        let _threads = rt::guard(&raw mut threads);
+        vector_thread::reserve(&raw mut threads, jobs as usize);
+        for i in 0..jobs {
+            vector_thread::emplace_back_Lambda(&raw mut threads, &mut Harness_Run_Lambda { this_: this, i });
+        }
+        for thread in rt::each(vector_thread::begin(&raw mut threads).__i_, vector_thread::end(&raw mut threads).__i_) {
+            join(thread);
+        }
+        if clean_work_dir {
+            for i in 0..jobs {
+                {
+                    rt::temp!(t_4, string);
+                    StringPrintf(
+                        t_4.p(),
+                        c"%s/%d.a.js".as_ptr(),
+                        rt::va!(string::c_str(&raw const (*this).options_.work_dir), i),
+                    );
+                    remove(string::c_str(t_4.live()))
+                };
+                {
+                    rt::temp!(t_5, string);
+                    StringPrintf(
+                        t_5.p(),
+                        c"%s/%d.b.js".as_ptr(),
+                        rt::va!(string::c_str(&raw const (*this).options_.work_dir), i),
+                    );
+                    remove(string::c_str(t_5.live()))
+                };
+            }
+            rmdir(string::c_str(&raw const (*this).options_.work_dir));
+        }
+        JsonlWriter::Flush(&raw mut (*this).events_);
+        true
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Harness_Run_Lambda {
+    pub this_: *mut Harness,
+    pub i: i32,
+}
+
+impl Harness_Run_Lambda {
+    #[inline]
+    pub unsafe fn call(this: *const Self) { Harness::Worker((*this).this_, (*this).i); }
+}
+
+impl Harness {
+    pub unsafe fn Worker(this: *mut Self, worker_id: i32) {
+        let mut checker = unique_ptr_SyntaxChecker::new_default_delete_SyntaxChecker_0();
+        let _checker = rt::guard(&raw mut checker);
+        if (*this).options_.v8_check {
+            unique_ptr_SyntaxChecker::op_assign(&raw mut checker, &mut rt::scoped(make_unique_SyntaxChecker_0()).0);
+        }
+        loop {
+            let index = __atomic_base_usize_1::fetch_add(&raw mut (*this).next_.base, 1, memory_order_seq_cst);
+            if index >= vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_) {
+                break;
+            }
+            let mut result = rt::room!(FileResult);
+            Self::ProcessFile(&raw mut result, this, index, checker.get(), worker_id);
+            let _result = rt::guard(&raw mut result);
+            FileResult::op_assign(vector_FileResult::op_index(&raw mut (*this).results_, index), &raw const result);
+            if JsonlWriter::is_open(&raw const (*this).events_) {
+                let mut record = rt::room!(JsonObject);
+                JsonObject::ctor(&raw mut record);
+                let _record = rt::guard(&raw mut record);
+                JsonObject::Add_bool(
+                    JsonObject::Add(
+                        JsonObject::Add(
+                            JsonObject::Add(
+                                JsonObject::Add_usize(
+                                    JsonObject::Add_usize(
+                                        JsonObject::Add_string_view(
+                                            JsonObject::Add_i8_ptr(
+                                                JsonObject::Add_string_view(
+                                                    &raw mut record,
+                                                    string_view { __data_: c"file".as_ptr(), __size_: 4 },
+                                                    string::to_string_view(vector_string::__Cr_op_index_usize_63c67(
+                                                        &raw mut (*this).files_,
+                                                        index,
+                                                    )),
+                                                ),
+                                                string_view { __data_: c"verdict".as_ptr(), __size_: 7 },
+                                                *(kVerdictNames.p() as *const *const i8)
+                                                    .offset(result.verdict as isize),
+                                            ),
+                                            string_view { __data_: c"detail".as_ptr(), __size_: 6 },
+                                            string::to_string_view(&raw const result.detail),
+                                        ),
+                                        string_view { __data_: c"bytes".as_ptr(), __size_: 5 },
+                                        result.bytes,
+                                    ),
+                                    string_view { __data_: c"nodes".as_ptr(), __size_: 5 },
+                                    result.nodes,
+                                ),
+                                string_view { __data_: c"parse_ms".as_ptr(), __size_: 8 },
+                                result.parse_ms,
+                            ),
+                            string_view { __data_: c"print_ms".as_ptr(), __size_: 8 },
+                            result.print_ms,
+                        ),
+                        string_view { __data_: c"run_ms".as_ptr(), __size_: 6 },
+                        result.run_ms,
+                    ),
+                    string_view { __data_: c"original_exit_zero".as_ptr(), __size_: 18 },
+                    result.original_exit_zero,
+                );
+                JsonlWriter::Write(&raw mut (*this).events_, &raw const record);
+            }
+            let done: usize =
+                __atomic_base_usize_1::fetch_add(&raw mut (*this).done_.base, 1, memory_order_seq_cst).wrapping_add(1);
+            let now = Stopwatch::ElapsedUs(&raw const (*this).stopwatch_);
+            let mut lock = rt::room!(scoped_lock_mutex);
+            scoped_lock_mutex::ctor(&raw mut lock, &raw mut (*this).mutex_);
+            let _lock = rt::guard(&raw mut lock);
+            if IsRealFailure(result.verdict) {
+                Log(
+                    log_level::kInfo,
+                    *kLog.p(),
+                    c"%s: %s: %s".as_ptr(),
+                    rt::va!(
+                        *(kVerdictNames.p() as *const *const i8).offset(result.verdict as isize),
+                        string::c_str(vector_string::__Cr_op_index_usize_63c67(&raw mut (*this).files_, index)),
+                        string::c_str(&raw const result.detail)
+                    ),
+                );
+            }
+            if now.wrapping_sub((*this).last_progress_us_) > 5000000
+                || done == vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_)
+            {
+                (*this).last_progress_us_ = now;
+                Log(
+                    log_level::kInfo,
+                    *kLog.p(),
+                    c"%zu/%zu files (%.0f s)".as_ptr(),
+                    rt::va!(done, vector_string::__Cr_size_const_b1cb9(&raw const (*this).files_), now as f64 / 1e6),
+                );
+            }
+        }
+    }
+
+    pub unsafe fn RunD8(
+        ret: *mut RunSummary,
+        this: *mut Self,
+        argv: *const vector_string,
+        path_a: *const string,
+        path_b: *const string,
+        run_ms: *mut f64,
+    ) {
+        let mut r = rt::room!(SubprocessResult);
+        RunSubprocess(
+            &raw mut r,
+            argv,
+            (*this).options_.timeout_ms,
+            &rt::scoped(vector_string::__Cr_new_5aa64()).0,
+            (1i32 << 20) as usize,
+        );
+        let _r = rt::guard(&raw mut r);
+        *run_ms += r.elapsed_us as f64 / 1000.0;
+        RunSummary::ctor(ret);
+        let _summary = rt::guard(ret);
+        (*ret).timed_out = r.timed_out;
+        (*ret).exit_code = r.exit_code;
+        (*ret).signal = r.signal;
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).raw_stdout, &raw const r.stdout_data);
+        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).raw_stderr, &raw const r.stderr_data);
+        {
+            rt::temp!(t_2, string);
+            rt::temp!(t_1, string);
+            NormalizeStdout(
+                t_1.p(),
+                {
+                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const r.stdout_data);
+                    t_2.live()
+                },
+                path_a,
+                path_b,
+            );
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stdout_norm, t_1.live())
+        };
+        {
+            rt::temp!(t_4, string);
+            rt::temp!(t_3, string);
+            NormalizeStderr(
+                t_3.p(),
+                {
+                    string::__Cr_ctor_string_ref_366d5(t_4.p(), &raw const r.stderr_data);
+                    t_4.live()
+                },
+                path_a,
+                path_b,
+            );
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stderr_norm, t_3.live())
+        };
+        if !r.started {
+            {
+                rt::temp!(t_5, string);
+                op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"redline: ".as_ptr(), &raw const r.error);
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).stderr_norm, t_5.live())
+            };
+        }
+        _summary.forget();
+    }
+
+    pub unsafe fn KeepFailure(
+        this: *mut Self,
+        path: *const string,
+        source: *const string,
+        printed: *const string,
+        result: *const FileResult,
+        a: *const RunSummary,
+        b: *const RunSummary,
+    ) {
+        if string::empty(&raw const (*this).options_.out_dir) {
+            return;
+        }
+        let mut base = rt::room!(string);
+        {
+            rt::temp!(t_1, string);
+            rt::temp!(t_2, string);
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
+                t_1.p(),
+                &raw const (*this).options_.out_dir,
+                c"/".as_ptr(),
+            );
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut base, t_1.live(), {
+                BaseName(t_2.p(), path);
+                t_2.live()
+            });
+        }
+        let _base = rt::guard(&raw mut base);
+        let mut error = rt::room!(string);
+        string::ctor(&raw mut error);
+        let _error = rt::guard(&raw mut error);
+        WriteStringToFile(&raw const base, string::to_string_view(source), &raw mut error);
+        if !string::empty(printed) {
+            {
+                rt::temp!(t_3, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
+                    t_3.p(),
+                    &raw const base,
+                    c".printed.js".as_ptr(),
+                );
+                WriteStringToFile(t_3.live(), string::to_string_view(printed), &raw mut error)
+            };
+        }
+        let mut report = rt::room!(string);
+        {
+            rt::temp!(t_6, string);
+            rt::temp!(t_5, string);
+            rt::temp!(t_4, string);
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                t_4.p(),
+                {
+                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                        t_5.p(),
+                        {
+                            string::ctor_0(
+                                t_6.p(),
+                                *(kVerdictNames.p() as *const *const i8).offset((*result).verdict as isize),
+                                rt::zeroed!(allocator_i8),
+                            );
+                            t_6.live()
+                        },
+                        c": ".as_ptr(),
+                    );
+                    t_5.live()
+                },
+                &raw const (*result).detail,
+            );
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut report, t_4.live(), c"\n".as_ptr());
+        }
+        let _report = rt::guard(&raw mut report);
+        if !a.is_null() {
+            {
+                rt::temp!(t_12, string);
+                rt::temp!(t_11, string);
+                rt::temp!(t_10, string);
+                rt::temp!(t_9, string);
+                rt::temp!(t_8, string);
+                rt::temp!(t_7, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                    t_7.p(),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_8.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                                    t_9.p(),
+                                    {
+                                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                                            t_10.p(),
+                                            {
+                                                op_add_i8_char_traits_i8_allocator_i8_3740(
+                                                    t_11.p(),
+                                                    c"\n=== original: ".as_ptr(),
+                                                    {
+                                                        RunSummary::Describe(t_12.p(), a);
+                                                        t_12.live()
+                                                    },
+                                                );
+                                                t_11.live()
+                                            },
+                                            c"\n--- stdout\n".as_ptr(),
+                                        );
+                                        t_10.live()
+                                    },
+                                    &raw const (*a).raw_stdout,
+                                );
+                                t_9.live()
+                            },
+                            c"\n--- stderr\n".as_ptr(),
+                        );
+                        t_8.live()
+                    },
+                    &raw const (*a).raw_stderr,
+                );
+                string::op_add_assign_string_ref(&raw mut report, t_7.live())
+            };
+        }
+        if !b.is_null() {
+            {
+                rt::temp!(t_18, string);
+                rt::temp!(t_17, string);
+                rt::temp!(t_16, string);
+                rt::temp!(t_15, string);
+                rt::temp!(t_14, string);
+                rt::temp!(t_13, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                    t_13.p(),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_14.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                                    t_15.p(),
+                                    {
+                                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                                            t_16.p(),
+                                            {
+                                                op_add_i8_char_traits_i8_allocator_i8_3740(
+                                                    t_17.p(),
+                                                    c"\n=== printed: ".as_ptr(),
+                                                    {
+                                                        RunSummary::Describe(t_18.p(), b);
+                                                        t_18.live()
+                                                    },
+                                                );
+                                                t_17.live()
+                                            },
+                                            c"\n--- stdout\n".as_ptr(),
+                                        );
+                                        t_16.live()
+                                    },
+                                    &raw const (*b).raw_stdout,
+                                );
+                                t_15.live()
+                            },
+                            c"\n--- stderr\n".as_ptr(),
+                        );
+                        t_14.live()
+                    },
+                    &raw const (*b).raw_stderr,
+                );
+                string::op_add_assign_string_ref(&raw mut report, t_13.live())
+            };
+        }
+        {
+            rt::temp!(t_19, string);
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
+                t_19.p(),
+                &raw const base,
+                c".report.txt".as_ptr(),
+            );
+            WriteStringToFile(t_19.live(), string::to_string_view(&raw const report), &raw mut error)
+        };
+    }
+
+    pub unsafe fn ProcessFile(
+        ret: *mut FileResult,
+        this: *mut Self,
+        index: usize,
+        checker: *mut SyntaxChecker,
+        worker_id: i32,
+    ) {
+        let path: *const string = vector_string::__Cr_op_index_usize_63c67(&raw mut (*this).files_, index);
+        FileResult::ctor(ret);
+        let _result = rt::guard(ret);
+        let mut source = rt::room!(string);
+        string::ctor(&raw mut source);
+        let _source = rt::guard(&raw mut source);
+        let mut error = rt::room!(string);
+        string::ctor(&raw mut error);
+        let _error = rt::guard(&raw mut error);
+        if !ReadFileToString(path, &raw mut source, &raw mut error) {
+            (*ret).verdict = verdict::kSkipped;
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).detail, &raw const error);
+            _result.forget();
+            return;
+        }
+        (*ret).bytes = string::size(&raw const source);
+        let mut meta = rt::room!(TestMeta);
+        ExtractMeta(&raw mut meta, &raw const source, path);
+        let _meta = rt::guard(&raw mut meta);
+        if meta.is_module {
+            (*ret).verdict = verdict::kSkipped;
+            string::op_assign_i8_ptr(&raw mut (*ret).detail, c"module".as_ptr());
+            _result.forget();
+            return;
+        }
+        // test262 onlyStrict tests are run with a "use strict" prologue.
+        let mut effective_source = rt::room!(string);
+        string::__Cr_ctor_string_ref_366d5(&raw mut effective_source, &raw const source);
+        let _effective_source = rt::guard(&raw mut effective_source);
+        if meta.only_strict && !meta.raw {
+            {
+                rt::temp!(t_1, string);
+                op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"\"use strict\";\n".as_ptr(), &raw const source);
+                string::__Cr_op_assign_string_ref_7549b(&raw mut effective_source, t_1.live())
+            };
+        }
+        // 1. V8's verdict on the original.
+        let mut v8_accepts: bool = true;
+        let mut v8_message = rt::room!(string);
+        string::ctor(&raw mut v8_message);
+        let _v8_message = rt::guard(&raw mut v8_message);
+        if !checker.is_null() {
+            v8_accepts = SyntaxChecker::Accepts(
+                checker,
+                string::to_string_view(&raw const effective_source),
+                &raw mut v8_message,
+            );
+        }
+        // 2. Ours.
+        let parse_options = crate::experimental::redline::fast::parser::ParseOptions::new();
+        let mut parse_error = rt::room!(ParseError);
+        ParseError::ctor(&raw mut parse_error);
+        let _parse_error = rt::guard(&raw mut parse_error);
+        let mut stopwatch = Stopwatch::new();
+        let mut tree = Parser::ParseScript(
+            string::to_string_view(&raw const effective_source),
+            &raw const parse_options,
+            &raw mut parse_error,
+        );
+        let _tree = rt::guard(&raw mut tree);
+        (*ret).parse_ms = Stopwatch::ElapsedUs(&raw const stopwatch) as f64 / 1000.0;
+        if !tree.to_bool() {
+            if !v8_accepts {
+                (*ret).verdict = verdict::kBothReject;
+                {
+                    rt::temp!(t_2, string);
+                    ParseError::ToString(t_2.p(), &raw const parse_error);
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_2.live())
+                };
+            } else {
+                (*ret).verdict = verdict::kFalseReject;
+                {
+                    rt::temp!(t_3, string);
+                    ParseError::ToString(t_3.p(), &raw const parse_error);
+                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_3.live())
+                };
+                {
+                    rt::temp!(t_4, string);
+                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                    Self::KeepFailure(
+                        this,
+                        path,
+                        &raw const source,
+                        t_4.live(),
+                        ret,
+                        std::ptr::null::<RunSummary>(),
+                        std::ptr::null::<RunSummary>(),
+                    );
+                }
+            }
+            _result.forget();
+            return;
+        }
+        (*ret).nodes = CountNodes(Tree::root(tree.op_arrow()) as *const Node);
+        if !v8_accepts {
+            (*ret).verdict = verdict::kFalseAccept;
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).detail, &raw const v8_message);
+            _result.forget();
+            return;
+        }
+        // 2b. Optionally rename every binding (scope analysis self-test).
+        if (*this).options_.rename {
+            let mut analysis = ScopeAnalysis::Analyze(tree.get());
+            let _analysis = rt::guard(&raw mut analysis);
+            RenameAllBindings(
+                tree.get(),
+                analysis.get(),
+                string_view { __data_: c"v".as_ptr(), __size_: 1 },
+                (*this).options_.rename_scope,
+            );
+        }
+        // 3. Print and check the fixpoint.
+        Stopwatch::Restart(&raw mut stopwatch);
+        let print_options = PrintOptions::new();
+        let mut printed = rt::room!(string);
+        Print(&raw mut printed, Tree::root(tree.op_arrow()) as *const Node, &raw const print_options);
+        let _printed = rt::guard(&raw mut printed);
+        (*ret).print_ms = Stopwatch::ElapsedUs(&raw const stopwatch) as f64 / 1000.0;
+        let mut reparse_error = rt::room!(ParseError);
+        ParseError::ctor(&raw mut reparse_error);
+        let _reparse_error = rt::guard(&raw mut reparse_error);
+        let mut second = Parser::ParseScript(
+            string::to_string_view(&raw const printed),
+            &raw const parse_options,
+            &raw mut reparse_error,
+        );
+        let _second = rt::guard(&raw mut second);
+        if !second.to_bool() {
+            (*ret).verdict = verdict::kReparseError;
+            {
+                rt::temp!(t_5, string);
+                ParseError::ToString(t_5.p(), &raw const reparse_error);
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_5.live())
+            };
+            Self::KeepFailure(
+                this,
+                path,
+                &raw const source,
+                &raw const printed,
+                ret,
+                std::ptr::null::<RunSummary>(),
+                std::ptr::null::<RunSummary>(),
+            );
+            _result.forget();
+            return;
+        }
+        let mut printed_again = rt::room!(string);
+        Print(&raw mut printed_again, Tree::root(second.op_arrow()) as *const Node, &raw const print_options);
+        let _printed_again = rt::guard(&raw mut printed_again);
+        if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const printed_again, &raw const printed) {
+            (*ret).verdict = verdict::kFixpointMismatch;
+            {
+                rt::temp!(t_6, string);
+                FirstDifference(t_6.p(), &raw const printed, &raw const printed_again);
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_6.live())
+            };
+            Self::KeepFailure(
+                this,
+                path,
+                &raw const source,
+                &raw const printed,
+                ret,
+                std::ptr::null::<RunSummary>(),
+                std::ptr::null::<RunSummary>(),
+            );
+            _result.forget();
+            return;
+        }
+        // 4. V8's verdict on the printed program.
+        if !checker.is_null()
+            && !SyntaxChecker::Accepts(checker, string::to_string_view(&raw const printed), &raw mut v8_message)
+        {
+            (*ret).verdict = verdict::kPrintedRejectedByV8;
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).detail, &raw const v8_message);
+            Self::KeepFailure(
+                this,
+                path,
+                &raw const source,
+                &raw const printed,
+                ret,
+                std::ptr::null::<RunSummary>(),
+                std::ptr::null::<RunSummary>(),
+            );
+            _result.forget();
+            return;
+        }
+        if !(*this).options_.run {
+            (*ret).verdict = verdict::kOk;
+            _result.forget();
+            return;
+        }
+        // 5. Behavioural comparison on d8.
+        let mut path_a = rt::room!(string);
+        StringPrintf(
+            &raw mut path_a,
+            c"%s/%d.a.js".as_ptr(),
+            rt::va!(string::c_str(&raw const (*this).options_.work_dir), worker_id),
+        );
+        let _path_a = rt::guard(&raw mut path_a);
+        let mut path_b = rt::room!(string);
+        StringPrintf(
+            &raw mut path_b,
+            c"%s/%d.b.js".as_ptr(),
+            rt::va!(string::c_str(&raw const (*this).options_.work_dir), worker_id),
+        );
+        let _path_b = rt::guard(&raw mut path_b);
+        if !WriteStringToFile(&raw const path_a, string::to_string_view(&raw const effective_source), &raw mut error)
+            || !WriteStringToFile(&raw const path_b, string::to_string_view(&raw const printed), &raw mut error)
+        {
+            (*ret).verdict = verdict::kEnvError;
+            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).detail, &raw const error);
+            _result.forget();
+            return;
+        }
+        let mut argv = vector_string::__Cr_new_5aa64();
+        let _argv = rt::guard(&raw mut argv);
+        vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, &raw const (*this).options_.d8);
+        for arg in rt::each(
+            vector_string::__Cr_begin_03773(&raw mut (*this).options_.d8_args).__i_,
+            vector_string::__Cr_end_a9b74(&raw mut (*this).options_.d8_args).__i_,
+        ) {
+            vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, arg);
+        }
+        for flag in rt::each(
+            vector_string::__Cr_begin_03773(&raw mut meta.flags).__i_,
+            vector_string::__Cr_end_a9b74(&raw mut meta.flags).__i_,
+        ) {
+            vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, flag);
+        }
+        for preload in rt::each(
+            vector_string::__Cr_begin_03773(&raw mut (*this).options_.preload).__i_,
+            vector_string::__Cr_end_a9b74(&raw mut (*this).options_.preload).__i_,
+        ) {
+            vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, preload);
+        }
+        for file in rt::each(
+            vector_string::__Cr_begin_03773(&raw mut meta.files).__i_,
+            vector_string::__Cr_end_a9b74(&raw mut meta.files).__i_,
+        ) {
+            if string::empty(file) || *string::op_index_const(file, 0) as u8 == b'/' || FileExists(file) {
+                vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, file);
+            } else {
+                {
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_7, string);
+                    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
+                        t_7.p(),
+                        {
+                            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
+                                t_8.p(),
+                                &raw const (*this).options_.files_base,
+                                c"/".as_ptr(),
+                            );
+                            t_8.live()
+                        },
+                        file,
+                    );
+                    vector_string::__Cr_push_back_string_ref_206d1(&raw mut argv, t_7.live());
+                }
+            }
+        }
+        vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv, &raw const path_a);
+        let mut a = rt::room!(RunSummary);
+        Self::RunD8(&raw mut a, this, &raw const argv, &raw const path_a, &raw const path_b, &raw mut (*ret).run_ms);
+        let _a = rt::guard(&raw mut a);
+        if a.timed_out {
+            (*ret).verdict = verdict::kTimeout;
+            {
+                rt::temp!(t_9, string);
+                StringPrintf(
+                    t_9.p(),
+                    c"original timed out after %lld ms".as_ptr(),
+                    rt::va!((*this).options_.timeout_ms as i64),
+                );
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_9.live())
+            };
+            _result.forget();
+            return;
+        }
+        if string::find_i8_ptr_usize_const(&raw const a.raw_stderr, c"unrecognized flag".as_ptr(), 0) != usize::MAX
+            || string::find_i8_ptr_usize_const(&raw const a.raw_stderr, c"Error: unknown flag".as_ptr(), 0)
+                != usize::MAX
+            || string::find_i8_ptr_usize_const(&raw const a.raw_stderr, c"Error loading file".as_ptr(), 0) != usize::MAX
+        {
+            (*ret).verdict = verdict::kEnvError;
+            let end = string::find(&raw const a.raw_stderr, b'\n' as i8, 0);
+            {
+                rt::temp!(t_10, string);
+                string::substr(t_10.p(), &raw const a.raw_stderr, 0, end);
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_10.live())
+            };
+            _result.forget();
+            return;
+        }
+        (*ret).original_exit_zero = a.exit_code == 0;
+        string::__Cr_op_assign_string_ref_d0e05(vector_string::__Cr_back_2cbb6(&raw mut argv), &raw const path_b);
+        let mut b = rt::room!(RunSummary);
+        Self::RunD8(&raw mut b, this, &raw const argv, &raw const path_a, &raw const path_b, &raw mut (*ret).run_ms);
+        let _b = rt::guard(&raw mut b);
+        if RunSummary::op_eq(&raw const a, &raw const b) {
+            (*ret).verdict = verdict::kOk;
+            _result.forget();
+            return;
+        }
+        // Re-run both: is the test deterministic at all?
+        string::__Cr_op_assign_string_ref_d0e05(vector_string::__Cr_back_2cbb6(&raw mut argv), &raw const path_a);
+        let mut a2 = rt::room!(RunSummary);
+        Self::RunD8(&raw mut a2, this, &raw const argv, &raw const path_a, &raw const path_b, &raw mut (*ret).run_ms);
+        let _a2 = rt::guard(&raw mut a2);
+        if !RunSummary::op_eq(&raw const a, &raw const a2) {
+            (*ret).verdict = verdict::kFlaky;
+            {
+                rt::temp!(t_14, string);
+                rt::temp!(t_13, string);
+                rt::temp!(t_12, string);
+                rt::temp!(t_15, string);
+                rt::temp!(t_11, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
+                    t_11.p(),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_12.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8_3740(
+                                    t_13.p(),
+                                    c"original differs from itself: ".as_ptr(),
+                                    {
+                                        RunSummary::Describe(t_14.p(), &raw const a);
+                                        t_14.live()
+                                    },
+                                );
+                                t_13.live()
+                            },
+                            c" vs ".as_ptr(),
+                        );
+                        t_12.live()
+                    },
+                    {
+                        RunSummary::Describe(t_15.p(), &raw const a2);
+                        t_15.live()
+                    },
+                );
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_11.live())
+            };
+            _result.forget();
+            return;
+        }
+        string::__Cr_op_assign_string_ref_d0e05(vector_string::__Cr_back_2cbb6(&raw mut argv), &raw const path_b);
+        let mut b2 = rt::room!(RunSummary);
+        Self::RunD8(&raw mut b2, this, &raw const argv, &raw const path_a, &raw const path_b, &raw mut (*ret).run_ms);
+        let _b2 = rt::guard(&raw mut b2);
+        if !RunSummary::op_eq(&raw const b, &raw const b2) {
+            (*ret).verdict = verdict::kFlaky;
+            {
+                rt::temp!(t_19, string);
+                rt::temp!(t_18, string);
+                rt::temp!(t_17, string);
+                rt::temp!(t_20, string);
+                rt::temp!(t_16, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
+                    t_16.p(),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_17.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8_3740(
+                                    t_18.p(),
+                                    c"printed differs from itself: ".as_ptr(),
+                                    {
+                                        RunSummary::Describe(t_19.p(), &raw const b);
+                                        t_19.live()
+                                    },
+                                );
+                                t_18.live()
+                            },
+                            c" vs ".as_ptr(),
+                        );
+                        t_17.live()
+                    },
+                    {
+                        RunSummary::Describe(t_20.p(), &raw const b2);
+                        t_20.live()
+                    },
+                );
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_16.live())
+            };
+            _result.forget();
+            return;
+        }
+        (*ret).verdict = verdict::kBehaviourMismatch;
+        if a.timed_out != b.timed_out || a.exit_code != b.exit_code || a.signal != b.signal {
+            {
+                rt::temp!(t_24, string);
+                rt::temp!(t_23, string);
+                rt::temp!(t_22, string);
+                rt::temp!(t_25, string);
+                rt::temp!(t_21, string);
+                op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
+                    t_21.p(),
+                    {
+                        op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                            t_22.p(),
+                            {
+                                op_add_i8_char_traits_i8_allocator_i8_3740(t_23.p(), c"status ".as_ptr(), {
+                                    RunSummary::Describe(t_24.p(), &raw const a);
+                                    t_24.live()
+                                });
+                                t_23.live()
+                            },
+                            c" vs ".as_ptr(),
+                        );
+                        t_22.live()
+                    },
+                    {
+                        RunSummary::Describe(t_25.p(), &raw const b);
+                        t_25.live()
+                    },
+                );
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_21.live())
+            };
+            if !string::empty(&raw const b.stderr_norm) {
+                let end = string::find(&raw const b.stderr_norm, b'\n' as i8, 0);
+                {
+                    rt::temp!(t_28, string);
+                    rt::temp!(t_27, string);
+                    rt::temp!(t_26, string);
+                    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                        t_26.p(),
+                        {
+                            op_add_i8_char_traits_i8_allocator_i8_3740(t_27.p(), c" (".as_ptr(), {
+                                string::substr(t_28.p(), &raw const b.stderr_norm, 0, end);
+                                t_28.live()
+                            });
+                            t_27.live()
+                        },
+                        c")".as_ptr(),
+                    );
+                    string::op_add_assign_string_ref(&raw mut (*ret).detail, t_26.live())
+                };
+            }
+        } else if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const a.stdout_norm, &raw const b.stdout_norm) {
+            {
+                rt::temp!(t_30, string);
+                rt::temp!(t_29, string);
+                op_add_i8_char_traits_i8_allocator_i8_3740(t_29.p(), c"stdout: ".as_ptr(), {
+                    FirstDifference(t_30.p(), &raw const a.stdout_norm, &raw const b.stdout_norm);
+                    t_30.live()
+                });
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_29.live())
+            };
+        } else {
+            {
+                rt::temp!(t_32, string);
+                rt::temp!(t_31, string);
+                op_add_i8_char_traits_i8_allocator_i8_3740(t_31.p(), c"stderr: ".as_ptr(), {
+                    FirstDifference(t_32.p(), &raw const a.stderr_norm, &raw const b.stderr_norm);
+                    t_32.live()
+                });
+                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).detail, t_31.live())
+            };
+        }
+        Self::KeepFailure(this, path, &raw const source, &raw const printed, ret, &raw const a, &raw const b);
+        _result.forget();
+    }
+
+    pub unsafe fn Report(this: *mut Self) -> i32 {
+        let mut counts: [usize; 12] = [0; 12];
+        let mut ok_passing: usize = 0;
+        let mut total_bytes: usize = 0;
+        let mut total_parse_ms: f64 = 0.0;
+        for r in rt::each(
+            vector_FileResult::begin(&raw mut (*this).results_).__i_,
+            vector_FileResult::end(&raw mut (*this).results_).__i_,
+        ) {
+            let p_1 = (&raw mut counts as *mut usize).add((*r).verdict as usize);
+            *p_1 = (*p_1).wrapping_add(1);
+            if (*r).verdict == verdict::kOk && (*r).original_exit_zero {
+                ok_passing = ok_passing.wrapping_add(1);
+            }
+            total_bytes = total_bytes.wrapping_add((*r).bytes);
+            total_parse_ms += (*r).parse_ms;
+        }
+        let total = vector_FileResult::size(&raw const (*this).results_);
+        let mut v8_accepted: usize = 0;
+        let mut real_failures: usize = 0;
+        for v in 0..verdict::kCount as usize {
+            let verdict = v as Verdict;
+            if verdict != verdict::kBothReject && verdict != verdict::kFalseAccept && verdict != verdict::kSkipped {
+                v8_accepted = v8_accepted.wrapping_add(*(&raw mut counts as *mut usize).add(v));
+            }
+            if IsRealFailure(verdict) {
+                real_failures = real_failures.wrapping_add(*(&raw mut counts as *mut usize).add(v));
+            }
+        }
+        let compared: usize = counts[0].wrapping_add(counts[7]);
+        rt::printf(
+            c"\nroundtrip: %zu files, %.1f MB, %.1f s wall, parse %.0f ms total\n".as_ptr(),
+            rt::va!(
+                total,
+                total_bytes as f64 / 1e6,
+                Stopwatch::ElapsedSeconds(&raw const (*this).stopwatch_),
+                total_parse_ms
+            ),
+        );
+        for v in 0..verdict::kCount as usize {
+            if *(&raw mut counts as *mut usize).add(v) == 0 && !IsRealFailure(v as Verdict) {
+                continue;
+            }
+            rt::printf(
+                c"  %-24s %6zu".as_ptr(),
+                rt::va!(*(kVerdictNames.p() as *const *const i8).add(v), *(&raw mut counts as *mut usize).add(v)),
+            );
+            if v as Verdict == verdict::kOk && (*this).options_.run {
+                rt::printf(c"   (%zu with exit 0)".as_ptr(), rt::va!(ok_passing));
+            }
+            rt::printf(c"\n".as_ptr(), rt::va!());
+        }
+        if v8_accepted > 0 {
+            rt::printf(
+                c"false-reject rate:   %zu / %zu V8-accepted files = %.2f%%\n".as_ptr(),
+                rt::va!(counts[2], v8_accepted, 100.0 * counts[2] as f64 / v8_accepted as f64),
+            );
+        }
+        if compared > 0 {
+            rt::printf(
+                c"semantic round-trip: %zu / %zu compared files = %.2f%%\n".as_ptr(),
+                rt::va!(counts[0], compared, 100.0 * counts[0] as f64 / compared as f64),
+            );
+        }
+        // List failing files per category.
+        for v in 0..verdict::kCount as usize {
+            let verdict = v as Verdict;
+            if !IsRealFailure(verdict) && verdict != verdict::kFalseAccept {
+                continue;
+            }
+            if *(&raw mut counts as *mut usize).add(v) == 0 {
+                continue;
+            }
+            rt::printf(
+                c"\n%s (%zu):\n".as_ptr(),
+                rt::va!(*(kVerdictNames.p() as *const *const i8).add(v), *(&raw mut counts as *mut usize).add(v)),
+            );
+            let mut listed: isize = 0;
+            let mut i: usize = 0;
+            while i < vector_FileResult::size(&raw const (*this).results_) && listed < (*this).options_.list {
+                'next: {
+                    if (*vector_FileResult::op_index(&raw mut (*this).results_, i)).verdict != verdict {
+                        break 'next;
+                    }
+                    rt::printf(
+                        c"  %s: %s\n".as_ptr(),
+                        rt::va!(
+                            string::c_str(vector_string::__Cr_op_index_usize_63c67(&raw mut (*this).files_, i)),
+                            string::c_str(
+                                &raw const (*vector_FileResult::op_index(&raw mut (*this).results_, i)).detail
+                            )
+                        ),
+                    );
+                    listed = listed.wrapping_add(1);
+                }
+                i = i.wrapping_add(1);
+            }
+            if *(&raw mut counts as *mut usize).add(v) as isize > listed {
+                rt::printf(
+                    c"  ... %zu more\n".as_ptr(),
+                    rt::va!((*(&raw mut counts as *mut usize).add(v)).wrapping_sub(listed as usize)),
+                );
+            }
+        }
+        let pass: bool = real_failures as isize <= (*this).options_.max_failures;
+        rt::printf(
+            c"\n%s: %zu real failures (max %lld)\n".as_ptr(),
+            rt::va!(
+                if pass { c"PASS".as_ptr() as *const [i8; 5] } else { c"FAIL".as_ptr() as *const [i8; 5] } as *const i8,
+                real_failures,
+                (*this).options_.max_failures as i64
+            ),
+        );
+        if pass { kExitOk } else { kExitFailure }
+    }
+}
+
+pub unsafe fn ParseOptions(flags: *const Flags, options: *mut Options) -> bool {
+    {
+        rt::temp!(t_1, vector_string);
+        Flags::GetList(t_1.p(), flags, string_view { __data_: c"dir".as_ptr(), __size_: 3 }, b',' as i8);
+        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).dirs, t_1.live())
+    };
+    vector_string::__Cr_op_assign_vector_string_ref_aa8bf(&raw mut (*options).files, Flags::positional(flags));
+    {
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, string);
+        Flags::GetString(t_2.p(), flags, string_view { __data_: c"suffix".as_ptr(), __size_: 6 }, {
+            string::ctor_0(t_3.p(), c".js".as_ptr(), rt::zeroed!(allocator_i8));
+            t_3.live()
+        });
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).suffix, t_2.live())
+    };
+    (*options).max_files = Flags::GetInt(flags, string_view { __data_: c"max-files".as_ptr(), __size_: 9 }, 0);
+    (*options).sample = Flags::GetInt(flags, string_view { __data_: c"sample".as_ptr(), __size_: 6 }, 0);
+    (*options).seed = Flags::GetInt(flags, string_view { __data_: c"seed".as_ptr(), __size_: 4 }, 1) as usize;
+    (*options).v8_check = Flags::GetBool(flags, string_view { __data_: c"v8-check".as_ptr(), __size_: 8 }, true);
+    (*options).run = Flags::GetBool(flags, string_view { __data_: c"run".as_ptr(), __size_: 3 }, true);
+    if Flags::Has(flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }) {
+        (*options).rename = true;
+        {
+            rt::temp!(t_5, string);
+            rt::temp!(t_4, string);
+            Flags::GetString(t_4.p(), flags, string_view { __data_: c"rename".as_ptr(), __size_: 6 }, {
+                string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+                t_5.live()
+            });
+            (*options).rename_scope = if op_eq_i8_char_traits_i8_allocator_i8(t_4.live(), c"all".as_ptr()) {
+                rename_scope::kAll
+            } else {
+                rename_scope::kVariables
+            };
+        }
+    }
+    {
+        rt::temp!(t_7, string);
+        rt::temp!(t_6, string);
+        Flags::GetString(t_6.p(), flags, string_view { __data_: c"v8-flags".as_ptr(), __size_: 8 }, {
+            string::ctor_0(
+                t_7.p(),
+                c"--allow-natives-syntax --js-staging --js-decorators".as_ptr(),
+                rt::zeroed!(allocator_i8),
+            );
+            t_7.live()
+        });
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).v8_flags, t_6.live())
+    };
+    {
+        rt::temp!(t_9, string);
+        rt::temp!(t_8, string);
+        Flags::GetString(t_8.p(), flags, string_view { __data_: c"d8".as_ptr(), __size_: 2 }, {
+            string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            t_9.live()
+        });
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).d8, t_8.live())
+    };
+    if string::empty(&raw const (*options).d8) {
+        let env = getenv(c"REDLINE_D8".as_ptr()) as *const i8;
+        if !env.is_null() && *env.add(0) != 0 {
+            string::op_assign_i8_ptr(&raw mut (*options).d8, env);
+        } else if {
+            rt::temp!(t_10, string);
+            string::ctor_0(t_10.p(), c"out/x64.release/d8".as_ptr(), rt::zeroed!(allocator_i8));
+            FileExists(t_10.live())
+        } {
+            string::op_assign_i8_ptr(&raw mut (*options).d8, c"out/x64.release/d8".as_ptr());
+        }
+    }
+    {
+        rt::temp!(t_13, string);
+        rt::temp!(t_12, string);
+        rt::temp!(t_11, vector_string);
+        SplitWhitespace(
+            t_11.p(),
+            string::to_string_view({
+                Flags::GetString(t_12.p(), flags, string_view { __data_: c"d8-args".as_ptr(), __size_: 7 }, {
+                    string::ctor_0(t_13.p(), c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator_i8));
+                    t_13.live()
+                });
+                t_12.live()
+            }),
+        );
+        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).d8_args, t_11.live())
+    };
+    {
+        rt::temp!(t_14, vector_string);
+        Flags::GetList(t_14.p(), flags, string_view { __data_: c"preload".as_ptr(), __size_: 7 }, b',' as i8);
+        vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*options).preload, t_14.live())
+    };
+    {
+        rt::temp!(t_16, string);
+        rt::temp!(t_15, string);
+        Flags::GetString(t_15.p(), flags, string_view { __data_: c"files-base".as_ptr(), __size_: 10 }, {
+            string::ctor_0(t_16.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            t_16.live()
+        });
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).files_base, t_15.live())
+    };
+    (*options).timeout_ms = Flags::GetInt(flags, string_view { __data_: c"timeout-ms".as_ptr(), __size_: 10 }, 10000);
+    {
+        rt::temp!(t_18, string);
+        rt::temp!(t_17, string);
+        Flags::GetString(t_17.p(), flags, string_view { __data_: c"work-dir".as_ptr(), __size_: 8 }, {
+            string::ctor_0(t_18.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            t_18.live()
+        });
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).work_dir, t_17.live())
+    };
+    (*options).jobs = Flags::GetInt(flags, string_view { __data_: c"jobs".as_ptr(), __size_: 4 }, 8) as i32;
+    {
+        rt::temp!(t_20, string);
+        rt::temp!(t_19, string);
+        Flags::GetString(t_19.p(), flags, string_view { __data_: c"events".as_ptr(), __size_: 6 }, {
+            string::ctor_0(t_20.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            t_20.live()
+        });
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).events_path, t_19.live())
+    };
+    {
+        rt::temp!(t_22, string);
+        rt::temp!(t_21, string);
+        Flags::GetString(t_21.p(), flags, string_view { __data_: c"out-dir".as_ptr(), __size_: 7 }, {
+            string::ctor_0(t_22.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator_i8));
+            t_22.live()
+        });
+        string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).out_dir, t_21.live())
+    };
+    (*options).list = Flags::GetInt(flags, string_view { __data_: c"list".as_ptr(), __size_: 4 }, 20);
+    (*options).max_failures = Flags::GetInt(flags, string_view { __data_: c"max-failures".as_ptr(), __size_: 12 }, 0);
+    // mjsunit conventions.
+    let mut under_mjsunit: bool = false;
+    let range_1: *mut vector_string = &raw mut (*options).dirs;
+    for dir in rt::each(vector_string::__Cr_begin_03773(range_1).__i_, vector_string::__Cr_end_a9b74(range_1).__i_) {
+        if string::find_i8_ptr_usize_const(dir, c"mjsunit".as_ptr(), 0) != usize::MAX {
+            under_mjsunit = true;
+        }
+    }
+    let range_2: *mut vector_string = &raw mut (*options).files;
+    for file in rt::each(vector_string::__Cr_begin_03773(range_2).__i_, vector_string::__Cr_end_a9b74(range_2).__i_) {
+        if string::find_i8_ptr_usize_const(file, c"mjsunit".as_ptr(), 0) != usize::MAX {
+            under_mjsunit = true;
+        }
+    }
+    if under_mjsunit {
+        if {
+            rt::temp!(t_23, string);
+            !Flags::Has(flags, string_view { __data_: c"preload".as_ptr(), __size_: 7 })
+                && FileExists({
+                    string::ctor_0(t_23.p(), c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator_i8));
+                    t_23.live()
+                })
+        } {
+            {
+                rt::temp!(t_24, [string; 1]);
+                let a_25 = t_24.p() as *mut string;
+                string::ctor_0(a_25, c"test/mjsunit/mjsunit.js".as_ptr(), rt::zeroed!(allocator_i8));
+                vector_string::op_assign_initializer_list_string(
+                    &raw mut (*options).preload,
+                    initializer_list_string { __begin_: t_24.live() as *const string, __size_: 1 },
+                )
+            };
+        }
+        if string::empty(&raw const (*options).files_base) {
+            string::op_assign_i8_ptr(&raw mut (*options).files_base, c"test/mjsunit".as_ptr());
+        }
+    }
+    if string::empty(&raw const (*options).files_base)
+        && !vector_string::__Cr_empty_const_18faa(&raw const (*options).dirs)
+    {
+        string::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*options).files_base,
+            vector_string::__Cr_op_index_usize_63c67(&raw mut (*options).dirs, 0),
+        );
+    }
+    if (*options).run && (string::empty(&raw const (*options).d8) || !FileExists(&raw const (*options).d8)) {
+        Log(
+            log_level::kError,
+            *kLog.p(),
+            c"No d8 found (--d8=PATH or $REDLINE_D8); use --no-run to skip execution".as_ptr(),
+            rt::va!(),
+        );
+        return false;
+    }
+    true
+}
+
+pub unsafe fn RunRoundtrip(flags: *const Flags) -> i32 {
+    rt::large!(options, Options);
+    Options::ctor(options);
+    let _options = rt::guard(options);
+    if !ParseOptions(flags, options) {
+        return kExitUsage;
+    }
+    let mut files = rt::room!(vector_string);
+    vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut files, &raw const (*options).files);
+    let _files = rt::guard(&raw mut files);
+    for dir in rt::each(
+        vector_string::__Cr_begin_03773(&raw mut (*options).dirs).__i_,
+        vector_string::__Cr_end_a9b74(&raw mut (*options).dirs).__i_,
+    ) {
+        let mut found = rt::room!(vector_string);
+        ListFiles(&raw mut found, dir, &raw const (*options).suffix);
+        let _found = rt::guard(&raw mut found);
+        if vector_string::__Cr_empty_const_18faa(&raw const found) {
+            Log(
+                log_level::kWarning,
+                *kLog.p(),
+                c"No %s files under %s".as_ptr(),
+                rt::va!(string::c_str(&raw const (*options).suffix), string::c_str(dir)),
+            );
+        }
+        vector_string::insert___wrap_iter_string_ptr_0(
+            &raw mut files,
+            __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
+                vector_string::__Cr_end_a9b74(&raw mut files),
+            ),
+            vector_string::__Cr_begin_03773(&raw mut found),
+            vector_string::__Cr_end_a9b74(&raw mut found),
+        );
+    }
+    if vector_string::__Cr_empty_const_18faa(&raw const files) {
+        fputs(kUsage.p() as *const i8, *stderr.p());
+        return kExitUsage;
+    }
+    if (*options).sample > 0 && ((*options).sample as usize) < vector_string::__Cr_size_const_b1cb9(&raw const files) {
+        rt::large!(rng, mt19937_64);
+        mt19937_64::ctor(rng, (*options).seed);
+        shuffle_82f6(
+            vector_string::__Cr_begin_03773(&raw mut files),
+            vector_string::__Cr_end_a9b74(&raw mut files),
+            rng,
+        );
+        vector_string::__Cr_resize_usize_6cdf6(&raw mut files, (*options).sample as usize);
+        sort___wrap_iter_string_ptr(
+            vector_string::__Cr_begin_03773(&raw mut files),
+            vector_string::__Cr_end_a9b74(&raw mut files),
+        );
+    }
+    if (*options).max_files > 0
+        && ((*options).max_files as usize) < vector_string::__Cr_size_const_b1cb9(&raw const files)
+    {
+        vector_string::__Cr_resize_usize_6cdf6(&raw mut files, (*options).max_files as usize);
+    }
+    rt::large!(harness, Harness);
+    Harness::ctor(harness, options, &mut rt::scoped(vector_string::__Cr_new_vector_string_ref_d24a5(&raw mut files)).0);
+    let _harness = rt::guard(harness);
+    if !Harness::Run(harness) {
+        return kExitFailure;
+    }
+    Harness::Report(harness)
+}
+
+pub static kRoundtripCommand: rt::Const<Command> = rt::Const::new(Command {
+    name: c"roundtrip".as_ptr(),
+    summary: c"Check parse/print fidelity of the FAST frontend on a corpus".as_ptr(),
+    usage: kUsage.p() as *const i8,
+    run: Some(RunRoundtrip),
+});

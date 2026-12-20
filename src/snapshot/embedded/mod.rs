@@ -1,0 +1,16 @@
+pub mod embedded_data;
+#[cfg(feature = "mksnapshot")]
+pub mod embedded_file_writer;
+pub mod embedded_file_writer_interface;
+#[cfg(feature = "mksnapshot")]
+pub mod platform_embedded_file_writer_aix;
+#[cfg(feature = "mksnapshot")]
+pub mod platform_embedded_file_writer_base;
+#[cfg(feature = "mksnapshot")]
+pub mod platform_embedded_file_writer_generic;
+#[cfg(feature = "mksnapshot")]
+pub mod platform_embedded_file_writer_mac;
+#[cfg(feature = "mksnapshot")]
+pub mod platform_embedded_file_writer_win;
+#[cfg(feature = "mksnapshot")]
+pub mod platform_embedded_file_writer_zos;

@@ -1,0 +1,13 @@
+//! Memory straight from the machine, a block of its own for each object: `interpreted.rs` needs it. It is a crate of its own, since only one with a plain
+//! root can name these two operations.
+
+use core::operations::{map_pages, unmap_pages};
+
+/// Pages in which nobody has written. `size` is a multiple of 4096.
+pub unsafe fn map(size: usize) -> *mut u8 {
+    unsafe { map_pages(size) }
+}
+
+pub unsafe fn unmap(start: *mut u8, size: usize) {
+    unsafe { unmap_pages(start, size) }
+}

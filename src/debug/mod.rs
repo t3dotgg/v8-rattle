@@ -1,0 +1,13 @@
+pub mod debug;
+pub mod debug_block_list;
+pub mod debug_coverage;
+pub mod debug_evaluate;
+pub mod debug_frames;
+pub mod debug_interface;
+pub mod debug_property_iterator;
+pub mod debug_scope_info;
+pub mod debug_scope_iterator;
+pub mod debug_scopes;
+pub mod debug_stack_trace_iterator;
+pub mod debug_wasm_objects;
+pub mod interface_types;

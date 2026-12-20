@@ -1,0 +1,240 @@
+// Copyright 2026 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From experimental/redline/exec/process_run.cc, experimental/redline/exec/process_run.h
+
+use crate::experimental::redline::base::time_util::Stopwatch;
+use crate::imports::{
+    __errno_location, close, kill, pipe2, posix_spawn, posix_spawn_file_actions_adddup2,
+    posix_spawn_file_actions_addopen, posix_spawn_file_actions_destroy, posix_spawn_file_actions_init,
+    posix_spawnattr_destroy, posix_spawnattr_init, posix_spawnattr_setflags, posix_spawnattr_setpgroup,
+    posix_spawnattr_setsigdefault, posix_spawnattr_setsigmask, prlimit, sigemptyset, sigfillset, strerror, waitpid,
+};
+use crate::lib::__iterator::wrap_iter::{__wrap_iter_const_pair_string_string_ptr, __wrap_iter_const_string_ptr};
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__utility::pair::pair_string_string;
+use crate::lib::__vector::vector::{vector_pair_string_string, vector_string};
+use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
+use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
+use crate::lib::x86_64_linux_gnu::bits::resource::{RLIMIT_CORE, rlimit};
+use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
+use crate::lib::x86_64_linux_gnu::bits::unistd::read;
+use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
+use crate::src::copies::lib::__iterator::wrap_iter::op_eq___wrap_iter_const_pair_string_string_ptr_ref;
+use crate::src::copies::lib::__utility::pair::{get_0_string_string, get_1_string_string};
+use crate::src::copies::lib::__vector::vector::vector_i8_ptr;
+
+pub unsafe fn RunProcess(
+    ret: *mut ProcessResult,
+    executable: *const string,
+    args: *const vector_string,
+    env: *const vector_pair_string_string,
+    timeout_us: usize,
+    max_stderr: usize,
+) {
+    ProcessResult::ctor(ret);
+    let _result = rt::guard(ret);
+    let mut err_pipe = rt::room!([i32; 2]);
+    if pipe2(&raw mut err_pipe as *mut i32, 0o2000000) != 0 {
+        {
+            rt::temp!(t_2, string);
+            rt::temp!(t_1, string);
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                t_1.p(),
+                {
+                    string::ctor_0(t_2.p(), c"pipe2: ".as_ptr(), rt::zeroed!(allocator_i8));
+                    t_2.live()
+                },
+                strerror(*__errno_location()),
+            );
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_1.live())
+        };
+        _result.forget();
+        return;
+    }
+    let mut argv_storage = vector_string::__Cr_new_5aa64();
+    let _argv_storage = rt::guard(&raw mut argv_storage);
+    vector_string::__Cr_reserve_usize_5c159(
+        &raw mut argv_storage,
+        vector_string::__Cr_size_const_b1cb9(args).wrapping_add(1),
+    );
+    vector_string::__Cr_push_back_string_ref_ccded(&raw mut argv_storage, executable);
+    vector_string::insert___wrap_iter_const_string_ptr_0(
+        &raw mut argv_storage,
+        __wrap_iter_const_string_ptr::__Cr_new_string_ptr_0___wrap_iter_string_ptr_ref_56_54648(
+            vector_string::__Cr_end_a9b74(&raw mut argv_storage),
+        ),
+        vector_string::__Cr_begin_const_912fb(args),
+        vector_string::__Cr_end_const_a4519(args),
+    );
+    let mut argv = vector_i8_ptr::new();
+    let _argv = rt::guard(&raw mut argv);
+    vector_i8_ptr::reserve(
+        &raw mut argv,
+        vector_string::__Cr_size_const_b1cb9(&raw const argv_storage).wrapping_add(1),
+    );
+    for s in rt::each(
+        vector_string::__Cr_begin_03773(&raw mut argv_storage).__i_,
+        vector_string::__Cr_end_a9b74(&raw mut argv_storage).__i_,
+    ) {
+        vector_i8_ptr::__Cr_push_back_i8_ptr_ref_54c3b(&raw mut argv, &mut string::data(s));
+    }
+    vector_i8_ptr::__Cr_push_back_i8_ptr_ref_54c3b(&raw mut argv, &mut std::ptr::null_mut::<i8>());
+    let mut env_storage = vector_string::__Cr_new_5aa64();
+    let _env_storage = rt::guard(&raw mut env_storage);
+    vector_string::__Cr_reserve_usize_5c159(
+        &raw mut env_storage,
+        vector_pair_string_string::__Cr_size_const_14178(env),
+    );
+    let mut begin_2 = vector_pair_string_string::__Cr_begin_const_1b934(env);
+    let end_2 = vector_pair_string_string::__Cr_end_const_406a8(env);
+    while !op_eq___wrap_iter_const_pair_string_string_ptr_ref(begin_2, end_2) {
+        {
+            let parts: *const pair_string_string = begin_2.op_deref();
+            let key: *const string = get_0_string_string(parts);
+            let value: *const string = get_1_string_string(parts);
+            let mut entry = rt::room!(string);
+            string::__Cr_ctor_string_ref_366d5(&raw mut entry, key);
+            let _entry = rt::guard(&raw mut entry);
+            string::op_add_assign(&raw mut entry, b'=' as i8);
+            string::op_add_assign_string_ref(&raw mut entry, value);
+            vector_string::__Cr_push_back_string_ref_206d1(&raw mut env_storage, &raw mut entry);
+        }
+        __wrap_iter_const_pair_string_string_ptr::op_inc(&raw mut begin_2);
+    }
+    let mut envp = vector_i8_ptr::new();
+    let _envp = rt::guard(&raw mut envp);
+    vector_i8_ptr::reserve(&raw mut envp, vector_string::__Cr_size_const_b1cb9(&raw const env_storage).wrapping_add(1));
+    for s in rt::each(
+        vector_string::__Cr_begin_03773(&raw mut env_storage).__i_,
+        vector_string::__Cr_end_a9b74(&raw mut env_storage).__i_,
+    ) {
+        vector_i8_ptr::__Cr_push_back_i8_ptr_ref_54c3b(&raw mut envp, &mut string::data(s));
+    }
+    vector_i8_ptr::__Cr_push_back_i8_ptr_ref_54c3b(&raw mut envp, &mut std::ptr::null_mut::<i8>());
+    rt::large!(actions, posix_spawn_file_actions_t);
+    posix_spawn_file_actions_init(actions);
+    posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
+    posix_spawn_file_actions_addopen(actions, 1, c"/dev/null".as_ptr(), 1, 0);
+    posix_spawn_file_actions_adddup2(actions, err_pipe[1], 2);
+    rt::large!(attr, posix_spawnattr_t);
+    posix_spawnattr_init(attr);
+    rt::large!(empty_set, __sigset_t);
+    sigemptyset(empty_set);
+    posix_spawnattr_setsigmask(attr, empty_set);
+    rt::large!(default_set, __sigset_t);
+    sigfillset(default_set);
+    posix_spawnattr_setsigdefault(attr, default_set);
+    posix_spawnattr_setpgroup(attr, 0);
+    posix_spawnattr_setflags(attr, 8 | 4 | 2);
+    let mut pid: i32 = 0;
+    let clock = Stopwatch::new();
+    let rc = posix_spawn(
+        &raw mut pid,
+        string::c_str(executable),
+        actions,
+        attr,
+        vector_i8_ptr::data(&raw mut argv),
+        vector_i8_ptr::data(&raw mut envp),
+    );
+    posix_spawn_file_actions_destroy(actions);
+    posix_spawnattr_destroy(attr);
+    close(err_pipe[1]);
+    if rc != 0 {
+        close(err_pipe[0]);
+        {
+            rt::temp!(t_4, string);
+            rt::temp!(t_3, string);
+            op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
+                t_3.p(),
+                {
+                    string::ctor_0(t_4.p(), c"posix_spawn: ".as_ptr(), rt::zeroed!(allocator_i8));
+                    t_4.live()
+                },
+                strerror(rc),
+            );
+            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).error, t_3.live())
+        };
+        _result.forget();
+        return;
+    }
+    let no_core = rlimit { rlim_cur: 0, rlim_max: 0 };
+    prlimit(pid, RLIMIT_CORE, &raw const no_core, std::ptr::null_mut::<rlimit>());
+    (*ret).started = true;
+    // Read stderr until EOF or the timeout; keep at most max_stderr bytes.
+    rt::large!(buffer, [i8; 8192]);
+    let mut open: bool = true;
+    while open {
+        let elapsed = Stopwatch::ElapsedUs(&raw const clock);
+        if elapsed >= timeout_us {
+            (*ret).timed_out = true;
+            kill(pid.wrapping_neg(), 9);
+            kill(pid, 9);
+            break;
+        }
+        let left_ms: usize = timeout_us.wrapping_sub(elapsed).wrapping_add(999) / 1000;
+        let mut pfd = pollfd { fd: err_pipe[0], events: 1, revents: 0 };
+        let ready = poll(&raw mut pfd, 1, left_ms.min(1000) as i32);
+        if ready < 0 && *__errno_location() != 4 {
+            break;
+        }
+        if ready <= 0 {
+            continue;
+        }
+        let n = read(err_pipe[0], buffer as *mut rt::c_void, size_of::<[i8; 8192]>());
+        if n > 0 {
+            let room: usize = max_stderr.wrapping_sub(max_stderr.min(string::size(&raw const (*ret).stderr_text)));
+            string::append_i8_ptr_usize(&raw mut (*ret).stderr_text, buffer as *const i8, room.min(n as usize));
+        } else if n == 0 || *__errno_location() != 4 {
+            open = false;
+        }
+    }
+    close(err_pipe[0]);
+    let mut status: i32 = 0;
+    while waitpid(pid, &raw mut status, 0) < 0 && *__errno_location() == 4 {}
+    (*ret).wall_us = Stopwatch::ElapsedUs(&raw const clock);
+    if (status & 0x7f).wrapping_add(1) as i8 as i32 >> 1 > 0 {
+        (*ret).signal = status & 0x7f;
+    } else if (status & 0x7f) == 0 {
+        (*ret).exit_code = (status & 0xff00) >> 8;
+    }
+    _result.forget();
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ProcessResult {
+    pub started: bool,
+    pub exit_code: i32,
+    pub signal: i32,
+    pub timed_out: bool,
+    pub wall_us: usize,
+    pub stderr_text: string,
+    pub error: string,
+}
+
+impl rt::Destroy for ProcessResult {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut ProcessResult) { ProcessResult::dtor(this) }
+}
+
+impl ProcessResult {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        (*this).started = false;
+        (*this).exit_code = 0;
+        (*this).signal = 0;
+        (*this).timed_out = false;
+        (*this).wall_us = 0;
+        string::ctor(&raw mut (*this).stderr_text);
+        string::ctor(&raw mut (*this).error);
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        string::dtor(&raw mut (*this).error);
+        string::dtor(&raw mut (*this).stderr_text);
+    }
+}

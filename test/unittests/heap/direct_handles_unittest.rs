@@ -1,0 +1,3160 @@
+// Copyright 2023 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From test/unittests/heap/direct-handles-unittest.cc
+
+use crate::include::v8_context::{Context, Context_Scope, ExtensionConfiguration};
+use crate::include::v8_internal::kNullAddress;
+use crate::include::v8_local_handle::{
+    HandleScope, Local_Number, Local_String_, MaybeLocal_Number, MaybeLocal_ObjectTemplate, MaybeLocal_Value,
+};
+use crate::include::v8_microtask_queue::MicrotaskQueue;
+use crate::include::v8_primitive::{Number, String_, new_string_type};
+use crate::include::v8_snapshot::{
+    DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
+};
+use crate::include::v8_value::Value;
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::__ostream::basic_ostream::ostream;
+use crate::lib::sstream::ostringstream;
+use crate::lib::string::string;
+use crate::lib::string_view::string_view;
+use crate::src::api::api::Utils;
+use crate::src::base::logging::V8_Fatal;
+use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
+use crate::src::common::globals::{allocation_type, thread_kind};
+use crate::src::execution::isolate::Isolate;
+use crate::src::execution::local_isolate::LocalIsolate;
+use crate::src::handles::handles::{
+    DirectHandleVector_String_, DirectHandle_HeapNumber, DirectHandle_Object, DirectHandle_String_, Handle_Object,
+};
+use crate::src::handles::local_handles::LocalHandleScope;
+use crate::src::handles::maybe_handles::{
+    MaybeDirectHandle_String_, MaybeHandle_String_, MaybeObjectDirectHandle, MaybeObjectHandle,
+};
+use crate::src::heap::factory_base::{FactoryBase_Factory, FactoryBase_LocalFactory};
+use crate::src::heap::parked_scope::{ParkingThread, UnparkedScope};
+use crate::src::objects::heap_number::HeapNumber;
+use crate::src::objects::tagged::Tagged_Object;
+use crate::src::sandbox::sandboxable_thread::SandboxableThread;
+use crate::test_::unittests::copies::include::v8_internal::{
+    WrappedIterator_1dcb, WrappedIterator_4d69, WrappedIterator_7896, WrappedIterator_8bc9,
+};
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
+    __Cr_make_unique_0b71_712_50b71, __Cr_make_unique_72f8_712_f72f8, __Cr_unique_ptr_6696_f6696, make_unique_20d7,
+    make_unique_3039, make_unique_6a76, make_unique_8696, make_unique_86f1, make_unique_9050, make_unique_9831,
+    make_unique_a26f, make_unique_aaa6, make_unique_b5c1, make_unique_befa, make_unique_c6c5, make_unique_c882,
+    make_unique_d2ea, make_unique_fe72, unique_ptr_1d63, unique_ptr_3f39, unique_ptr_615d, unique_ptr_63ed,
+    unique_ptr_844f, unique_ptr_8a53, unique_ptr_8d78, unique_ptr_9921, unique_ptr_a1e9, unique_ptr_a36c,
+    unique_ptr_e4ae, unique_ptr_ec34, unique_ptr_f041, unique_ptr_f9b7,
+};
+use crate::test_::unittests::copies::src::handles::handles::{
+    DirectHandleSmallVector_HeapNumber_10, DirectHandleSmallVector_String__10, DirectHandleVector_HeapNumber,
+};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGT_u32_u32;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    internal_GetTypeId_TestWithIsolate_417_8eb79, internal_SuiteApiResolver_TestWithIsolate_cab0e,
+};
+use crate::test_::unittests::test_utils::v8_TestWithIsolate;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
+    AssertionResult, AssertionResultExpectation,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    CodeLocation, TestFactoryBase,
+};
+use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_CreateDirectHandleFromLocal_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_CreateDirectHandleFromLocal_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesTest_CreateDirectHandleFromLocal_Test),
+    pub delete: unsafe fn(*mut DirectHandlesTest_CreateDirectHandleFromLocal_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesTest_CreateDirectHandleFromLocal_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesTest_CreateDirectHandleFromLocal_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesTest_CreateDirectHandleFromLocal_Test),
+    pub Setup:
+        unsafe fn(*mut DirectHandlesTest_CreateDirectHandleFromLocal_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesTest_CreateDirectHandleFromLocal_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesTest_CreateDirectHandleFromLocal_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesTest_CreateDirectHandleFromLocal_Test_vtable {
+        destroy: DirectHandlesTest_CreateDirectHandleFromLocal_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesTest_CreateDirectHandleFromLocal_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesTest_CreateDirectHandleFromLocal_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesTest_CreateDirectHandleFromLocal_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesTest_CreateDirectHandleFromLocal_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let foo = String_::NewFromUtf8Literal_4(
+            v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate),
+            c"foo".as_ptr() as *const [i8; 4],
+            new_string_type::kNormal,
+        );
+        let direct = Utils::OpenDirectHandle_String__ptr(Local_String_::op_deref(&raw const foo), false);
+        let handle = Utils::OpenIndirectHandle_String__ptr(Local_String_::op_deref(&raw const foo), false);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::Compare_Tagged_String__Tagged_String_(
+                &raw mut gtest_ar,
+                c"*direct".as_ptr(),
+                c"*handle".as_ptr(),
+                &direct.op_deref(),
+                &handle.op_deref(),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_3.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        26,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+            }
+        }
+    }
+}
+
+pub static DirectHandlesTest_CreateDirectHandleFromLocal_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesTest_CreateDirectHandleFromLocal_Test_test_info_() {
+    *DirectHandlesTest_CreateDirectHandleFromLocal_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_844f);
+        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateDirectHandleFromLocal".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    19,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                19,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                19,
+            ),
+            unique_ptr_844f::release({
+                *t_4.p() = make_unique_aaa6();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesTest_CreateDirectHandleFromLocal_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_HandleNull_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_HandleNull_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesTest_HandleNull_Test),
+    pub delete: unsafe fn(*mut DirectHandlesTest_HandleNull_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesTest_HandleNull_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesTest_HandleNull_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesTest_HandleNull_Test),
+    pub Setup: unsafe fn(*mut DirectHandlesTest_HandleNull_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesTest_HandleNull_Test_VTABLE: rt::Const<
+    (rt::VTable<DirectHandlesTest_HandleNull_Test_vtable>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesTest_HandleNull_Test_vtable {
+        destroy: DirectHandlesTest_HandleNull_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesTest_HandleNull_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesTest_HandleNull_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesTest_HandleNull_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesTest_HandleNull_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let n = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            Tagged_Object::new_usize(kNullAddress),
+            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        );
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(n.is_null()),
+                expected_result: false,
+            };
+            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_3.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        33,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_4.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"n.is_null()".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_4.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+            }
+        }
+    }
+}
+
+pub static DirectHandlesTest_HandleNull_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesTest_HandleNull_Test_test_info_() {
+    *DirectHandlesTest_HandleNull_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_f041);
+        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"HandleNull".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    29,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                29,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                29,
+            ),
+            unique_ptr_f041::release({
+                *t_4.p() = __Cr_make_unique_0b71_712_50b71();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesTest_HandleNull_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_CreateLocalFromDirectHandle_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_CreateLocalFromDirectHandle_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesTest_CreateLocalFromDirectHandle_Test),
+    pub delete: unsafe fn(*mut DirectHandlesTest_CreateLocalFromDirectHandle_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesTest_CreateLocalFromDirectHandle_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesTest_CreateLocalFromDirectHandle_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesTest_CreateLocalFromDirectHandle_Test),
+    pub Setup:
+        unsafe fn(*mut DirectHandlesTest_CreateLocalFromDirectHandle_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesTest_CreateLocalFromDirectHandle_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesTest_CreateLocalFromDirectHandle_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesTest_CreateLocalFromDirectHandle_Test_vtable {
+        destroy: DirectHandlesTest_CreateLocalFromDirectHandle_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesTest_CreateLocalFromDirectHandle_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesTest_CreateLocalFromDirectHandle_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesTest_CreateLocalFromDirectHandle_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesTest_CreateLocalFromDirectHandle_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let handle = FactoryBase_Factory::NewStringFromAsciiChecked(
+            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
+                as *mut FactoryBase_Factory,
+            c"foo".as_ptr(),
+            allocation_type::kYoung,
+        );
+        let direct = DirectHandle_String_::new_String_(handle);
+        let l1 = Utils::ToLocal_DirectHandle_String_(direct);
+        let l2 = Utils::ToLocal_Handle_String_(handle);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::Compare_Local_String__Local_String_(
+                &raw mut gtest_ar,
+                c"l1".as_ptr(),
+                c"l2".as_ptr(),
+                &raw const l1,
+                &raw const l2,
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_3.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        45,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+            }
+        }
+    }
+}
+
+pub static DirectHandlesTest_CreateLocalFromDirectHandle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesTest_CreateLocalFromDirectHandle_Test_test_info_() {
+    *DirectHandlesTest_CreateLocalFromDirectHandle_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_3f39);
+        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateLocalFromDirectHandle".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    36,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                36,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                36,
+            ),
+            unique_ptr_3f39::release({
+                *t_4.p() = make_unique_befa();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesTest_CreateLocalFromDirectHandle_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_CreateMaybeDirectHandle_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_CreateMaybeDirectHandle_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectHandle_Test),
+    pub delete: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectHandle_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectHandle_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectHandle_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectHandle_Test),
+    pub Setup:
+        unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectHandle_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesTest_CreateMaybeDirectHandle_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesTest_CreateMaybeDirectHandle_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesTest_CreateMaybeDirectHandle_Test_vtable {
+        destroy: DirectHandlesTest_CreateMaybeDirectHandle_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesTest_CreateMaybeDirectHandle_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesTest_CreateMaybeDirectHandle_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesTest_CreateMaybeDirectHandle_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesTest_CreateMaybeDirectHandle_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let handle = FactoryBase_Factory::NewStringFromAsciiChecked(
+            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
+                as *mut FactoryBase_Factory,
+            c"foo".as_ptr(),
+            allocation_type::kYoung,
+        );
+        let direct = DirectHandle_String_::new_String_(handle);
+        let maybe_direct = MaybeDirectHandle_String_::new_String__DirectHandle_String_(direct);
+        let maybe_handle = MaybeHandle_String_::new_String_(handle);
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::Compare_Tagged_String__Tagged_String_(
+                &raw mut gtest_ar,
+                c"*maybe_direct.ToHandleChecked()".as_ptr(),
+                c"*maybe_handle.ToHandleChecked()".as_ptr(),
+                &maybe_direct.ToHandleChecked().op_deref(),
+                &maybe_handle.ToHandleChecked().op_deref(),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_3.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        57,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+            }
+        }
+    }
+}
+
+pub static DirectHandlesTest_CreateMaybeDirectHandle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesTest_CreateMaybeDirectHandle_Test_test_info_() {
+    *DirectHandlesTest_CreateMaybeDirectHandle_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_8a53);
+        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateMaybeDirectHandle".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    48,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                48,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                48,
+            ),
+            unique_ptr_8a53::release({
+                *t_4.p() = make_unique_d2ea();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesTest_CreateMaybeDirectHandle_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_CreateMaybeDirectObjectHandle_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectObjectHandle_Test),
+    pub delete: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectObjectHandle_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectObjectHandle_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectObjectHandle_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectObjectHandle_Test),
+    pub Setup:
+        unsafe fn(*mut DirectHandlesTest_CreateMaybeDirectObjectHandle_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_vtable {
+        destroy: DirectHandlesTest_CreateMaybeDirectObjectHandle_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesTest_CreateMaybeDirectObjectHandle_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesTest_CreateMaybeDirectObjectHandle_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesTest_CreateMaybeDirectObjectHandle_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let handle = FactoryBase_Factory::NewStringFromAsciiChecked(
+            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
+                as *mut FactoryBase_Factory,
+            c"foo".as_ptr(),
+            allocation_type::kYoung,
+        );
+        let direct = DirectHandle_String_::new_String_(handle);
+        let maybe_direct = MaybeObjectDirectHandle::new_DirectHandle_Object(
+            DirectHandle_Object::new_String__DirectHandle_String_(direct),
+        );
+        let maybe_handle = MaybeObjectHandle::new_Handle_Object(Handle_Object::new_String_(handle));
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::Compare_59ad(
+                &raw mut gtest_ar,
+                c"*maybe_direct".as_ptr(),
+                c"*maybe_handle".as_ptr(),
+                &maybe_direct.op_deref(),
+                &maybe_handle.op_deref(),
+            );
+            let _gtest_ar = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_3.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        69,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+            }
+        }
+    }
+}
+
+pub static DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_test_info_() {
+    *DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_e4ae);
+        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateMaybeDirectObjectHandle".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    60,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                60,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                60,
+            ),
+            unique_ptr_e4ae::release({
+                *t_4.p() = make_unique_3039();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesTest_CreateMaybeDirectObjectHandle_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_IsIdenticalTo_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_IsIdenticalTo_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesTest_IsIdenticalTo_Test),
+    pub delete: unsafe fn(*mut DirectHandlesTest_IsIdenticalTo_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesTest_IsIdenticalTo_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesTest_IsIdenticalTo_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesTest_IsIdenticalTo_Test),
+    pub Setup: unsafe fn(*mut DirectHandlesTest_IsIdenticalTo_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesTest_IsIdenticalTo_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesTest_IsIdenticalTo_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesTest_IsIdenticalTo_Test_vtable {
+        destroy: DirectHandlesTest_IsIdenticalTo_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesTest_IsIdenticalTo_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesTest_IsIdenticalTo_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesTest_IsIdenticalTo_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesTest_IsIdenticalTo_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let d1 = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
+            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
+                as *mut FactoryBase_Factory,
+            c"foo".as_ptr(),
+            allocation_type::kYoung,
+        ));
+        let d2 = d1;
+        let d3 = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
+            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
+                as *mut FactoryBase_Factory,
+            c"bar".as_ptr(),
+            allocation_type::kYoung,
+        ));
+        let d4 = DirectHandle_String_::new();
+        let d5 = DirectHandle_String_::new();
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d1.is_identical_to_String_(d2)),
+                expected_result: true,
+            };
+            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_3.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        82,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_4.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d1.is_identical_to(d2)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_4.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d2.is_identical_to_String_(d1)),
+                expected_result: true,
+            };
+            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_5, Message);
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_7, AssertHelper);
+                    Message::ctor(t_5.p());
+                    let a_6 = t_5.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_7.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        83,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_8.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d2.is_identical_to(d1)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_8.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_7.live(), a_6);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d1.is_identical_to_String_(d3)),
+                expected_result: false,
+            };
+            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_9, Message);
+                    rt::temp!(t_12, string);
+                    rt::temp!(t_11, AssertHelper);
+                    Message::ctor(t_9.p());
+                    let a_10 = t_9.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_11.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        84,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_12.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d1.is_identical_to(d3)".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_12.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_11.live(), a_10);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d1.is_identical_to_String_(d4)),
+                expected_result: false,
+            };
+            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_13, Message);
+                    rt::temp!(t_16, string);
+                    rt::temp!(t_15, AssertHelper);
+                    Message::ctor(t_13.p());
+                    let a_14 = t_13.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_15.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        85,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_16.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d1.is_identical_to(d4)".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_16.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_15.live(), a_14);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d4.is_identical_to_String_(d1)),
+                expected_result: false,
+            };
+            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_17, Message);
+                    rt::temp!(t_20, string);
+                    rt::temp!(t_19, AssertHelper);
+                    Message::ctor(t_17.p());
+                    let a_18 = t_17.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_19.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        86,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_20.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d4.is_identical_to(d1)".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_20.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_19.live(), a_18);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d4.is_identical_to_String_(d5)),
+                expected_result: true,
+            };
+            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_21, Message);
+                    rt::temp!(t_24, string);
+                    rt::temp!(t_23, AssertHelper);
+                    Message::ctor(t_21.p());
+                    let a_22 = t_21.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_23.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        87,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_24.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d4.is_identical_to(d5)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_24.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_23.live(), a_22);
+                }
+            }
+        }
+    }
+}
+
+pub static DirectHandlesTest_IsIdenticalTo_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesTest_IsIdenticalTo_Test_test_info_() {
+    *DirectHandlesTest_IsIdenticalTo_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_a36c);
+        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"IsIdenticalTo".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    72,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                72,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                72,
+            ),
+            unique_ptr_a36c::release({
+                *t_4.p() = make_unique_9831();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesTest_IsIdenticalTo_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test),
+    pub delete: unsafe fn(*mut DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test),
+    pub Setup: unsafe fn(
+        *mut DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_vtable {
+        destroy: DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let foo = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
+            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
+                as *mut FactoryBase_Factory,
+            c"foo".as_ptr(),
+            allocation_type::kYoung,
+        ));
+        let bar = DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
+            Isolate::factory(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate))
+                as *mut FactoryBase_Factory,
+            c"bar".as_ptr(),
+            allocation_type::kYoung,
+        ));
+        let d1 = MaybeObjectDirectHandle::new_DirectHandle_Object(
+            DirectHandle_Object::new_String__DirectHandle_String_(foo),
+        );
+        let d2 = MaybeObjectDirectHandle::new_DirectHandle_Object(
+            DirectHandle_Object::new_String__DirectHandle_String_(foo),
+        );
+        let d3 = MaybeObjectDirectHandle::new_DirectHandle_Object(
+            DirectHandle_Object::new_String__DirectHandle_String_(bar),
+        );
+        let d4 = MaybeObjectDirectHandle::new();
+        let d5 = MaybeObjectDirectHandle::new();
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d1.is_identical_to(&raw const d2)),
+                expected_result: true,
+            };
+            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_1, Message);
+                    rt::temp!(t_4, string);
+                    rt::temp!(t_3, AssertHelper);
+                    Message::ctor(t_1.p());
+                    let a_2 = t_1.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_3.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        102,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_4.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d1.is_identical_to(d2)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_4.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_3.live(), a_2);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d2.is_identical_to(&raw const d1)),
+                expected_result: true,
+            };
+            let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_5, Message);
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_7, AssertHelper);
+                    Message::ctor(t_5.p());
+                    let a_6 = t_5.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_7.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        103,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_8.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d2.is_identical_to(d1)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_8.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_7.live(), a_6);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d1.is_identical_to(&raw const d3)),
+                expected_result: false,
+            };
+            let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_9, Message);
+                    rt::temp!(t_12, string);
+                    rt::temp!(t_11, AssertHelper);
+                    Message::ctor(t_9.p());
+                    let a_10 = t_9.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_11.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        104,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_12.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d1.is_identical_to(d3)".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_12.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_11.live(), a_10);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d1.is_identical_to(&raw const d4)),
+                expected_result: false,
+            };
+            let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_13, Message);
+                    rt::temp!(t_16, string);
+                    rt::temp!(t_15, AssertHelper);
+                    Message::ctor(t_13.p());
+                    let a_14 = t_13.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_15.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        105,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_16.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d1.is_identical_to(d4)".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_16.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_15.live(), a_14);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d4.is_identical_to(&raw const d1)),
+                expected_result: false,
+            };
+            let _gtest_are__5 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_17, Message);
+                    rt::temp!(t_20, string);
+                    rt::temp!(t_19, AssertHelper);
+                    Message::ctor(t_17.p());
+                    let a_18 = t_17.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_19.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        106,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_20.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d4.is_identical_to(d1)".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_20.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_19.live(), a_18);
+                }
+            }
+        }
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(d4.is_identical_to(&raw const d5)),
+                expected_result: true,
+            };
+            let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_21, Message);
+                    rt::temp!(t_24, string);
+                    rt::temp!(t_23, AssertHelper);
+                    Message::ctor(t_21.p());
+                    let a_22 = t_21.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_23.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        107,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_24.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"d4.is_identical_to(d5)".as_ptr(),
+                                c"false".as_ptr(),
+                                c"true".as_ptr(),
+                            );
+                            t_24.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_23.live(), a_22);
+                }
+            }
+        }
+    }
+}
+
+pub static DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_test_info_() {
+    *DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_1d63);
+        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"MaybeObjectDirectHandleIsIdenticalTo".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    90,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                90,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                90,
+            ),
+            unique_ptr_1d63::release({
+                *t_4.p() = __Cr_make_unique_72f8_712_f72f8();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+pub unsafe fn TestContainerOfDirectHandles_c98f(
+    isolate: *mut Isolate,
+    container: *mut DirectHandleSmallVector_String__10,
+    capacity: i32,
+) {
+    let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
+    let context = Context::New(
+        v8_isolate,
+        std::ptr::null_mut::<ExtensionConfiguration>(),
+        MaybeLocal_ObjectTemplate::new(),
+        MaybeLocal_Value::new(),
+        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        std::ptr::null_mut::<MicrotaskQueue>(),
+        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+    );
+    let mut scope = rt::room!(Context_Scope);
+    Context_Scope::ctor(&raw mut scope, context);
+    let _scope = rt::guard(&raw mut scope);
+    for i in 0..capacity {
+        rt::large!(os, ostringstream);
+        ostringstream::ctor(os);
+        let _os = rt::guard(os);
+        ostream::op_shl_i32(os as *mut ostream, i);
+        {
+            rt::temp!(t_1, string);
+            DirectHandleSmallVector_String__10::push_back(
+                container,
+                DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string::c_str({
+                        ostringstream::str__const(t_1.p(), os);
+                        t_1.live()
+                    }),
+                    allocation_type::kYoung,
+                )),
+            );
+        }
+    }
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::Compare_usize_usize(
+            &raw mut gtest_ar,
+            c"static_cast<size_t>(capacity)".as_ptr(),
+            c"container.size()".as_ptr(),
+            &(capacity as usize),
+            &DirectHandleSmallVector_String__10::size(container),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t_2, Message);
+                rt::temp!(t_4, AssertHelper);
+                Message::ctor(t_2.p());
+                let a_3 = t_2.live() as *const Message;
+                AssertHelper::ctor(
+                    t_4.p(),
+                    TestPartResult::kNonFatalFailure,
+                    c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                    327,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::op_assign(t_4.live(), a_3);
+            }
+        }
+    }
+    let mut begin_1 = DirectHandleSmallVector_String__10::begin(container);
+    let end_1 = DirectHandleSmallVector_String__10::end(container);
+    while !begin_1.op_eq_8c88(&raw const end_1) {
+        let string = *begin_1.op_deref();
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(string.is_null()),
+                expected_result: false,
+            };
+            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_5, Message);
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_7, AssertHelper);
+                    Message::ctor(t_5.p());
+                    let a_6 = t_5.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_7.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        330,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_8.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"string.is_null()".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_8.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_7.live(), a_6);
+                }
+            }
+        }
+        WrappedIterator_1dcb::op_inc(&raw mut begin_1);
+    }
+    let mut i: i32 = 0;
+    while i < capacity {
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            CmpHelperGT_u32_u32(
+                &raw mut gtest_ar,
+                c"container[i]->length()".as_ptr(),
+                c"0u".as_ptr(),
+                &crate::src::objects::string::String_::length(
+                    (*DirectHandleSmallVector_String__10::op_index(container, i as usize))
+                        .op_arrow()
+                        .op_arrow()
+                        .op_arrow(),
+                ),
+                &0,
+            );
+            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_9, Message);
+                    rt::temp!(t_11, AssertHelper);
+                    Message::ctor(t_9.p());
+                    let a_10 = t_9.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_11.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        333,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_11.live(), a_10);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            CmpHelperGT_u32_u32(
+                &raw mut gtest_ar,
+                c"(*container[i])->length()".as_ptr(),
+                c"0u".as_ptr(),
+                &crate::src::objects::string::String_::length(
+                    (*DirectHandleSmallVector_String__10::op_index(container, i as usize)).op_deref().op_arrow(),
+                ),
+                &0,
+            );
+            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_12, Message);
+                    rt::temp!(t_14, AssertHelper);
+                    Message::ctor(t_12.p());
+                    let a_13 = t_12.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_14.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        334,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_14.live(), a_13);
+                }
+            }
+        }
+        let string =
+            Utils::ToLocal_DirectHandle_String_(*DirectHandleSmallVector_String__10::op_index(container, i as usize));
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::Compare_i32_f64(
+                &raw mut gtest_ar,
+                c"i".as_ptr(),
+                c"string->ToNumber(context).ToLocalChecked()->Value()".as_ptr(),
+                &raw const i,
+                &Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(&mut Value::ToNumber(
+                    Local_String_::op_arrow(&raw const string) as *const Value,
+                    context,
+                )))),
+            );
+            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_15, Message);
+                    rt::temp!(t_17, AssertHelper);
+                    Message::ctor(t_15.p());
+                    let a_16 = t_15.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_17.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        336,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_17.live(), a_16);
+                }
+            }
+        }
+        i = i.wrapping_add(1);
+    }
+}
+
+pub unsafe fn TestContainerOfDirectHandles_DirectHandleVector_String_(
+    isolate: *mut Isolate,
+    container: *mut DirectHandleVector_String_,
+    capacity: i32,
+) {
+    let v8_isolate = isolate as *mut crate::include::v8_isolate::Isolate;
+    let context = Context::New(
+        v8_isolate,
+        std::ptr::null_mut::<ExtensionConfiguration>(),
+        MaybeLocal_ObjectTemplate::new(),
+        MaybeLocal_Value::new(),
+        DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        std::ptr::null_mut::<MicrotaskQueue>(),
+        DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+    );
+    let mut scope = rt::room!(Context_Scope);
+    Context_Scope::ctor(&raw mut scope, context);
+    let _scope = rt::guard(&raw mut scope);
+    for i in 0..capacity {
+        rt::large!(os, ostringstream);
+        ostringstream::ctor(os);
+        let _os = rt::guard(os);
+        ostream::op_shl_i32(os as *mut ostream, i);
+        {
+            rt::temp!(t_1, string);
+            DirectHandleVector_String_::push_back(
+                container,
+                DirectHandle_String_::new_String_(FactoryBase_Factory::NewStringFromAsciiChecked(
+                    Isolate::factory(isolate) as *mut FactoryBase_Factory,
+                    string::c_str({
+                        ostringstream::str__const(t_1.p(), os);
+                        t_1.live()
+                    }),
+                    allocation_type::kYoung,
+                )),
+            );
+        }
+    }
+    {
+        let mut gtest_ar = rt::room!(AssertionResult);
+        EqHelper::Compare_usize_usize(
+            &raw mut gtest_ar,
+            c"static_cast<size_t>(capacity)".as_ptr(),
+            c"container.size()".as_ptr(),
+            &(capacity as usize),
+            &DirectHandleVector_String_::size(container),
+        );
+        let _gtest_ar = rt::guard(&raw mut gtest_ar);
+        if !AssertionResult::to_bool(&raw const gtest_ar) {
+            {
+                rt::temp!(t_2, Message);
+                rt::temp!(t_4, AssertHelper);
+                Message::ctor(t_2.p());
+                let a_3 = t_2.live() as *const Message;
+                AssertHelper::ctor(
+                    t_4.p(),
+                    TestPartResult::kNonFatalFailure,
+                    c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                    327,
+                    AssertionResult::failure_message(&raw const gtest_ar),
+                );
+                AssertHelper::op_assign(t_4.live(), a_3);
+            }
+        }
+    }
+    let mut begin_1 = DirectHandleVector_String_::begin(container);
+    let end_1 = DirectHandleVector_String_::end(container);
+    while !WrappedIterator_8bc9::op_eq_4fc2(&raw const begin_1, &raw const end_1) {
+        let string = *begin_1.op_deref();
+        {
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(string.is_null()),
+                expected_result: false,
+            };
+            let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                {
+                    rt::temp!(t_5, Message);
+                    rt::temp!(t_8, string);
+                    rt::temp!(t_7, AssertHelper);
+                    Message::ctor(t_5.p());
+                    let a_6 = t_5.live() as *const Message;
+                    AssertHelper::ctor_string_view(
+                        t_7.p(),
+                        TestPartResult::kNonFatalFailure,
+                        string_view {
+                            __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            __size_: 52,
+                        },
+                        330,
+                        string::to_string_view({
+                            GetBoolAssertionFailureMessage(
+                                t_8.p(),
+                                &raw const gtest_are_.assertion_result,
+                                c"string.is_null()".as_ptr(),
+                                c"true".as_ptr(),
+                                c"false".as_ptr(),
+                            );
+                            t_8.live()
+                        }),
+                    );
+                    AssertHelper::op_assign(t_7.live(), a_6);
+                }
+            }
+        }
+        WrappedIterator_8bc9::op_inc(&raw mut begin_1);
+    }
+    let mut i: i32 = 0;
+    while i < capacity {
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            CmpHelperGT_u32_u32(
+                &raw mut gtest_ar,
+                c"container[i]->length()".as_ptr(),
+                c"0u".as_ptr(),
+                &crate::src::objects::string::String_::length(
+                    (*DirectHandleVector_String_::op_index(container, i as usize)).op_arrow().op_arrow().op_arrow(),
+                ),
+                &0,
+            );
+            let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_9, Message);
+                    rt::temp!(t_11, AssertHelper);
+                    Message::ctor(t_9.p());
+                    let a_10 = t_9.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_11.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        333,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_11.live(), a_10);
+                }
+            }
+        }
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            CmpHelperGT_u32_u32(
+                &raw mut gtest_ar,
+                c"(*container[i])->length()".as_ptr(),
+                c"0u".as_ptr(),
+                &crate::src::objects::string::String_::length(
+                    (*DirectHandleVector_String_::op_index(container, i as usize)).op_deref().op_arrow(),
+                ),
+                &0,
+            );
+            let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_12, Message);
+                    rt::temp!(t_14, AssertHelper);
+                    Message::ctor(t_12.p());
+                    let a_13 = t_12.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_14.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        334,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_14.live(), a_13);
+                }
+            }
+        }
+        let string = Utils::ToLocal_DirectHandle_String_(*DirectHandleVector_String_::op_index(container, i as usize));
+        {
+            let mut gtest_ar = rt::room!(AssertionResult);
+            EqHelper::Compare_i32_f64(
+                &raw mut gtest_ar,
+                c"i".as_ptr(),
+                c"string->ToNumber(context).ToLocalChecked()->Value()".as_ptr(),
+                &raw const i,
+                &Number::Value(Local_Number::op_arrow(&MaybeLocal_Number::ToLocalChecked(&mut Value::ToNumber(
+                    Local_String_::op_arrow(&raw const string) as *const Value,
+                    context,
+                )))),
+            );
+            let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
+            if !AssertionResult::to_bool(&raw const gtest_ar) {
+                {
+                    rt::temp!(t_15, Message);
+                    rt::temp!(t_17, AssertHelper);
+                    Message::ctor(t_15.p());
+                    let a_16 = t_15.live() as *const Message;
+                    AssertHelper::ctor(
+                        t_17.p(),
+                        TestPartResult::kNonFatalFailure,
+                        c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                        336,
+                        AssertionResult::failure_message(&raw const gtest_ar),
+                    );
+                    AssertHelper::op_assign(t_17.live(), a_16);
+                }
+            }
+        }
+        i = i.wrapping_add(1);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContainerBackgroundThread_8e12 {
+    pub base: ParkingThread,
+    pub isolate_: *mut Isolate,
+    pub capacity_: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContainerBackgroundThread_8e12_vtable {
+    pub destroy: unsafe fn(*mut ContainerBackgroundThread_8e12),
+    pub delete: unsafe fn(*mut ContainerBackgroundThread_8e12),
+    pub Run: unsafe fn(*mut ContainerBackgroundThread_8e12),
+    pub NotifyStartedAndDispatch: unsafe fn(*mut ContainerBackgroundThread_8e12),
+    pub Dispatch: unsafe fn(*mut ContainerBackgroundThread_8e12),
+}
+
+pub static ContainerBackgroundThread_8e12_VTABLE: rt::Const<(rt::VTable<ContainerBackgroundThread_8e12_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: ContainerBackgroundThread_8e12_vtable {
+            destroy: ContainerBackgroundThread_8e12::dtor,
+            delete: |p0| unsafe {
+                ContainerBackgroundThread_8e12::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            Run: ContainerBackgroundThread_8e12::Run,
+            NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
+            Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) },
+        },
+    },));
+
+impl ContainerBackgroundThread_8e12 {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { ParkingThread::dtor(this as *mut ParkingThread); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContainerBackgroundThread_DirectHandleVector_HeapNumber {
+    pub base: ParkingThread,
+    pub isolate_: *mut Isolate,
+    pub capacity_: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ContainerBackgroundThread_DirectHandleVector_HeapNumber_vtable {
+    pub destroy: unsafe fn(*mut ContainerBackgroundThread_DirectHandleVector_HeapNumber),
+    pub delete: unsafe fn(*mut ContainerBackgroundThread_DirectHandleVector_HeapNumber),
+    pub Run: unsafe fn(*mut ContainerBackgroundThread_DirectHandleVector_HeapNumber),
+    pub NotifyStartedAndDispatch: unsafe fn(*mut ContainerBackgroundThread_DirectHandleVector_HeapNumber),
+    pub Dispatch: unsafe fn(*mut ContainerBackgroundThread_DirectHandleVector_HeapNumber),
+}
+
+pub static ContainerBackgroundThread_DirectHandleVector_HeapNumber_VTABLE: rt::Const<(
+    rt::VTable<ContainerBackgroundThread_DirectHandleVector_HeapNumber_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ContainerBackgroundThread_DirectHandleVector_HeapNumber_vtable {
+        destroy: ContainerBackgroundThread_DirectHandleVector_HeapNumber::dtor,
+        delete: |p0| unsafe {
+            ContainerBackgroundThread_DirectHandleVector_HeapNumber::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        Run: ContainerBackgroundThread_DirectHandleVector_HeapNumber::Run,
+        NotifyStartedAndDispatch: |p0| unsafe { Thread::NotifyStartedAndDispatch(p0 as *mut Thread) },
+        Dispatch: |p0| unsafe { SandboxableThread::Dispatch(p0 as *mut SandboxableThread) },
+    },
+},));
+
+impl ContainerBackgroundThread_DirectHandleVector_HeapNumber {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { ParkingThread::dtor(this as *mut ParkingThread); }
+}
+
+impl ContainerBackgroundThread_8e12 {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
+        ParkingThread::ctor(
+            this as *mut ParkingThread,
+            &Thread_Options::new_i8_ptr_i32(c"ContainerBackgroundThread".as_ptr(), 0),
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const ContainerBackgroundThread_8e12_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate_ = isolate;
+        (*this).capacity_ = capacity;
+    }
+}
+
+impl ContainerBackgroundThread_DirectHandleVector_HeapNumber {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, capacity: i32) {
+        ParkingThread::ctor(
+            this as *mut ParkingThread,
+            &Thread_Options::new_i8_ptr_i32(c"ContainerBackgroundThread".as_ptr(), 0),
+        );
+        *(this as *mut *const rt::Table) =
+            &raw const ContainerBackgroundThread_DirectHandleVector_HeapNumber_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate_ = isolate;
+        (*this).capacity_ = capacity;
+    }
+}
+
+impl ContainerBackgroundThread_8e12 {
+    #[inline]
+    pub unsafe fn Run(this: *mut Self) {
+        {
+            rt::large!(isolate, LocalIsolate);
+            LocalIsolate::ctor(
+                isolate,
+                (*this).isolate_,
+                thread_kind::kBackground,
+                Stack::GetCurrentFrameAddress(rt::zeroed!(Stack_PreventNonDefaultParameters), rt::frame_address()),
+            );
+            let _isolate = rt::guard(isolate);
+            let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(isolate));
+            let mut handle_scope = rt::room!(LocalHandleScope);
+            LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, isolate);
+            let _handle_scope = rt::guard(&raw mut handle_scope);
+            rt::large!(container, DirectHandleSmallVector_HeapNumber_10);
+            DirectHandleSmallVector_HeapNumber_10::ctor_LocalIsolate(container, isolate);
+            let _container = rt::guard(container);
+            let mut i: i32 = 0;
+            while i < (*this).capacity_ {
+                DirectHandleSmallVector_HeapNumber_10::push_back(
+                    container,
+                    DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_LocalFactory::NewHeapNumber_1(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+                        i as f64,
+                    )),
+                );
+                i = i.wrapping_add(1);
+            }
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::Compare_usize_usize(
+                    &raw mut gtest_ar,
+                    c"static_cast<size_t>(capacity_)".as_ptr(),
+                    c"container.size()".as_ptr(),
+                    &((*this).capacity_ as usize),
+                    &DirectHandleSmallVector_HeapNumber_10::size(container),
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_1, Message);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::ctor(t_1.p());
+                        let a_2 = t_1.live() as *const Message;
+                        AssertHelper::ctor(
+                            t_3.p(),
+                            TestPartResult::kNonFatalFailure,
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            366,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::op_assign(t_3.live(), a_2);
+                    }
+                }
+            }
+            let mut begin_1 = DirectHandleSmallVector_HeapNumber_10::begin(container);
+            let end_1 = DirectHandleSmallVector_HeapNumber_10::end(container);
+            while !begin_1.op_eq_b44e(&raw const end_1) {
+                let number: *const DirectHandle_HeapNumber = begin_1.op_deref();
+                {
+                    let mut gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::new_bool_0((*number).is_null()),
+                        expected_result: false,
+                    };
+                    let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                        {
+                            rt::temp!(t_4, Message);
+                            rt::temp!(t_7, string);
+                            rt::temp!(t_6, AssertHelper);
+                            Message::ctor(t_4.p());
+                            let a_5 = t_4.live() as *const Message;
+                            AssertHelper::ctor_string_view(
+                                t_6.p(),
+                                TestPartResult::kNonFatalFailure,
+                                string_view {
+                                    __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                                    __size_: 52,
+                                },
+                                369,
+                                string::to_string_view({
+                                    GetBoolAssertionFailureMessage(
+                                        t_7.p(),
+                                        &raw const gtest_are_.assertion_result,
+                                        c"number.is_null()".as_ptr(),
+                                        c"true".as_ptr(),
+                                        c"false".as_ptr(),
+                                    );
+                                    t_7.live()
+                                }),
+                            );
+                            AssertHelper::op_assign(t_6.live(), a_5);
+                        }
+                    }
+                }
+                WrappedIterator_4d69::op_inc(&raw mut begin_1);
+            }
+            let mut i: i32 = 0;
+            while i < (*this).capacity_ {
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    EqHelper::Compare_i32_f64(
+                        &raw mut gtest_ar,
+                        c"i".as_ptr(),
+                        c"container[i]->value()".as_ptr(),
+                        &raw const i,
+                        &HeapNumber::value(
+                            (*DirectHandleSmallVector_HeapNumber_10::op_index(container, i as usize))
+                                .op_arrow()
+                                .op_arrow()
+                                .op_arrow(),
+                        ),
+                    );
+                    let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                    if !AssertionResult::to_bool(&raw const gtest_ar) {
+                        {
+                            rt::temp!(t_8, Message);
+                            rt::temp!(t_10, AssertHelper);
+                            Message::ctor(t_8.p());
+                            let a_9 = t_8.live() as *const Message;
+                            AssertHelper::ctor(
+                                t_10.p(),
+                                TestPartResult::kNonFatalFailure,
+                                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                                372,
+                                AssertionResult::failure_message(&raw const gtest_ar),
+                            );
+                            AssertHelper::op_assign(t_10.live(), a_9);
+                        }
+                    }
+                }
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    EqHelper::Compare_i32_f64(
+                        &raw mut gtest_ar,
+                        c"i".as_ptr(),
+                        c"(*container[i])->value()".as_ptr(),
+                        &raw const i,
+                        &HeapNumber::value(
+                            (*DirectHandleSmallVector_HeapNumber_10::op_index(container, i as usize))
+                                .op_deref()
+                                .op_arrow(),
+                        ),
+                    );
+                    let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                    if !AssertionResult::to_bool(&raw const gtest_ar) {
+                        {
+                            rt::temp!(t_11, Message);
+                            rt::temp!(t_13, AssertHelper);
+                            Message::ctor(t_11.p());
+                            let a_12 = t_11.live() as *const Message;
+                            AssertHelper::ctor(
+                                t_13.p(),
+                                TestPartResult::kNonFatalFailure,
+                                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                                373,
+                                AssertionResult::failure_message(&raw const gtest_ar),
+                            );
+                            AssertHelper::op_assign(t_13.live(), a_12);
+                        }
+                    }
+                }
+                i = i.wrapping_add(1);
+            }
+        }
+    }
+}
+
+impl ContainerBackgroundThread_DirectHandleVector_HeapNumber {
+    #[inline]
+    pub unsafe fn Run(this: *mut Self) {
+        {
+            rt::large!(isolate, LocalIsolate);
+            LocalIsolate::ctor(
+                isolate,
+                (*this).isolate_,
+                thread_kind::kBackground,
+                Stack::GetCurrentFrameAddress(rt::zeroed!(Stack_PreventNonDefaultParameters), rt::frame_address()),
+            );
+            let _isolate = rt::guard(isolate);
+            let _unparked_scope = rt::scoped(UnparkedScope::new_LocalIsolate_ptr(isolate));
+            let mut handle_scope = rt::room!(LocalHandleScope);
+            LocalHandleScope::ctor_LocalIsolate_ptr(&raw mut handle_scope, isolate);
+            let _handle_scope = rt::guard(&raw mut handle_scope);
+            let mut container = DirectHandleVector_HeapNumber::new_LocalIsolate(isolate);
+            let _container = rt::guard(&raw mut container);
+            let mut i: i32 = 0;
+            while i < (*this).capacity_ {
+                DirectHandleVector_HeapNumber::push_back(
+                    &raw mut container,
+                    DirectHandle_HeapNumber::new_HeapNumber(FactoryBase_LocalFactory::NewHeapNumber_1(
+                        LocalIsolate::factory(isolate) as *mut FactoryBase_LocalFactory,
+                        i as f64,
+                    )),
+                );
+                i = i.wrapping_add(1);
+            }
+            {
+                let mut gtest_ar = rt::room!(AssertionResult);
+                EqHelper::Compare_usize_usize(
+                    &raw mut gtest_ar,
+                    c"static_cast<size_t>(capacity_)".as_ptr(),
+                    c"container.size()".as_ptr(),
+                    &((*this).capacity_ as usize),
+                    &DirectHandleVector_HeapNumber::size(&raw const container),
+                );
+                let _gtest_ar = rt::guard(&raw mut gtest_ar);
+                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                    {
+                        rt::temp!(t_1, Message);
+                        rt::temp!(t_3, AssertHelper);
+                        Message::ctor(t_1.p());
+                        let a_2 = t_1.live() as *const Message;
+                        AssertHelper::ctor(
+                            t_3.p(),
+                            TestPartResult::kNonFatalFailure,
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            366,
+                            AssertionResult::failure_message(&raw const gtest_ar),
+                        );
+                        AssertHelper::op_assign(t_3.live(), a_2);
+                    }
+                }
+            }
+            let mut begin_1 = DirectHandleVector_HeapNumber::begin(&raw mut container);
+            let end_1 = DirectHandleVector_HeapNumber::end(&raw mut container);
+            while !WrappedIterator_7896::op_eq_c30e(&raw const begin_1, &raw const end_1) {
+                let number: *const DirectHandle_HeapNumber = begin_1.op_deref();
+                {
+                    let mut gtest_are_ = AssertionResultExpectation {
+                        assertion_result: AssertionResult::new_bool_0((*number).is_null()),
+                        expected_result: false,
+                    };
+                    let _gtest_are_ = rt::guard(&raw mut gtest_are_);
+                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
+                        {
+                            rt::temp!(t_4, Message);
+                            rt::temp!(t_7, string);
+                            rt::temp!(t_6, AssertHelper);
+                            Message::ctor(t_4.p());
+                            let a_5 = t_4.live() as *const Message;
+                            AssertHelper::ctor_string_view(
+                                t_6.p(),
+                                TestPartResult::kNonFatalFailure,
+                                string_view {
+                                    __data_: c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                                    __size_: 52,
+                                },
+                                369,
+                                string::to_string_view({
+                                    GetBoolAssertionFailureMessage(
+                                        t_7.p(),
+                                        &raw const gtest_are_.assertion_result,
+                                        c"number.is_null()".as_ptr(),
+                                        c"true".as_ptr(),
+                                        c"false".as_ptr(),
+                                    );
+                                    t_7.live()
+                                }),
+                            );
+                            AssertHelper::op_assign(t_6.live(), a_5);
+                        }
+                    }
+                }
+                WrappedIterator_7896::op_inc(&raw mut begin_1);
+            }
+            let mut i: i32 = 0;
+            while i < (*this).capacity_ {
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    EqHelper::Compare_i32_f64(
+                        &raw mut gtest_ar,
+                        c"i".as_ptr(),
+                        c"container[i]->value()".as_ptr(),
+                        &raw const i,
+                        &HeapNumber::value(
+                            (*DirectHandleVector_HeapNumber::op_index(&raw mut container, i as usize))
+                                .op_arrow()
+                                .op_arrow()
+                                .op_arrow(),
+                        ),
+                    );
+                    let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
+                    if !AssertionResult::to_bool(&raw const gtest_ar) {
+                        {
+                            rt::temp!(t_8, Message);
+                            rt::temp!(t_10, AssertHelper);
+                            Message::ctor(t_8.p());
+                            let a_9 = t_8.live() as *const Message;
+                            AssertHelper::ctor(
+                                t_10.p(),
+                                TestPartResult::kNonFatalFailure,
+                                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                                372,
+                                AssertionResult::failure_message(&raw const gtest_ar),
+                            );
+                            AssertHelper::op_assign(t_10.live(), a_9);
+                        }
+                    }
+                }
+                {
+                    let mut gtest_ar = rt::room!(AssertionResult);
+                    EqHelper::Compare_i32_f64(
+                        &raw mut gtest_ar,
+                        c"i".as_ptr(),
+                        c"(*container[i])->value()".as_ptr(),
+                        &raw const i,
+                        &HeapNumber::value(
+                            (*DirectHandleVector_HeapNumber::op_index(&raw mut container, i as usize))
+                                .op_deref()
+                                .op_arrow(),
+                        ),
+                    );
+                    let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
+                    if !AssertionResult::to_bool(&raw const gtest_ar) {
+                        {
+                            rt::temp!(t_11, Message);
+                            rt::temp!(t_13, AssertHelper);
+                            Message::ctor(t_11.p());
+                            let a_12 = t_11.live() as *const Message;
+                            AssertHelper::ctor(
+                                t_13.p(),
+                                TestPartResult::kNonFatalFailure,
+                                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                                373,
+                                AssertionResult::failure_message(&raw const gtest_ar),
+                            );
+                            AssertHelper::op_assign(t_13.live(), a_12);
+                        }
+                    }
+                }
+                i = i.wrapping_add(1);
+            }
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_Vector_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_Vector_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesContainerTest_Vector_Test),
+    pub delete: unsafe fn(*mut DirectHandlesContainerTest_Vector_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesContainerTest_Vector_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesContainerTest_Vector_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesContainerTest_Vector_Test),
+    pub Setup: unsafe fn(*mut DirectHandlesContainerTest_Vector_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesContainerTest_Vector_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesContainerTest_Vector_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesContainerTest_Vector_Test_vtable {
+        destroy: DirectHandlesContainerTest_Vector_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesContainerTest_Vector_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesContainerTest_Vector_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesContainerTest_Vector_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesContainerTest_Vector_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        {
+            let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            let mut vec = DirectHandleVector_String_::new_Isolate(v8_TestWithIsolate::i_isolate(
+                this as *const v8_TestWithIsolate,
+            ));
+            let _vec = rt::guard(&raw mut vec);
+            TestContainerOfDirectHandles_DirectHandleVector_String_(
+                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                &raw mut vec,
+                42,
+            );
+        }
+    }
+}
+
+pub static DirectHandlesContainerTest_Vector_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesContainerTest_Vector_Test_test_info_() {
+    *DirectHandlesContainerTest_Vector_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_a1e9);
+        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Vector".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    385,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                385,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                385,
+            ),
+            unique_ptr_a1e9::release({
+                *t_4.p() = make_unique_fe72();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesContainerTest_Vector_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_SmallVectorSmall_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_SmallVectorSmall_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmall_Test),
+    pub delete: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmall_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmall_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmall_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmall_Test),
+    pub Setup:
+        unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmall_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesContainerTest_SmallVectorSmall_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesContainerTest_SmallVectorSmall_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesContainerTest_SmallVectorSmall_Test_vtable {
+        destroy: DirectHandlesContainerTest_SmallVectorSmall_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesContainerTest_SmallVectorSmall_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesContainerTest_SmallVectorSmall_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesContainerTest_SmallVectorSmall_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesContainerTest_SmallVectorSmall_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        {
+            let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            rt::large!(vec, DirectHandleSmallVector_String__10);
+            DirectHandleSmallVector_String__10::ctor_Isolate(
+                vec,
+                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            );
+            let _vec = rt::guard(vec);
+            TestContainerOfDirectHandles_c98f(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), vec, 7);
+        }
+    }
+}
+
+pub static DirectHandlesContainerTest_SmallVectorSmall_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesContainerTest_SmallVectorSmall_Test_test_info_() {
+    *DirectHandlesContainerTest_SmallVectorSmall_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_ec34);
+        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SmallVectorSmall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    394,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                394,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                394,
+            ),
+            unique_ptr_ec34::release({
+                *t_4.p() = make_unique_9050();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesContainerTest_SmallVectorSmall_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_SmallVectorBig_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_SmallVectorBig_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBig_Test),
+    pub delete: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBig_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBig_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBig_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBig_Test),
+    pub Setup:
+        unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBig_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesContainerTest_SmallVectorBig_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesContainerTest_SmallVectorBig_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesContainerTest_SmallVectorBig_Test_vtable {
+        destroy: DirectHandlesContainerTest_SmallVectorBig_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesContainerTest_SmallVectorBig_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesContainerTest_SmallVectorBig_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesContainerTest_SmallVectorBig_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesContainerTest_SmallVectorBig_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        {
+            let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+            rt::large!(vec, DirectHandleSmallVector_String__10);
+            DirectHandleSmallVector_String__10::ctor_Isolate(
+                vec,
+                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            );
+            let _vec = rt::guard(vec);
+            TestContainerOfDirectHandles_c98f(
+                v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+                vec,
+                42,
+            );
+        }
+    }
+}
+
+pub static DirectHandlesContainerTest_SmallVectorBig_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesContainerTest_SmallVectorBig_Test_test_info_() {
+    *DirectHandlesContainerTest_SmallVectorBig_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_f9b7);
+        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SmallVectorBig".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    403,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                403,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                403,
+            ),
+            unique_ptr_f9b7::release({
+                *t_4.p() = make_unique_6a76();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesContainerTest_SmallVectorBig_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_VectorInBackgroundThread_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_VectorInBackgroundThread_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesContainerTest_VectorInBackgroundThread_Test),
+    pub delete: unsafe fn(*mut DirectHandlesContainerTest_VectorInBackgroundThread_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesContainerTest_VectorInBackgroundThread_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesContainerTest_VectorInBackgroundThread_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesContainerTest_VectorInBackgroundThread_Test),
+    pub Setup: unsafe fn(
+        *mut DirectHandlesContainerTest_VectorInBackgroundThread_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesContainerTest_VectorInBackgroundThread_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesContainerTest_VectorInBackgroundThread_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesContainerTest_VectorInBackgroundThread_Test_vtable {
+        destroy: DirectHandlesContainerTest_VectorInBackgroundThread_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesContainerTest_VectorInBackgroundThread_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesContainerTest_VectorInBackgroundThread_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesContainerTest_VectorInBackgroundThread_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesContainerTest_VectorInBackgroundThread_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut thread = make_unique_8696(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), 42);
+        let _thread = rt::guard(&raw mut thread);
+        rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
+        ParkingThread::ParkedJoin_LocalIsolate_ptr(
+            thread.op_arrow() as *mut ParkingThread,
+            Isolate::main_thread_local_isolate(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+        );
+    }
+}
+
+pub static DirectHandlesContainerTest_VectorInBackgroundThread_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesContainerTest_VectorInBackgroundThread_Test_test_info_() {
+    *DirectHandlesContainerTest_VectorInBackgroundThread_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_615d);
+        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"VectorInBackgroundThread".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    412,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                412,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                412,
+            ),
+            unique_ptr_615d::release({
+                *t_4.p() = make_unique_b5c1();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesContainerTest_VectorInBackgroundThread_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test),
+    pub delete: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test),
+    pub Setup: unsafe fn(
+        *mut DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_vtable {
+        destroy: DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut thread = make_unique_86f1(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), 7);
+        let _thread = rt::guard(&raw mut thread);
+        rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
+        ParkingThread::ParkedJoin_LocalIsolate_ptr(
+            thread.op_arrow() as *mut ParkingThread,
+            Isolate::main_thread_local_isolate(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+        );
+    }
+}
+
+pub static DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_test_info_() {
+    *DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_63ed);
+        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SmallVectorSmallInBackgroundThread".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    420,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                420,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                420,
+            ),
+            unique_ptr_63ed::release({
+                *t_4.p() = make_unique_c882();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test),
+    pub delete: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test),
+    pub SetUp: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test),
+    pub TearDown: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test),
+    pub TestBody: unsafe fn(*mut DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test),
+    pub Setup: unsafe fn(
+        *mut DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_vtable {
+        destroy: DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_VTABLE.0.0.slots
+                as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let mut thread = make_unique_86f1(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate), 42);
+        let _thread = rt::guard(&raw mut thread);
+        rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
+        ParkingThread::ParkedJoin_LocalIsolate_ptr(
+            thread.op_arrow() as *mut ParkingThread,
+            Isolate::main_thread_local_isolate(v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate)),
+        );
+    }
+}
+
+pub static DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_test_info_() {
+    *DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_6696_f6696);
+        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SmallVectorBigInBackgroundThread".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    428,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                428,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                428,
+            ),
+            __Cr_unique_ptr_6696_f6696::release({
+                *t_4.p() = make_unique_a26f();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandleVectorTest_UninitializedMinorGC_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandleVectorTest_UninitializedMinorGC_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandleVectorTest_UninitializedMinorGC_Test),
+    pub delete: unsafe fn(*mut DirectHandleVectorTest_UninitializedMinorGC_Test),
+    pub SetUp: unsafe fn(*mut DirectHandleVectorTest_UninitializedMinorGC_Test),
+    pub TearDown: unsafe fn(*mut DirectHandleVectorTest_UninitializedMinorGC_Test),
+    pub TestBody: unsafe fn(*mut DirectHandleVectorTest_UninitializedMinorGC_Test),
+    pub Setup:
+        unsafe fn(*mut DirectHandleVectorTest_UninitializedMinorGC_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandleVectorTest_UninitializedMinorGC_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandleVectorTest_UninitializedMinorGC_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandleVectorTest_UninitializedMinorGC_Test_vtable {
+        destroy: DirectHandleVectorTest_UninitializedMinorGC_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandleVectorTest_UninitializedMinorGC_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandleVectorTest_UninitializedMinorGC_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandleVectorTest_UninitializedMinorGC_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandleVectorTest_UninitializedMinorGC_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let mut vec = rt::room!(DirectHandleVector_String_);
+        DirectHandleVector_String_::ctor_Isolate(
+            &raw mut vec,
+            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            10,
+        );
+        let _vec = rt::guard(&raw mut vec);
+        v8_TestWithIsolate::InvokeMinorGC(
+            this as *mut v8_TestWithIsolate,
+            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        );
+    }
+}
+
+pub static DirectHandleVectorTest_UninitializedMinorGC_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandleVectorTest_UninitializedMinorGC_Test_test_info_() {
+    *DirectHandleVectorTest_UninitializedMinorGC_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_8d78);
+        string::ctor_0(t_1.p(), c"DirectHandleVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"UninitializedMinorGC".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    476,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                476,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                476,
+            ),
+            unique_ptr_8d78::release({
+                *t_4.p() = make_unique_20d7();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandleVectorTest_UninitializedMinorGC_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandleVectorTest_UninitializedMajorGC_Test {
+    pub base: v8_TestWithIsolate,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DirectHandleVectorTest_UninitializedMajorGC_Test_vtable {
+    pub destroy: unsafe fn(*mut DirectHandleVectorTest_UninitializedMajorGC_Test),
+    pub delete: unsafe fn(*mut DirectHandleVectorTest_UninitializedMajorGC_Test),
+    pub SetUp: unsafe fn(*mut DirectHandleVectorTest_UninitializedMajorGC_Test),
+    pub TearDown: unsafe fn(*mut DirectHandleVectorTest_UninitializedMajorGC_Test),
+    pub TestBody: unsafe fn(*mut DirectHandleVectorTest_UninitializedMajorGC_Test),
+    pub Setup:
+        unsafe fn(*mut DirectHandleVectorTest_UninitializedMajorGC_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DirectHandleVectorTest_UninitializedMajorGC_Test_VTABLE: rt::Const<(
+    rt::VTable<DirectHandleVectorTest_UninitializedMajorGC_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DirectHandleVectorTest_UninitializedMajorGC_Test_vtable {
+        destroy: DirectHandleVectorTest_UninitializedMajorGC_Test::dtor,
+        delete: |p0| unsafe {
+            DirectHandleVectorTest_UninitializedMajorGC_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DirectHandleVectorTest_UninitializedMajorGC_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DirectHandleVectorTest_UninitializedMajorGC_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        v8_TestWithIsolate::ctor(this as *mut v8_TestWithIsolate);
+        *(this as *mut *const rt::Table) =
+            &raw const DirectHandleVectorTest_UninitializedMajorGC_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        let _scope = rt::scoped(HandleScope::new(v8_TestWithIsolate::isolate(this as *const v8_TestWithIsolate)));
+        let mut vec = rt::room!(DirectHandleVector_String_);
+        DirectHandleVector_String_::ctor_Isolate(
+            &raw mut vec,
+            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+            10,
+        );
+        let _vec = rt::guard(&raw mut vec);
+        v8_TestWithIsolate::InvokeMajorGC(
+            this as *mut v8_TestWithIsolate,
+            v8_TestWithIsolate::i_isolate(this as *const v8_TestWithIsolate),
+        );
+    }
+}
+
+pub static DirectHandleVectorTest_UninitializedMajorGC_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DirectHandleVectorTest_UninitializedMajorGC_Test_test_info_() {
+    *DirectHandleVectorTest_UninitializedMajorGC_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_9921);
+        string::ctor_0(t_1.p(), c"DirectHandleVectorTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"UninitializedMajorGC".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    482,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetSetUpCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                482,
+            ),
+            internal_SuiteApiResolver_TestWithIsolate_cab0e::GetTearDownCaseOrSuite(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                482,
+            ),
+            unique_ptr_9921::release({
+                *t_4.p() = make_unique_c6c5();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DirectHandleVectorTest_UninitializedMajorGC_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { v8_TestWithIsolate::dtor(this as *mut v8_TestWithIsolate); }
+}

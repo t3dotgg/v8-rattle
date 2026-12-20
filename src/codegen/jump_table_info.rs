@@ -1,0 +1,111 @@
+// Copyright 2023 the V8 project authors. All rights reserved.
+// Copyright 2024 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/codegen/jump-table-info.cc, src/codegen/jump-table-info.h
+
+use crate::src::base::memory::{ReadUnalignedValue_i32, ReadUnalignedValue_u32};
+use crate::src::codegen::x64::assembler_x64::Assembler;
+use crate::src::common::globals::{kInt32Size, kUInt32Size};
+use crate::src::copies::lib::__iterator::wrap_iter::{
+    __wrap_iter_JumpTableInfoEntry_ptr, op_eq___wrap_iter_JumpTableInfoEntry_ptr_ref,
+};
+use crate::src::copies::lib::__vector::vector::vector_JumpTableInfoEntry;
+use std::mem::offset_of;
+
+impl JumpTableInfoWriter {
+    pub unsafe fn Add(this: *mut Self, mut pc_offset: u32, mut target: i32) {
+        vector_JumpTableInfoEntry::emplace_back_u32_ref_i32_ref(
+            &raw mut (*this).entries_,
+            &raw mut pc_offset,
+            &raw mut target,
+        );
+    }
+
+    pub unsafe fn entry_count(this: *const Self) -> usize {
+        vector_JumpTableInfoEntry::size(&raw const (*this).entries_)
+    }
+
+    pub unsafe fn size_in_bytes(this: *const Self) -> u32 {
+        Self::entry_count(this).wrapping_mul(JumpTableInfoEntry::kSize as usize) as u32
+    }
+
+    pub unsafe fn Emit(this: *mut Self, assm: *mut Assembler) {
+        let mut i = vector_JumpTableInfoEntry::begin(&raw mut (*this).entries_);
+        while !{
+            let a_2 = vector_JumpTableInfoEntry::end(&raw mut (*this).entries_);
+            op_eq___wrap_iter_JumpTableInfoEntry_ptr_ref(i, a_2)
+        } {
+            Assembler::dd(assm, (*i.op_arrow()).pc_offset);
+            Assembler::dd(assm, (*i.op_arrow()).target as u32);
+            __wrap_iter_JumpTableInfoEntry_ptr::op_inc(&raw mut i);
+        }
+    }
+}
+
+impl JumpTableInfoIterator {
+    pub unsafe fn ctor(this: *mut Self, start: usize, size: u32) {
+        (*this).start_ = start;
+        (*this).size_ = size;
+        (*this).cursor_ = (*this).start_;
+    }
+
+    pub unsafe fn GetPCOffset(this: *const Self) -> u32 {
+        ReadUnalignedValue_u32((*this).cursor_.wrapping_add(offset_of!(JumpTableInfoEntry, pc_offset)))
+    }
+
+    pub unsafe fn GetTarget(this: *const Self) -> i32 {
+        ReadUnalignedValue_i32((*this).cursor_.wrapping_add(offset_of!(JumpTableInfoEntry, target)))
+    }
+
+    pub unsafe fn Next(this: *mut Self) {
+        (*this).cursor_ = (*this).cursor_.wrapping_add(JumpTableInfoEntry::kSize as usize);
+    }
+
+    pub unsafe fn HasCurrent(this: *const Self) -> bool {
+        (*this).cursor_ < (*this).start_.wrapping_add((*this).size_ as usize)
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JumpTableInfoEntry {
+    pub pc_offset: u32,
+    pub target: i32,
+}
+
+impl JumpTableInfoEntry {
+    #[inline]
+    pub unsafe fn new(pc_offset: u32, target: i32) -> Self { Self { pc_offset, target } }
+
+    pub const kPCOffsetSize: i32 = kUInt32Size;
+
+    pub const kTargetSize: i32 = kInt32Size;
+
+    pub const kSize: i32 = Self::kPCOffsetSize + Self::kTargetSize;
+}
+
+// Used during codegen.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JumpTableInfoWriter {
+    pub entries_: vector_JumpTableInfoEntry,
+}
+
+impl JumpTableInfoWriter {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { entries_: vector_JumpTableInfoEntry::new() } }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { vector_JumpTableInfoEntry::dtor(&raw mut (*this).entries_); }
+}
+
+// Used during disassembly.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JumpTableInfoIterator {
+    pub start_: usize,
+    pub size_: u32,
+    pub cursor_: usize,
+}

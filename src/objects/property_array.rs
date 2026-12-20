@@ -1,0 +1,160 @@
+// Copyright 2018 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/objects/property-array-inl.h, src/objects/property-array.h
+
+use crate::src::base::bit_field::{BitField_i32_0_10, BitField_i32_10_20};
+use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag, kAcquireLoad, kReleaseStore, kTaggedSize};
+use crate::src::execution::isolate::Isolate;
+use crate::src::heap::heap::Heap;
+use crate::src::objects::compressed_slots::CompressedObjectSlot;
+use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::{Tagged_Object, Tagged_PropertyArray};
+use crate::src::objects::tagged_field::{TaggedMember_Object, TaggedMember_Smi};
+use crate::src::objects::tagged_impl::TaggedImpl_0_u32;
+use std::mem::offset_of;
+
+impl PropertyArray {
+    #[inline]
+    pub unsafe fn length_and_hash(this: *const Self) -> i32 { (*this).length_and_hash_.load().value() }
+
+    #[inline]
+    pub unsafe fn length_and_hash_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> i32 {
+        TaggedMember_Smi::Acquire_Load(&raw const (*this).length_and_hash_).value()
+    }
+
+    #[inline]
+    pub unsafe fn set_length_and_hash(this: *mut Self, value: i32) {
+        TaggedMember_Smi::store(
+            &raw mut (*this).length_and_hash_,
+            this as *mut HeapObject,
+            Smi::FromInt(value),
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn set_length_and_hash_ReleaseStoreTag(this: *mut Self, value: i32, p2: ReleaseStoreTag) {
+        TaggedMember_Smi::Release_Store(
+            &raw mut (*this).length_and_hash_,
+            this as *mut HeapObject,
+            Smi::FromInt(value),
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn get(this: *const Self, index: i32) -> Tagged_Object {
+        TaggedMember_Object::Relaxed_Load(
+            (Self::objects_const(this) as *const TaggedMember_Object).offset(index as isize),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Object) {
+        TaggedMember_Object::Relaxed_Store(
+            (Self::objects(this) as *mut TaggedMember_Object).offset(index as isize),
+            this as *mut HeapObject,
+            value,
+            UPDATE_WRITE_BARRIER,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn data_start(this: *mut Self) -> CompressedObjectSlot { Self::RawFieldOfElementAt(this, 0) }
+
+    // TODO(jgruber): Remove this method entirely; callers should access
+    // elements directly via objects()[index] when possible.
+    #[inline]
+    pub unsafe fn RawFieldOfElementAt(this: *mut Self, index: i32) -> CompressedObjectSlot {
+        CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
+            (Self::objects(this) as *mut TaggedMember_Object).offset(index as isize) as *const TaggedImpl_0_u32,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn length(this: *const Self) -> SafeHeapObjectSize {
+        let len = BitField_i32_0_10::decode(Self::length_and_hash(this) as u32);
+        SafeHeapObjectSize::base_new_u32_ref_d5f9d(len as u32)
+    }
+
+    #[inline]
+    pub unsafe fn initialize_length(this: *mut Self, len: u32) { Self::set_length_and_hash(this, len as i32); }
+
+    #[inline]
+    pub unsafe fn length_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> SafeHeapObjectSize {
+        let len = BitField_i32_0_10::decode(Self::length_and_hash_AcquireLoadTag(this, kAcquireLoad) as u32);
+        SafeHeapObjectSize::base_new_u32_ref_d5f9d(len as u32)
+    }
+
+    #[inline]
+    pub unsafe fn Hash(this: *const Self) -> i32 { BitField_i32_10_20::decode(Self::length_and_hash(this) as u32) }
+
+    #[inline]
+    pub unsafe fn SetHash(this: *mut Self, hash: i32) {
+        let mut value = Self::length_and_hash(this);
+        value = BitField_i32_10_20::update(value as u32, hash) as i32;
+        Self::set_length_and_hash_ReleaseStoreTag(this, value, kReleaseStore);
+    }
+
+    // static
+    #[inline]
+    pub unsafe fn CopyElements(
+        isolate: *mut Isolate,
+        dst: Tagged_PropertyArray,
+        dst_index: i32,
+        src: Tagged_PropertyArray,
+        src_index: i32,
+        len: i32,
+        mode: WriteBarrierMode,
+    ) {
+        if len == 0 {
+            return;
+        }
+        let dst_slot: CompressedObjectSlot = Self::data_start(dst.op_arrow()).base.op_add(dst_index as u32);
+        let src_slot: CompressedObjectSlot = Self::data_start(src.op_arrow()).base.op_add(src_index as u32);
+        Heap::CopyRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len as u32, mode);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PropertyArray {
+    pub base: HeapObject,
+    pub length_and_hash_: TaggedMember_Smi,
+    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+}
+
+impl PropertyArray {
+    pub const kNoHashSentinel: i32 = 0;
+
+    #[inline]
+    pub unsafe fn OffsetOfDataStart_PropertyArray() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
+
+    #[inline]
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+        &raw const (*this).flexible_array_member_data_
+    }
+
+    #[inline]
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+        &raw mut (*this).flexible_array_member_data_
+    }
+
+    #[inline]
+    pub unsafe fn SizeFor(length: i32) -> i32 {
+        Self::OffsetOfDataStart_PropertyArray().wrapping_add(length.wrapping_mul(kTaggedSize))
+    }
+
+    #[inline]
+    pub unsafe fn OffsetOfElementAt(index: i32) -> i32 { Self::SizeFor(index) }
+
+    #[inline]
+    pub unsafe fn OffsetInWordsToIndex(offset_in_words: i32) -> i32 {
+        offset_in_words.wrapping_sub(Self::OffsetOfDataStart_PropertyArray() / kTaggedSize)
+    }
+}

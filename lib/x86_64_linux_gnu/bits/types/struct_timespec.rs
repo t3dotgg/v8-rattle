@@ -1,0 +1,10 @@
+// From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/struct_timespec.h
+
+// POSIX.1b structure for a time value.  This is like a `struct timeval' but
+// has nanoseconds instead of microseconds.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct timespec {
+    pub tv_sec: isize,
+    pub tv_nsec: isize,
+}

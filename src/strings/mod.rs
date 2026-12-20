@@ -1,0 +1,10 @@
+pub mod char_predicates;
+pub mod owning_external_string_resource;
+pub mod string_builder;
+pub mod string_case;
+pub mod string_hasher;
+pub mod string_search;
+pub mod string_stream;
+pub mod unicode;
+pub mod unicode_decoder;
+pub mod uri;

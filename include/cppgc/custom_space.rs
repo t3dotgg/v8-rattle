@@ -1,0 +1,58 @@
+// Copyright 2020 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From include/cppgc/custom-space.h
+
+// *
+// Index identifying a custom space.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomSpaceIndex {
+    pub value: usize,
+}
+
+impl CustomSpaceIndex {
+    #[inline]
+    pub unsafe fn new(value: usize) -> Self { Self { value } }
+}
+
+// *
+// Top-level base class for custom spaces. Users must inherit from CustomSpace
+// below.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomSpaceBase_vtable {
+    pub destroy: unsafe fn(*mut CustomSpaceBase),
+    pub delete: unsafe fn(*mut CustomSpaceBase),
+    pub GetCustomSpaceIndex: unsafe fn(*const CustomSpaceBase) -> CustomSpaceIndex,
+    pub IsCompactable: unsafe fn(*const CustomSpaceBase) -> bool,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct CustomSpaceBase {
+    pub vptr: *const rt::Table,
+}
+
+pub static CustomSpaceBase_VTABLE: rt::Const<(rt::VTable<CustomSpaceBase_vtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: CustomSpaceBase_vtable {
+        destroy: CustomSpaceBase::dtor,
+        delete: |p0| unsafe {
+            CustomSpaceBase::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        GetCustomSpaceIndex: |p0| rt::pure_virtual(),
+        IsCompactable: |p0| rt::pure_virtual(),
+    },
+},));
+
+impl CustomSpaceBase {
+    #[inline]
+    pub unsafe fn new() -> Self { Self { vptr: &raw const CustomSpaceBase_VTABLE.0.0.slots as *const rt::Table } }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {}
+}

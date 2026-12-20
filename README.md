@@ -1,0 +1,72 @@
+# V8 in Rattle
+
+V8 15.9.128.73 for x64 Linux, with all of its C++ in the Rust dialect of [Rattle](https://github.com/anthropics/rattle): the parser, Ignition, Sparkplug, Maglev, TurboFan, the
+garbage collector, WebAssembly, regular expressions, Intl, the inspector, the snapshot, Torque, `d8`, V8's tests in C++ (cctest, unittests and the others), its fuzzers, samples
+and tools. The builtins are V8's own, in Torque's language (`.tq`), and are compiled by the Torque and the compilers in this tree.
+
+No C++ of V8 is here, and none is needed to build it. What is in C and C++ are libraries of others in `third_party/` (ICU, abseil, zlib and so on, as V8 uses them), and a few
+files for what Linux wants from C (`rt/native/`, `natives.c`).
+
+## Build
+
+    ./build.py                      # d8 and all programs of V8's tests, optimized, into out/release
+    ./build.py d8                   # only d8
+    ./build.py d8 --dev             # d8 in a quick build with debug assertions, into out/dev
+    ./build.py --help
+
+It needs x64 Linux with glibc's static libraries, Python 3, Rattle (`--rattle`), clang 24 with lld (`--clang`) for third-party C++ and to link, and a Rust compiler (`--rustc`)
+for third-party crates in Rust. On 16 CPUs d8 takes 2 to 3 minutes from nothing, and after a change of its source 15 s with `--dev`, a minute without. It wants 10 GB of memory with
+`--dev` and 13 GB without; `v8_unittests` needs more than twice as much.
+
+    out/release/d8 -e 'print(6 * 7)'
+
+`tools/origin.py` shows what programs were made from: it runs the build from nothing, with a list of all files that any of its processes opens, and fails if there is C++ of V8,
+or anything from outside of this tree and the compilers.
+
+## Test
+
+V8's tests, expectations and runner are as they are in V8:
+
+    tools/run-tests.py --outdir out/release                       # all suites
+    tools/run-tests.py --outdir out/release mjsunit/array-sort    # one test
+
+`test262`, `mozilla`, `wasm-js`, `wasm-spec-tests` and `benchmarks` have data that isn't in V8's repository either. `DEPS` of V8 15.9.128.73 says which versions belong into
+`test/test262/data`, `test/mozilla/data`, `test/benchmarks/data`; `tests.tar.gz` of the other two unpacks to `test/wasm-js/tests` and `test/wasm-spec-tests/tests`.
+
+## Where things are
+
+Each file of V8 is where V8 has it. `src/heap/heap.rs` has what is in `heap.h`, `heap-inl.h` and `heap.cc`, and its first lines say so. A `-` in the name of a file is a `_`, as
+Rust wants it. All files are modules of one crate, whose root is `v8.rs`. A program is this crate with other features: `build.json` lists them.
+
+| | |
+|---|---|
+| `src/`, `include/` | V8 and its API |
+| `test/` | V8's tests: in JavaScript as they are, those in C++ in Rust |
+| `src/**/*.tq` | the builtins in Torque's language |
+| `lib/` | the parts of the C++ standard library and of other libraries' headers that V8's code has inside of it (`std::vector`, `std::unordered_map`) |
+| `copies/`, `*/copies/` | instances of templates that only certain programs use |
+| `gen/` | what V8's build makes with scripts in Python: the inspector's protocol, constants for debuggers. Source now: change it by hand |
+| `imports.rs`, `natives.c` | the functions and variables of libraries that the code calls |
+| `rt/` | what C++ has and Rust doesn't: vtables, exceptions, `memcpy` over anything, atomics on plain fields, signals, threads |
+| `third_party/` | libraries of others, and `libraries.json`: which files, with which options |
+| `build.py`, `build.json` | the build, and what it has to know |
+| `tools/profile/`, `tools/layout/` | which code runs often, for the compiler, and the tool that puts the machine code into the order in which it runs |
+
+The build runs programs of this tree to make more of its source, each time: `metagen` (where each field of a heap object is), `torque` (the builtins, from `.tq` to Rust),
+`gen-regexp-special-case`, and `mksnapshot` (the builtins' machine code and the first heap). What they write is in `out/work`.
+
+## How the code reads
+
+It is V8's code, statement by statement, with V8's names. A few things are written in a way of their own:
+
+- Methods get `this: *mut T`, and pointers are pointers: V8's objects live in V8's heap, and nothing here knows their lifetime.
+- `rt::check!(ok, V8_Fatal, c"message")` is `CHECK(ok)`, `rt::dcheck!` is `DCHECK`.
+- A base class is a field `base`. A class with virtual functions has a table `NAME_VTABLE`, of a struct `NAME_vtable`.
+- An overloaded function has the types that make the difference in its name: `Min_i32`, `Min_usize`.
+- What C++ made of a template for each set of arguments is a copy for each: `Vector_u8`, `Vector_u16`.
+
+Rattle can prove that a program has no undefined behavior. It has not proved anything about this one: `build.py` links with `--unproved`, and the code is as safe as V8's C++.
+
+## License
+
+V8's: see `LICENSE`, and the first lines of each file. Libraries have their own in their folders.

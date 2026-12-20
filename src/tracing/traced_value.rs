@@ -1,0 +1,252 @@
+// Copyright 2016 the V8 project authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// From src/tracing/traced-value.cc, src/tracing/traced-value.h
+
+use crate::include::v8_platform::ConvertableToTraceFormat;
+use crate::lib::string::string;
+use crate::src::base::platform::platform::OS;
+use crate::src::base::vector::Vector_i8;
+use crate::src::copies::lib::__memory::unique_ptr::unique_ptr_TracedValue;
+use crate::src::copies::lib::array::array_i8_100;
+use crate::src::numbers::conversions::DoubleToStringView;
+use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_usize};
+
+pub unsafe fn EscapeAndAppendString(mut value: *const i8, result: *mut string) {
+    string::op_add_assign(result, b'"' as i8);
+    while *value != 0 {
+        let c = *value as u8;
+        value = value.add(1);
+        match c {
+            8 => {
+                string::op_add_assign_i8_ptr(result, c"\\b".as_ptr());
+            }
+            12 => {
+                string::op_add_assign_i8_ptr(result, c"\\f".as_ptr());
+            }
+            b'\n' => {
+                string::op_add_assign_i8_ptr(result, c"\\n".as_ptr());
+            }
+            b'\r' => {
+                string::op_add_assign_i8_ptr(result, c"\\r".as_ptr());
+            }
+            b'\t' => {
+                string::op_add_assign_i8_ptr(result, c"\\t".as_ptr());
+            }
+            b'"' => {
+                string::op_add_assign_i8_ptr(result, c"\\\"".as_ptr());
+            }
+            b'\\' => {
+                string::op_add_assign_i8_ptr(result, c"\\\\".as_ptr());
+            }
+            _ => {
+                if c < b' ' || c == 127 {
+                    rt::large!(number_buffer, [i8; 8]);
+                    OS::SNPrintF(
+                        number_buffer as *mut i8,
+                        size_of::<[i8; 8]>(),
+                        c"\\u%04X".as_ptr(),
+                        rt::va!(c as u32),
+                    );
+                    string::op_add_assign_i8_ptr(result, number_buffer as *const i8);
+                } else {
+                    string::op_add_assign(result, c as i8);
+                }
+            }
+        }
+    }
+    string::op_add_assign(result, b'"' as i8);
+}
+
+impl TracedValue {
+    // static
+    pub unsafe fn Create() -> unique_ptr_TracedValue {
+        let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
+        Self::ctor(p_1);
+        unique_ptr_TracedValue::new_default_delete_TracedValue_0(p_1)
+    }
+
+    pub unsafe fn ctor(this: *mut Self) {
+        *(this as *mut ConvertableToTraceFormat) = ConvertableToTraceFormat::new();
+        (*this).base.vptr = &raw const TracedValue_VTABLE.0.0.slots as *const rt::Table;
+        string::ctor(&raw mut (*this).data_);
+        (*this).first_item_ = true;
+    }
+
+    pub unsafe fn dtor(this: *mut Self) {
+        (*this).base.vptr = &raw const TracedValue_VTABLE.0.0.slots as *const rt::Table;
+        string::dtor(&raw mut (*this).data_);
+        ConvertableToTraceFormat::dtor(this as *mut ConvertableToTraceFormat);
+    }
+
+    pub unsafe fn SetInteger(this: *mut Self, name: *const i8, value: i32) {
+        Self::WriteName(this, name);
+        {
+            rt::temp!(t_1, string);
+            to_string_i32(t_1.p(), value);
+            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live())
+        };
+    }
+
+    pub unsafe fn SetUnsignedInteger(this: *mut Self, name: *const i8, value: usize) {
+        Self::WriteName(this, name);
+        {
+            rt::temp!(t_1, string);
+            to_string_usize(t_1.p(), value);
+            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live())
+        };
+    }
+
+    pub unsafe fn SetDouble(this: *mut Self, name: *const i8, value: f64) {
+        Self::WriteName(this, name);
+        rt::large!(buffer, array_i8_100);
+        string::op_add_assign_string_view_0(
+            &raw mut (*this).data_,
+            DoubleToStringView(value, Vector_i8::new_i8_100(buffer)),
+        );
+    }
+
+    pub unsafe fn SetBoolean(this: *mut Self, name: *const i8, value: bool) {
+        Self::WriteName(this, name);
+        string::op_add_assign_i8_ptr(&raw mut (*this).data_, if value { c"true".as_ptr() } else { c"false".as_ptr() });
+    }
+
+    pub unsafe fn SetString(this: *mut Self, name: *const i8, value: *const i8) {
+        Self::WriteName(this, name);
+        EscapeAndAppendString(value, &raw mut (*this).data_);
+    }
+
+    pub unsafe fn SetValue(this: *mut Self, name: *const i8, value: *mut Self) {
+        Self::WriteName(this, name);
+        let mut tmp = rt::room!(string);
+        string::ctor(&raw mut tmp);
+        let _tmp = rt::guard(&raw mut tmp);
+        Self::AppendAsTraceFormat(value, &raw mut tmp);
+        string::op_add_assign_string_ref(&raw mut (*this).data_, &raw const tmp);
+    }
+
+    pub unsafe fn BeginDictionary_i8_ptr(this: *mut Self, name: *const i8) {
+        Self::WriteName(this, name);
+        string::op_add_assign(&raw mut (*this).data_, b'{' as i8);
+        (*this).first_item_ = true;
+    }
+
+    pub unsafe fn BeginArray_i8_ptr(this: *mut Self, name: *const i8) {
+        Self::WriteName(this, name);
+        string::op_add_assign(&raw mut (*this).data_, b'[' as i8);
+        (*this).first_item_ = true;
+    }
+
+    pub unsafe fn AppendInteger(this: *mut Self, value: i32) {
+        Self::WriteComma(this);
+        {
+            rt::temp!(t_1, string);
+            to_string_i32(t_1.p(), value);
+            string::op_add_assign_string_ref(&raw mut (*this).data_, t_1.live())
+        };
+    }
+
+    pub unsafe fn AppendDouble(this: *mut Self, value: f64) {
+        Self::WriteComma(this);
+        rt::large!(buffer, array_i8_100);
+        string::op_add_assign_string_view_0(
+            &raw mut (*this).data_,
+            DoubleToStringView(value, Vector_i8::new_i8_100(buffer)),
+        );
+    }
+
+    pub unsafe fn AppendBoolean(this: *mut Self, value: bool) {
+        Self::WriteComma(this);
+        string::op_add_assign_i8_ptr(&raw mut (*this).data_, if value { c"true".as_ptr() } else { c"false".as_ptr() });
+    }
+
+    pub unsafe fn AppendString(this: *mut Self, value: *const i8) {
+        Self::WriteComma(this);
+        EscapeAndAppendString(value, &raw mut (*this).data_);
+    }
+
+    pub unsafe fn BeginDictionary(this: *mut Self) {
+        Self::WriteComma(this);
+        string::op_add_assign(&raw mut (*this).data_, b'{' as i8);
+        (*this).first_item_ = true;
+    }
+
+    pub unsafe fn BeginArray(this: *mut Self) {
+        Self::WriteComma(this);
+        string::op_add_assign(&raw mut (*this).data_, b'[' as i8);
+        (*this).first_item_ = true;
+    }
+
+    pub unsafe fn EndDictionary(this: *mut Self) {
+        string::op_add_assign(&raw mut (*this).data_, b'}' as i8);
+        (*this).first_item_ = false;
+    }
+
+    pub unsafe fn EndArray(this: *mut Self) {
+        string::op_add_assign(&raw mut (*this).data_, b']' as i8);
+        (*this).first_item_ = false;
+    }
+
+    pub unsafe fn WriteComma(this: *mut Self) {
+        if (*this).first_item_ {
+            (*this).first_item_ = false;
+        } else {
+            string::op_add_assign(&raw mut (*this).data_, b',' as i8);
+        }
+    }
+
+    pub unsafe fn WriteName(this: *mut Self, name: *const i8) {
+        Self::WriteComma(this);
+        string::op_add_assign(&raw mut (*this).data_, b'"' as i8);
+        string::op_add_assign_i8_ptr(&raw mut (*this).data_, name);
+        string::op_add_assign_i8_ptr(&raw mut (*this).data_, c"\":".as_ptr());
+    }
+
+    pub unsafe fn AppendAsTraceFormat(this: *const Self, out: *mut string) {
+        string::op_add_assign(out, b'{' as i8);
+        string::op_add_assign_string_ref(out, &raw const (*this).data_);
+        string::op_add_assign(out, b'}' as i8);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TracedValue {
+    pub base: ConvertableToTraceFormat,
+    pub data_: string,
+    pub first_item_: bool,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TracedValue_vtable {
+    pub destroy: unsafe fn(*mut TracedValue),
+    pub delete: unsafe fn(*mut TracedValue),
+    pub AppendAsTraceFormat: unsafe fn(*const TracedValue, *mut string),
+}
+
+pub static TracedValue_VTABLE: rt::Const<(rt::VTable<TracedValue_vtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TracedValue_vtable {
+        destroy: TracedValue::dtor,
+        delete: |p0| unsafe {
+            TracedValue::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        AppendAsTraceFormat: TracedValue::AppendAsTraceFormat,
+    },
+},));
+
+impl TracedValue {
+    #[inline]
+    pub unsafe fn SetString_string_ref(this: *mut Self, name: *const i8, value: *const string) {
+        Self::SetString(this, name, string::c_str(value));
+    }
+
+    #[inline]
+    pub unsafe fn AppendString_string_ref(this: *mut Self, value: *const string) {
+        Self::AppendString(this, string::c_str(value));
+    }
+}

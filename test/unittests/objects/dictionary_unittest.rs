@@ -1,0 +1,1062 @@
+// Copyright 2011 the V8 project authors. All rights reserved.
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//     * Redistributions of source code must retain the above copyright
+//       notice, this list of conditions and the following disclaimer.
+//     * Redistributions in binary form must reproduce the above
+//       copyright notice, this list of conditions and the following
+//       disclaimer in the documentation and/or other materials provided
+//       with the distribution.
+//     * Neither the name of Google Inc. nor the names of its
+//       contributors may be used to endorse or promote products derived
+//       from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// From test/unittests/objects/dictionary-unittest.cc
+
+use crate::lib::__memory::allocator::allocator_i8;
+use crate::lib::string::string;
+use crate::src::base::logging::{CmpEQImpl_i32_i32, CmpLEImpl_i32_i32, V8_Fatal};
+use crate::src::common::globals::{USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, kMaxRegularHeapObjectSize};
+use crate::src::copies::base::logging::{CmpEQImpl_i32_u32, CmpEQImpl_u32_i32};
+use crate::src::execution::isolate::Isolate;
+use crate::src::handles::handles::{
+    DirectHandle_JSObject, DirectHandle_JSReceiver, DirectHandle_Object, DirectHandle_ObjectHashTable,
+    Handle_ObjectHashSet, Handle_ObjectHashTable,
+};
+use crate::src::heap::factory::Factory;
+use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
+use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::hash_table::{
+    HashTableBase, HashTable_NameDictionary_bcd9, HashTable_ObjectHashSet_ObjectHashSetShape,
+    HashTable_ObjectHashTable_132a, ObjectHashSet, ObjectHashTableBase_ObjectHashTable_cadf,
+};
+use crate::src::objects::internal_index::InternalIndex;
+use crate::src::objects::js_objects::JSReceiver;
+use crate::src::objects::object_predicates::{IsSmi, IsSmi_Tagged_Object};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::{Tagged_Object, Tagged_ObjectHashTable};
+use crate::src::roots::roots::ReadOnlyRoots;
+use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
+    __Cr_unique_ptr_051e_1051e, __Cr_unique_ptr_37eb_f37eb, make_unique_38ec, make_unique_624a, make_unique_7161,
+    make_unique_afe5, unique_ptr_23c9, unique_ptr_5012,
+};
+use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_6b82, CmpEQImpl_b0b8, CmpEQImpl_fc8e, CmpNEImpl_2325};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    GetTypeId_DictionaryTest, SuiteApiResolver_DictionaryTest,
+};
+use crate::test_::unittests::heap::heap_utils::TestWithHeapInternals;
+use crate::test_::unittests::test_utils::{TestWithHeapInternalsAndContext, WithInternalIsolateMixin_091f};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
+    Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
+};
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    CodeLocation, TestFactoryBase,
+};
+use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest {
+    pub base: TestWithHeapInternalsAndContext,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_vtable {
+    pub destroy: unsafe fn(*mut DictionaryTest),
+    pub delete: unsafe fn(*mut DictionaryTest),
+    pub SetUp: unsafe fn(*mut DictionaryTest),
+    pub TearDown: unsafe fn(*mut DictionaryTest),
+    pub TestBody: unsafe fn(*mut DictionaryTest),
+    pub Setup: unsafe fn(*mut DictionaryTest) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DictionaryTest_VTABLE: rt::Const<(rt::VTable<DictionaryTest_vtable>,)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DictionaryTest_vtable {
+        destroy: DictionaryTest::dtor,
+        delete: |p0| unsafe {
+            DictionaryTest::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DictionaryTest {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        TestWithHeapInternalsAndContext::ctor(this as *mut TestWithHeapInternalsAndContext);
+        *(this as *mut *const rt::Table) = &raw const DictionaryTest_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) {
+        TestWithHeapInternalsAndContext::dtor(this as *mut TestWithHeapInternalsAndContext);
+    }
+
+    #[inline]
+    pub unsafe fn TestHashMap_ObjectHashTable(this: *mut Self, mut table: Handle_ObjectHashTable) {
+        let factory =
+            Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
+        let a = DirectHandle_JSObject::new_JSArray(Factory::NewJSArray(
+            factory,
+            7,
+            TERMINAL_FAST_ELEMENTS_KIND,
+            allocation_type::kYoung,
+        ));
+        let b = DirectHandle_JSObject::new_JSArray(Factory::NewJSArray(
+            factory,
+            11,
+            TERMINAL_FAST_ELEMENTS_KIND,
+            allocation_type::kYoung,
+        ));
+        table = ObjectHashTableBase_ObjectHashTable_cadf::Put(
+            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            table,
+            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(b),
+        );
+        let _cmp = CmpEQImpl_i32_u32(
+            1,
+            HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base.base),
+        );
+        rt::check!(_cmp, V8_Fatal, c"1 == table->NumberOfElements()");
+        let _cmp = CmpEQImpl_fc8e(
+            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+            ),
+            b.op_deref(),
+        );
+        rt::check!(_cmp, V8_Fatal, c"table->Lookup(a) == *b");
+        // When the key does not exist in the map, Lookup returns the hole.
+        let roots = ReadOnlyRoots::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        let _cmp = CmpEQImpl_b0b8(
+            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(b),
+            ),
+            roots.the_hole_value(),
+        );
+        rt::check!(_cmp, V8_Fatal, c"table->Lookup(b) == roots.the_hole_value()");
+        // Keys still have to be valid after objects were moved.
+        TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
+        let _cmp = CmpEQImpl_i32_u32(
+            1,
+            HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base.base),
+        );
+        rt::check!(_cmp, V8_Fatal, c"1 == table->NumberOfElements()");
+        let _cmp = CmpEQImpl_fc8e(
+            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+            ),
+            b.op_deref(),
+        );
+        rt::check!(_cmp, V8_Fatal, c"table->Lookup(a) == *b");
+        let _cmp = CmpEQImpl_b0b8(
+            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(b),
+            ),
+            roots.the_hole_value(),
+        );
+        rt::check!(_cmp, V8_Fatal, c"table->Lookup(b) == roots.the_hole_value()");
+        // Keys that are overwritten should not change number of elements.
+        table = ObjectHashTableBase_ObjectHashTable_cadf::Put(
+            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            table,
+            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+            DirectHandle_Object::new_JSArray(Factory::NewJSArray(
+                factory,
+                13,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                allocation_type::kYoung,
+            )),
+        );
+        let _cmp = CmpEQImpl_i32_u32(
+            1,
+            HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base.base),
+        );
+        rt::check!(_cmp, V8_Fatal, c"1 == table->NumberOfElements()");
+        let _cmp = CmpNEImpl_2325(
+            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+            ),
+            b.op_deref(),
+        );
+        rt::check!(_cmp, V8_Fatal, c"table->Lookup(a) != *b");
+        // Keys that have been removed are mapped to the hole.
+        let mut was_present: bool = false;
+        table = ObjectHashTableBase_ObjectHashTable_cadf::Remove(
+            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            table,
+            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+            &raw mut was_present,
+        );
+        rt::check!(was_present, V8_Fatal, c"was_present");
+        let _cmp = CmpEQImpl_i32_u32(
+            0,
+            HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base.base),
+        );
+        rt::check!(_cmp, V8_Fatal, c"0 == table->NumberOfElements()");
+        let _cmp = CmpEQImpl_b0b8(
+            ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+            ),
+            roots.the_hole_value(),
+        );
+        rt::check!(_cmp, V8_Fatal, c"table->Lookup(a) == roots.the_hole_value()");
+        // Keys should map back to their respective values and also should get
+        // an identity hash code generated.
+        for i in 0..100i32 {
+            let key = DirectHandle_JSReceiver::new_JSArray(Factory::NewJSArray(
+                factory,
+                7,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                allocation_type::kYoung,
+            ));
+            let value = DirectHandle_JSObject::new_JSArray(Factory::NewJSArray(
+                factory,
+                11,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                allocation_type::kYoung,
+            ));
+            table = ObjectHashTableBase_ObjectHashTable_cadf::Put(
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                table,
+                DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key),
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(value),
+            );
+            let _cmp = CmpEQImpl_u32_i32(
+                HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base.base),
+                i.wrapping_add(1),
+            );
+            rt::check!(_cmp, V8_Fatal, c"table->NumberOfElements() == i + 1");
+            rt::check!(
+                HashTable_ObjectHashTable_132a::FindEntry_Isolate(
+                    &raw mut (*table.op_arrow().op_arrow()).base.base,
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                    DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key)
+                )
+                .is_found(),
+                V8_Fatal,
+                c"table->FindEntry(isolate(), key).is_found()"
+            );
+            let _cmp = CmpEQImpl_fc8e(
+                ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                    table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                    DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key),
+                ),
+                value.op_deref(),
+            );
+            rt::check!(_cmp, V8_Fatal, c"table->Lookup(key) == *value");
+            rt::check!(
+                IsSmi_Tagged_Object(JSReceiver::GetIdentityHash(key.op_arrow().op_arrow().op_arrow())),
+                V8_Fatal,
+                c"IsSmi(key->GetIdentityHash())"
+            );
+        }
+        // Keys never added to the map which already have an identity hash
+        // code should not be found.
+        for _ in 0..100i32 {
+            let key = DirectHandle_JSReceiver::new_JSArray(Factory::NewJSArray(
+                factory,
+                7,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                allocation_type::kYoung,
+            ));
+            rt::check!(
+                IsSmi(JSReceiver::GetOrCreateIdentityHash(
+                    key.op_arrow().op_arrow().op_arrow(),
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f)
+                )),
+                V8_Fatal,
+                c"IsSmi(key->GetOrCreateIdentityHash(isolate()))"
+            );
+            rt::check!(
+                HashTable_ObjectHashTable_132a::FindEntry_Isolate(
+                    &raw mut (*table.op_arrow().op_arrow()).base.base,
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                    DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key)
+                )
+                .is_not_found(),
+                V8_Fatal,
+                c"table->FindEntry(isolate(), key).is_not_found()"
+            );
+            let _cmp = CmpEQImpl_b0b8(
+                ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                    table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                    DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key),
+                ),
+                roots.the_hole_value(),
+            );
+            rt::check!(_cmp, V8_Fatal, c"table->Lookup(key) == roots.the_hole_value()");
+            rt::check!(
+                IsSmi_Tagged_Object(JSReceiver::GetIdentityHash(key.op_arrow().op_arrow().op_arrow())),
+                V8_Fatal,
+                c"IsSmi(key->GetIdentityHash())"
+            );
+        }
+        // Keys that don't have an identity hash should not be found and also
+        // should not get an identity hash code generated.
+        for _ in 0..100i32 {
+            let key = DirectHandle_JSReceiver::new_JSArray(Factory::NewJSArray(
+                factory,
+                7,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                allocation_type::kYoung,
+            ));
+            let _cmp = CmpEQImpl_b0b8(
+                ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+                    table.op_arrow().op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+                    DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key),
+                ),
+                roots.the_hole_value(),
+            );
+            rt::check!(_cmp, V8_Fatal, c"table->Lookup(key) == roots.the_hole_value()");
+            let identity_hash = JSReceiver::GetIdentityHash(key.op_arrow().op_arrow().op_arrow());
+            let _cmp = CmpEQImpl_6b82(roots.undefined_value(), identity_hash);
+            rt::check!(_cmp, V8_Fatal, c"roots.undefined_value() == identity_hash");
+        }
+    }
+
+    #[inline]
+    pub unsafe fn TestHashSet_ObjectHashSet(this: *mut Self, mut table: Handle_ObjectHashSet) {
+        let factory =
+            Isolate::factory(WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f));
+        let a = DirectHandle_JSObject::new_JSArray(Factory::NewJSArray(
+            factory,
+            7,
+            TERMINAL_FAST_ELEMENTS_KIND,
+            allocation_type::kYoung,
+        ));
+        let b = DirectHandle_JSObject::new_JSArray(Factory::NewJSArray(
+            factory,
+            11,
+            TERMINAL_FAST_ELEMENTS_KIND,
+            allocation_type::kYoung,
+        ));
+        table = ObjectHashSet::Add(
+            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            table,
+            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+        );
+        let _cmp =
+            CmpEQImpl_i32_u32(1, HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base));
+        rt::check!(_cmp, V8_Fatal, c"1 == table->NumberOfElements()");
+        rt::check!(
+            ObjectHashSet::Has(
+                table.op_arrow().op_arrow(),
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a)
+            ),
+            V8_Fatal,
+            c"table->Has(isolate(), a)"
+        );
+        rt::check!(
+            !ObjectHashSet::Has(
+                table.op_arrow().op_arrow(),
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(b)
+            ),
+            V8_Fatal,
+            c"!table->Has(isolate(), b)"
+        );
+        // Keys still have to be valid after objects were moved.
+        TestWithHeapInternals::InvokeMinorGC(this as *mut TestWithHeapInternals);
+        let _cmp =
+            CmpEQImpl_i32_u32(1, HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base));
+        rt::check!(_cmp, V8_Fatal, c"1 == table->NumberOfElements()");
+        rt::check!(
+            ObjectHashSet::Has(
+                table.op_arrow().op_arrow(),
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a)
+            ),
+            V8_Fatal,
+            c"table->Has(isolate(), a)"
+        );
+        rt::check!(
+            !ObjectHashSet::Has(
+                table.op_arrow().op_arrow(),
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(b)
+            ),
+            V8_Fatal,
+            c"!table->Has(isolate(), b)"
+        );
+        // Keys that are overwritten should not change number of elements.
+        table = ObjectHashSet::Add(
+            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            table,
+            DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a),
+        );
+        let _cmp =
+            CmpEQImpl_i32_u32(1, HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base));
+        rt::check!(_cmp, V8_Fatal, c"1 == table->NumberOfElements()");
+        rt::check!(
+            ObjectHashSet::Has(
+                table.op_arrow().op_arrow(),
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(a)
+            ),
+            V8_Fatal,
+            c"table->Has(isolate(), a)"
+        );
+        rt::check!(
+            !ObjectHashSet::Has(
+                table.op_arrow().op_arrow(),
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                DirectHandle_Object::new_JSObject_DirectHandle_JSObject(b)
+            ),
+            V8_Fatal,
+            c"!table->Has(isolate(), b)"
+        );
+        // Keys should map back to their respective values and also should get
+        // an identity hash code generated.
+        for i in 0..100i32 {
+            let key = DirectHandle_JSReceiver::new_JSArray(Factory::NewJSArray(
+                factory,
+                7,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                allocation_type::kYoung,
+            ));
+            table = ObjectHashSet::Add(
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                table,
+                DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key),
+            );
+            let _cmp = CmpEQImpl_u32_i32(
+                HashTableBase::NumberOfElements(&raw const (*table.op_arrow().op_arrow()).base.base),
+                i.wrapping_add(2),
+            );
+            rt::check!(_cmp, V8_Fatal, c"table->NumberOfElements() == i + 2");
+            rt::check!(
+                ObjectHashSet::Has(
+                    table.op_arrow().op_arrow(),
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                    DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key)
+                ),
+                V8_Fatal,
+                c"table->Has(isolate(), key)"
+            );
+            rt::check!(
+                IsSmi_Tagged_Object(JSReceiver::GetIdentityHash(key.op_arrow().op_arrow().op_arrow())),
+                V8_Fatal,
+                c"IsSmi(key->GetIdentityHash())"
+            );
+        }
+        // Keys never added to the map which already have an identity hash
+        // code should not be found.
+        for _ in 0..100i32 {
+            let key = DirectHandle_JSReceiver::new_JSArray(Factory::NewJSArray(
+                factory,
+                7,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                allocation_type::kYoung,
+            ));
+            rt::check!(
+                IsSmi(JSReceiver::GetOrCreateIdentityHash(
+                    key.op_arrow().op_arrow().op_arrow(),
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f)
+                )),
+                V8_Fatal,
+                c"IsSmi(key->GetOrCreateIdentityHash(isolate()))"
+            );
+            rt::check!(
+                !ObjectHashSet::Has(
+                    table.op_arrow().op_arrow(),
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                    DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key)
+                ),
+                V8_Fatal,
+                c"!table->Has(isolate(), key)"
+            );
+            rt::check!(
+                IsSmi_Tagged_Object(JSReceiver::GetIdentityHash(key.op_arrow().op_arrow().op_arrow())),
+                V8_Fatal,
+                c"IsSmi(key->GetIdentityHash())"
+            );
+        }
+        // Keys that don't have an identity hash should not be found and also
+        // should not get an identity hash code generated.
+        for _ in 0..100i32 {
+            let key = DirectHandle_JSReceiver::new_JSArray(Factory::NewJSArray(
+                factory,
+                7,
+                TERMINAL_FAST_ELEMENTS_KIND,
+                allocation_type::kYoung,
+            ));
+            rt::check!(
+                !ObjectHashSet::Has(
+                    table.op_arrow().op_arrow(),
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                    DirectHandle_Object::new_JSReceiver_DirectHandle_JSReceiver(key)
+                ),
+                V8_Fatal,
+                c"!table->Has(isolate(), key)"
+            );
+            let identity_hash = JSReceiver::GetIdentityHash(key.op_arrow().op_arrow().op_arrow());
+            let _cmp = CmpEQImpl_6b82(
+                ReadOnlyRoots::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)).undefined_value(),
+                identity_hash,
+            );
+            rt::check!(_cmp, V8_Fatal, c"ReadOnlyRoots(heap()).undefined_value() == identity_hash");
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_HashMap_Test {
+    pub base: DictionaryTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_HashMap_Test_vtable {
+    pub destroy: unsafe fn(*mut DictionaryTest_HashMap_Test),
+    pub delete: unsafe fn(*mut DictionaryTest_HashMap_Test),
+    pub SetUp: unsafe fn(*mut DictionaryTest_HashMap_Test),
+    pub TearDown: unsafe fn(*mut DictionaryTest_HashMap_Test),
+    pub TestBody: unsafe fn(*mut DictionaryTest_HashMap_Test),
+    pub Setup: unsafe fn(*mut DictionaryTest_HashMap_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DictionaryTest_HashMap_Test_VTABLE: rt::Const<(rt::VTable<DictionaryTest_HashMap_Test_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DictionaryTest_HashMap_Test_vtable {
+            destroy: DictionaryTest_HashMap_Test::dtor,
+            delete: |p0| unsafe {
+                DictionaryTest_HashMap_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: DictionaryTest_HashMap_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl DictionaryTest_HashMap_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        DictionaryTest::ctor(this as *mut DictionaryTest);
+        *(this as *mut *const rt::Table) = &raw const DictionaryTest_HashMap_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        DictionaryTest::TestHashMap_ObjectHashTable(
+            this as *mut DictionaryTest,
+            HashTable_ObjectHashTable_132a::New_Isolate(
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                23,
+                allocation_type::kYoung,
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
+    }
+}
+
+pub static DictionaryTest_HashMap_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DictionaryTest_HashMap_Test_test_info_() {
+    *DictionaryTest_HashMap_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_37eb_f37eb);
+        string::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"HashMap".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    223,
+                );
+                t_2.live()
+            },
+            GetTypeId_DictionaryTest(),
+            SuiteApiResolver_DictionaryTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                223,
+            ),
+            SuiteApiResolver_DictionaryTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                223,
+            ),
+            __Cr_unique_ptr_37eb_f37eb::release({
+                *t_4.p() = make_unique_38ec();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DictionaryTest_HashMap_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { DictionaryTest::dtor(this as *mut DictionaryTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_HashSet_Test {
+    pub base: DictionaryTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_HashSet_Test_vtable {
+    pub destroy: unsafe fn(*mut DictionaryTest_HashSet_Test),
+    pub delete: unsafe fn(*mut DictionaryTest_HashSet_Test),
+    pub SetUp: unsafe fn(*mut DictionaryTest_HashSet_Test),
+    pub TearDown: unsafe fn(*mut DictionaryTest_HashSet_Test),
+    pub TestBody: unsafe fn(*mut DictionaryTest_HashSet_Test),
+    pub Setup: unsafe fn(*mut DictionaryTest_HashSet_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DictionaryTest_HashSet_Test_VTABLE: rt::Const<(rt::VTable<DictionaryTest_HashSet_Test_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: DictionaryTest_HashSet_Test_vtable {
+            destroy: DictionaryTest_HashSet_Test::dtor,
+            delete: |p0| unsafe {
+                DictionaryTest_HashSet_Test::dtor(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: DictionaryTest_HashSet_Test::TestBody,
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl DictionaryTest_HashSet_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        DictionaryTest::ctor(this as *mut DictionaryTest);
+        *(this as *mut *const rt::Table) = &raw const DictionaryTest_HashSet_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        DictionaryTest::TestHashSet_ObjectHashSet(
+            this as *mut DictionaryTest,
+            HashTable_ObjectHashSet_ObjectHashSetShape::New_Isolate(
+                WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                23,
+                allocation_type::kYoung,
+                USE_DEFAULT_MINIMUM_CAPACITY,
+            ),
+        );
+    }
+}
+
+pub static DictionaryTest_HashSet_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DictionaryTest_HashSet_Test_test_info_() {
+    *DictionaryTest_HashSet_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_5012);
+        string::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"HashSet".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    227,
+                );
+                t_2.live()
+            },
+            GetTypeId_DictionaryTest(),
+            SuiteApiResolver_DictionaryTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                227,
+            ),
+            SuiteApiResolver_DictionaryTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                227,
+            ),
+            unique_ptr_5012::release({
+                *t_4.p() = make_unique_afe5();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DictionaryTest_HashSet_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { DictionaryTest::dtor(this as *mut DictionaryTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ObjectHashTableTest {
+    pub table_: Tagged_ObjectHashTable,
+}
+
+impl ObjectHashTableTest {
+    #[inline]
+    pub unsafe fn new(o: Tagged_ObjectHashTable) -> Self { Self { table_: o } }
+
+    // For every object, add a `->` operator which returns a pointer to this
+    // object. This will allow smoother transition between T and Tagged<T>.
+    #[inline]
+    pub unsafe fn op_arrow(this: *mut Self) -> *mut Self { this }
+
+    #[inline]
+    pub unsafe fn insert(this: *mut Self, entry: InternalIndex, key: i32, value: i32) {
+        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
+            &raw mut (*(*this).table_.op_arrow()).base.base.base.base.base,
+            HashTable_ObjectHashTable_132a::EntryToIndex(entry) as u32,
+            Smi::FromInt(key),
+        );
+        TaggedArrayBase_FixedArray_Object::set_Object_enable_if_0(
+            &raw mut (*(*this).table_.op_arrow()).base.base.base.base.base,
+            HashTable_ObjectHashTable_132a::EntryToIndex(entry).wrapping_add(1) as u32,
+            Smi::FromInt(value),
+        );
+    }
+
+    #[inline]
+    pub unsafe fn lookup(this: *mut Self, key: i32, isolate: *mut Isolate) -> i32 {
+        let key_obj = DirectHandle_Object::new_Tagged_Object_Isolate_ptr(
+            Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(key).base),
+            isolate,
+        );
+        Smi::ToInt(ObjectHashTableBase_ObjectHashTable_cadf::Lookup(
+            (*this).table_.op_arrow() as *mut ObjectHashTableBase_ObjectHashTable_cadf,
+            key_obj,
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn capacity(this: *mut Self) -> i32 {
+        HashTableBase::Capacity(&raw const (*(*this).table_.op_arrow()).base.base.base) as i32
+    }
+
+    #[inline]
+    pub unsafe fn Rehash(this: *mut Self) {
+        HashTable_ObjectHashTable_132a::Rehash(&raw mut (*(*this).table_.op_arrow()).base.base);
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_HashTableRehash_Test {
+    pub base: DictionaryTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_HashTableRehash_Test_vtable {
+    pub destroy: unsafe fn(*mut DictionaryTest_HashTableRehash_Test),
+    pub delete: unsafe fn(*mut DictionaryTest_HashTableRehash_Test),
+    pub SetUp: unsafe fn(*mut DictionaryTest_HashTableRehash_Test),
+    pub TearDown: unsafe fn(*mut DictionaryTest_HashTableRehash_Test),
+    pub TestBody: unsafe fn(*mut DictionaryTest_HashTableRehash_Test),
+    pub Setup: unsafe fn(*mut DictionaryTest_HashTableRehash_Test) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DictionaryTest_HashTableRehash_Test_VTABLE: rt::Const<(
+    rt::VTable<DictionaryTest_HashTableRehash_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DictionaryTest_HashTableRehash_Test_vtable {
+        destroy: DictionaryTest_HashTableRehash_Test::dtor,
+        delete: |p0| unsafe {
+            DictionaryTest_HashTableRehash_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DictionaryTest_HashTableRehash_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DictionaryTest_HashTableRehash_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        DictionaryTest::ctor(this as *mut DictionaryTest);
+        *(this as *mut *const rt::Table) =
+            &raw const DictionaryTest_HashTableRehash_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Test almost filled table.
+        let table = DirectHandle_ObjectHashTable::new_ObjectHashTable(HashTable_ObjectHashTable_132a::New_Isolate(
+            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            100,
+            allocation_type::kYoung,
+            USE_DEFAULT_MINIMUM_CAPACITY,
+        ));
+        let mut t = ObjectHashTableTest::new(table.op_deref());
+        let capacity = ObjectHashTableTest::capacity(ObjectHashTableTest::op_arrow(&raw mut t));
+        for i in 0..capacity.wrapping_sub(1) {
+            ObjectHashTableTest::insert(
+                ObjectHashTableTest::op_arrow(&raw mut t),
+                InternalIndex::new(i as usize),
+                i.wrapping_mul(i),
+                i,
+            );
+        }
+        ObjectHashTableTest::Rehash(ObjectHashTableTest::op_arrow(&raw mut t));
+        for i in 0..capacity.wrapping_sub(1) {
+            let _cmp = CmpEQImpl_i32_i32(
+                i,
+                ObjectHashTableTest::lookup(
+                    ObjectHashTableTest::op_arrow(&raw mut t),
+                    i.wrapping_mul(i),
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                ),
+            );
+            rt::check!(_cmp, V8_Fatal, c"i == t->lookup(i * i, isolate())");
+        }
+        // Test half-filled table.
+        let table = DirectHandle_ObjectHashTable::new_ObjectHashTable(HashTable_ObjectHashTable_132a::New_Isolate(
+            WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+            100,
+            allocation_type::kYoung,
+            USE_DEFAULT_MINIMUM_CAPACITY,
+        ));
+        let mut t = ObjectHashTableTest::new(table.op_deref());
+        let capacity = ObjectHashTableTest::capacity(ObjectHashTableTest::op_arrow(&raw mut t));
+        for i in 0..capacity / 2 {
+            ObjectHashTableTest::insert(
+                ObjectHashTableTest::op_arrow(&raw mut t),
+                InternalIndex::new(i as usize),
+                i.wrapping_mul(i),
+                i,
+            );
+        }
+        ObjectHashTableTest::Rehash(ObjectHashTableTest::op_arrow(&raw mut t));
+        for i in 0..capacity / 2 {
+            let _cmp = CmpEQImpl_i32_i32(
+                i,
+                ObjectHashTableTest::lookup(
+                    ObjectHashTableTest::op_arrow(&raw mut t),
+                    i.wrapping_mul(i),
+                    WithInternalIsolateMixin_091f::isolate(this as *const WithInternalIsolateMixin_091f),
+                ),
+            );
+            rt::check!(_cmp, V8_Fatal, c"i == t->lookup(i * i, isolate())");
+        }
+    }
+}
+
+pub static DictionaryTest_HashTableRehash_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+
+pub unsafe fn start_DictionaryTest_HashTableRehash_Test_test_info_() {
+    *DictionaryTest_HashTableRehash_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_23c9);
+        string::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"HashTableRehash".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    258,
+                );
+                t_2.live()
+            },
+            GetTypeId_DictionaryTest(),
+            SuiteApiResolver_DictionaryTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                258,
+            ),
+            SuiteApiResolver_DictionaryTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                258,
+            ),
+            unique_ptr_23c9::release({
+                *t_4.p() = make_unique_7161();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DictionaryTest_HashTableRehash_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { DictionaryTest::dtor(this as *mut DictionaryTest); }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_MaximumClonedShallowObjectProperties_Test {
+    pub base: DictionaryTest,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct DictionaryTest_MaximumClonedShallowObjectProperties_Test_vtable {
+    pub destroy: unsafe fn(*mut DictionaryTest_MaximumClonedShallowObjectProperties_Test),
+    pub delete: unsafe fn(*mut DictionaryTest_MaximumClonedShallowObjectProperties_Test),
+    pub SetUp: unsafe fn(*mut DictionaryTest_MaximumClonedShallowObjectProperties_Test),
+    pub TearDown: unsafe fn(*mut DictionaryTest_MaximumClonedShallowObjectProperties_Test),
+    pub TestBody: unsafe fn(*mut DictionaryTest_MaximumClonedShallowObjectProperties_Test),
+    pub Setup: unsafe fn(
+        *mut DictionaryTest_MaximumClonedShallowObjectProperties_Test,
+    ) -> *mut Test_Setup_should_be_spelled_SetUp,
+}
+
+pub static DictionaryTest_MaximumClonedShallowObjectProperties_Test_VTABLE: rt::Const<(
+    rt::VTable<DictionaryTest_MaximumClonedShallowObjectProperties_Test_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: DictionaryTest_MaximumClonedShallowObjectProperties_Test_vtable {
+        destroy: DictionaryTest_MaximumClonedShallowObjectProperties_Test::dtor,
+        delete: |p0| unsafe {
+            DictionaryTest_MaximumClonedShallowObjectProperties_Test::dtor(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: DictionaryTest_MaximumClonedShallowObjectProperties_Test::TestBody,
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl DictionaryTest_MaximumClonedShallowObjectProperties_Test {
+    #[inline]
+    pub unsafe fn ctor(this: *mut Self) {
+        DictionaryTest::ctor(this as *mut DictionaryTest);
+        *(this as *mut *const rt::Table) =
+            &raw const DictionaryTest_MaximumClonedShallowObjectProperties_Test_VTABLE.0.0.slots as *const rt::Table;
+    }
+
+    pub unsafe fn TestBody(this: *mut Self) {
+        // Assert that a NameDictionary with kMaximumClonedShallowObjectProperties is
+        // not in large-object space.
+        let max_capacity: i32 = 4096;
+        let max_literal_entry = InternalIndex::new((max_capacity / HashTable_NameDictionary_bcd9::kEntrySize) as usize);
+        let max_literal_index: i32 = 4101;
+        let _cmp = CmpLEImpl_i32_i32(
+            TaggedArrayBase_FixedArray_Object::OffsetOfElementAt(max_literal_index),
+            kMaxRegularHeapObjectSize,
+        );
+        rt::check!(
+            _cmp,
+            V8_Fatal,
+            c"NameDictionary::OffsetOfElementAt(max_literal_index) <= kMaxRegularHeapObjectSize"
+        );
+    }
+}
+
+pub static DictionaryTest_MaximumClonedShallowObjectProperties_Test_test_info_: rt::Late<*mut TestInfo> =
+    rt::Late::zeroed();
+
+pub unsafe fn start_DictionaryTest_MaximumClonedShallowObjectProperties_Test_test_info_() {
+    *DictionaryTest_MaximumClonedShallowObjectProperties_Test_test_info_.start() = {
+        rt::temp!(t_1, string);
+        rt::temp!(t_3, string);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, __Cr_unique_ptr_051e_1051e);
+        string::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator_i8));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"MaximumClonedShallowObjectProperties".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        string::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator_i8),
+                        );
+                        t_3.live()
+                    },
+                    296,
+                );
+                t_2.live()
+            },
+            GetTypeId_DictionaryTest(),
+            SuiteApiResolver_DictionaryTest::GetSetUpCaseOrSuite(
+                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                296,
+            ),
+            SuiteApiResolver_DictionaryTest::GetTearDownCaseOrSuite(
+                c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
+                296,
+            ),
+            __Cr_unique_ptr_051e_1051e::release({
+                *t_4.p() = make_unique_624a();
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
+    };
+}
+
+impl DictionaryTest_MaximumClonedShallowObjectProperties_Test {
+    #[inline]
+    pub unsafe fn dtor(this: *mut Self) { DictionaryTest::dtor(this as *mut DictionaryTest); }
+}
